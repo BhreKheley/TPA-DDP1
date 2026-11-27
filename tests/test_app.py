@@ -81,12 +81,12 @@ class TestWebRoutesStatusAndContent:
     """Verifies HTTP GET status codes and template rendering for web views."""
 
     def test_get_home_page_200(self, client):
-        """GET / returns 200, renders budget form, UI Yellow theme, and preset buttons."""
+        """GET / returns 200, renders the MakSi brand and the budget form."""
         response = client.get("/")
         assert response.status_code == 200
         html = response.get_data(as_text=True)
 
-        assert "Smart Meal Finder" in html or "smart meal finder" in html.lower()
+        assert "MakSi" in html
         assert "<form" in html, "Homepage must include budget submission form"
         assert 'name="budget"' in html or "budget" in html.lower()
         assert "#ffc700" in html.lower() or "yellow" in html.lower() or "universitas indonesia" in html.lower()

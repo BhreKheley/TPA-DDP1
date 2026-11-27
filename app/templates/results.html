@@ -1,342 +1,172 @@
 ﻿{% extends "base.html" %}
 {% from "macros/icons.html" import icon %}
 
-{% block title %}Hasil Rekomendasi Menu{% endblock %}
+{% block title %}Hasil untuk {{ budget | format_rupiah }}{% endblock %}
+
+{% set mode_label = "Bawa tumbler" if food_only else ("Makan dan minum" if require_combo else "Jajan bebas") %}
+
+{% macro cat_icon(item) -%}
+    {%- set cat = item.category.value if item.category.value is defined else item.category -%}
+    {%- if cat == 'food' %}{{ icon("food", 18) }}{% elif cat == 'beverage' %}{{ icon("beverage", 18) }}{% else %}{{ icon("snack", 18) }}{% endif -%}
+{%- endmacro %}
+
+{% macro nota(combo, label, lead=false) %}
+<article class="nota {% if lead %}nota-lead{% endif %}">
+    <header class="nota-head">
+        <span class="nota-label">{{ label }}</span>
+        <span class="nota-place">{{ icon("location", 16) }}{{ combo.canteen_names | join(", ") }}</span>
+    </header>
+    <ul class="nota-items">
+        {% for item in combo.items %}
+        <li class="nota-item">
+            <span class="nota-icon">{{ cat_icon(item) }}</span>
+            <span class="nota-item-text">
+                <span class="nota-item-name">{{ item.name }}</span>
+                <span class="nota-item-sub">{{ item.merchant_name }}{% if item.dietary_tags %} · {{ item.dietary_tags | diet_labels }}{% endif %}</span>
+            </span>
+            <span class="nota-price tabular-nums">{{ item.price | format_rupiah }}</span>
+        </li>
+        {% endfor %}
+    </ul>
+    <dl class="nota-sum tabular-nums">
+        <div class="nota-row"><dt>Total</dt><dd>{{ combo.total_cost | format_rupiah }}</dd></div>
+        <div class="nota-row nota-sisa"><dt>Sisa</dt><dd>{{ combo.budget_remaining | format_rupiah }}</dd></div>
+    </dl>
+    {% if combo.budget_limit %}
+    {% set used = ((combo.total_cost / combo.budget_limit) * 100) | round | int %}
+    <div class="nota-meter" role="img" aria-label="Terpakai {{ used }} persen dari uang makan">
+        <span class="nota-meter-fill" style="width: {{ used if used <= 100 else 100 }}%"></span>
+    </div>
+    <p class="nota-foot muted tabular-nums">Terpakai {{ used }}% · skor kepuasan {{ combo.total_satisfaction | round(1) }}{% if combo.is_exact_match %} · pas, tanpa sisa{% endif %}</p>
+    {% endif %}
+</article>
+{% endmacro %}
 
 {% block content %}
-<section class="results-top-bar" aria-label="Navigasi dan penyempurnaan pencarian">
-    <div class="results-breadcrumb">
-        <a href="/" class="back-link">
-            {{ icon("arrow-left", size=15) }}
-            <span>Kembali ke Halaman Awal</span>
-        </a>
-        <div class="active-query-pills">
-            <span class="query-summary-pill tabular-nums">Budget: <strong>{{ budget | format_rupiah }}</strong></span>
-            <span class="query-summary-pill">Lokasi: <strong>{{ canteen }}</strong></span>
-            <span class="query-summary-pill">
-                Mode:
-                <strong>
-                    {% if food_only %}Bawa Tumbler
-                    {% elif require_combo %}Kombo Lengkap
-                    {% else %}Fleksibel / Jajan{% endif %}
-                </strong>
+<section class="query" aria-label="Pencarianmu">
+    <a href="/" class="back">{{ icon("arrow-left", 18) }}<span>Beranda</span></a>
+    <details class="refine">
+        <summary class="refine-summary">
+            <span class="refine-chips">
+                <span class="chip tabular-nums">{{ budget | format_rupiah }}</span>
+                <span class="chip">{{ mode_label }}</span>
+                <span class="chip">{{ canteen }}</span>
             </span>
-        </div>
-    </div>
-
-    <!-- Form Koreksi Cepat Tanpa Harus Balik ke Beranda -->
-    <form action="/recommend" method="POST" class="quick-refine-card">
-        <div class="refine-inputs-row">
-            <div class="refine-field">
-                <label for="refine-budget">Budget (Rp)</label>
-                <input
-                    type="number"
-                    name="budget"
-                    id="refine-budget"
-                    class="form-control tabular-nums"
-                    value="{{ budget }}"
-                    min="0"
-                    step="1000"
-                    required
-                >
+            <span class="refine-edit">Ubah {{ icon("chevron-down", 16, "more-chevron") }}</span>
+        </summary>
+        <form action="/recommend" method="POST" class="refine-form">
+            <div class="refine-grid">
+                <div class="field">
+                    <label for="refine-budget" class="field-label">Uang makan (Rp)</label>
+                    <input type="number" name="budget" id="refine-budget" class="input tabular-nums" inputmode="numeric" value="{{ budget }}" min="1" step="500" required>
+                </div>
+                <div class="field">
+                    <label for="refine-mode" class="field-label">Cara makan</label>
+                    <select name="mode" id="refine-mode" class="select">
+                        <option value="combo" {% if active_mode == 'combo' %}selected{% endif %}>Makan dan minum</option>
+                        <option value="tumbler" {% if active_mode == 'tumbler' %}selected{% endif %}>Bawa tumbler</option>
+                        <option value="flexible" {% if active_mode == 'flexible' %}selected{% endif %}>Jajan bebas</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="refine-canteen" class="field-label">Kantin</label>
+                    <select name="canteen" id="refine-canteen" class="select">
+                        <option value="">Semua kantin</option>
+                        {% for c in canteens %}
+                        <option value="{{ c }}" {% if selected_canteen_raw == c %}selected{% endif %}>{{ c }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
             </div>
-
-            <div class="refine-field">
-                <label for="refine-mode">Cara Makan</label>
-                <select name="mode" id="refine-mode" class="form-control">
-                    <option value="combo" {% if active_mode == 'combo' %}selected{% endif %}>Kombo (Makan + Minum)</option>
-                    <option value="tumbler" {% if active_mode == 'tumbler' %}selected{% endif %}>Bawa Tumbler (Makan Saja)</option>
-                    <option value="flexible" {% if active_mode == 'flexible' %}selected{% endif %}>Bebas / Jajan Hemat</option>
-                </select>
-            </div>
-
-            <div class="refine-field">
-                <label for="refine-canteen">Lokasi Kantin</label>
-                <select name="canteen" id="refine-canteen" class="form-control">
-                    <option value="">Semua Kantin UI</option>
-                    {% for c in canteens %}
-                    <option value="{{ c }}" {% if selected_canteen_raw == c %}selected{% endif %}>{{ c }}</option>
+            <fieldset class="field">
+                <legend class="field-label">Preferensi menu</legend>
+                <div class="toggles">
+                    {% for opt in dietary_options %}
+                    <label class="toggle">
+                        <input type="checkbox" name="dietary" value="{{ opt.id }}" {% if opt.id in dietary %}checked{% endif %}>
+                        <span>{{ opt.label }}</span>
+                    </label>
                     {% endfor %}
-                </select>
-            </div>
-
-            <div class="refine-submit-col">
-                <button type="submit" class="btn btn-primary btn-block">Perbarui Hasil</button>
-            </div>
-        </div>
-
-        <div class="refine-dietary-row">
-            <span class="refine-diet-label">Preferensi:</span>
-            <div class="dietary-checkboxes">
-                {% for opt in dietary_options %}
-                <label class="checkbox-pill checkbox-pill-sm">
-                    <input type="checkbox" name="dietary" value="{{ opt.id }}" {% if opt.id in dietary %}checked{% endif %}>
-                    <span class="pill-label">{{ opt.label }}</span>
-                </label>
-                {% endfor %}
-            </div>
-        </div>
-    </form>
+                </div>
+            </fieldset>
+            <button type="submit" class="btn btn-primary btn-block">Cari lagi</button>
+        </form>
+    </details>
 </section>
 
-<!-- Kasus 1: Rekomendasi Ditemukan -->
 {% if result and result.status == "SUCCESS" %}
-<section class="recommendations-section" aria-labelledby="rec-heading">
-    <div class="section-head-row">
-        <div>
-            <h1 class="page-title" id="rec-heading">Pilihan Paket Sesuai Budget</h1>
-            <p class="text-muted">
-                Diurutkan berdasarkan skor kepuasan tertinggi tanpa melewati anggaran {{ budget | format_rupiah }}.
-            </p>
-        </div>
-    </div>
+<section aria-labelledby="rec-heading">
+    <h1 class="page-title" id="rec-heading">{{ result.recommendations | length }} paket muat di {{ budget | format_rupiah }}</h1>
+    <p class="page-sub muted">Paket hanya diambil dari satu kantin, jadi kamu tidak perlu pindah fakultas.</p>
 
-    <div class="combinations-grid">
+    <div class="nota-grid">
         {% for combo in result.recommendations %}
-        <article class="combo-card {% if combo.package_type == 'optimal' %}combo-optimal{% elif combo.package_type == 'hemat' %}combo-hemat{% endif %}">
-            <header class="combo-card-header">
-                <div class="package-tier">
-                    {% if combo.package_type == "optimal" %}
-                        <span class="badge badge-optimal">Paling Optimal</span>
-                    {% elif combo.package_type == "hemat" %}
-                        <span class="badge badge-hemat">Paling Hemat</span>
-                    {% else %}
-                        <span class="badge badge-combo">Alternatif</span>
-                    {% endif %}
-
-                    {% if combo.is_exact_match %}
-                        <span class="badge badge-exact">Pas di Kantong (Sisa Rp 0)</span>
-                    {% endif %}
-                </div>
-                <div class="combo-location">
-                    {{ icon("location", size=14) }}
-                    <span>{{ combo.canteen_names | join(", ") }}</span>
-                </div>
-            </header>
-
-            <div class="combo-items-list">
-                {% for item in combo.items %}
-                <div class="combo-item-row">
-                    <div class="item-info">
-                        <span class="item-category-icon" aria-hidden="true">
-                            {% if item.category.value == 'food' or item.category == 'food' %}
-                                {{ icon("food", size=16) }}
-                            {% elif item.category.value == 'beverage' or item.category == 'beverage' %}
-                                {{ icon("beverage", size=16) }}
-                            {% else %}
-                                {{ icon("snack", size=16) }}
-                            {% endif %}
-                        </span>
-                        <div>
-                            <div class="item-name">{{ item.name }}</div>
-                            <div class="item-merchant">
-                                {{ item.merchant_name }} &bull; {{ item.canteen_name }}
-                                {% if item.calories %}<span class="item-kcal tabular-nums">({{ item.calories }} kkal)</span>{% endif %}
-                            </div>
-                            {% if item.dietary_tags %}
-                            <div class="item-tags">
-                                {% for tag in item.dietary_tags %}
-                                    <span class="tag-badge-sm">{{ tag }}</span>
-                                {% endfor %}
-                            </div>
-                            {% endif %}
-                        </div>
-                    </div>
-                    <div class="item-price tabular-nums">
-                        {{ item.price | format_rupiah }}
-                    </div>
-                </div>
-                {% endfor %}
-            </div>
-
-            <footer class="combo-footer">
-                <div class="combo-progress">
-                    <div class="progress-label">
-                        <span>Terpakai dari budget</span>
-                        <span class="tabular-nums">{{ ((combo.total_cost / combo.budget_limit) * 100) | round | int }}%</span>
-                    </div>
-                    <div class="progress-bar-bg" aria-hidden="true">
-                        <div class="progress-bar-fill" style="width: {{ ((combo.total_cost / combo.budget_limit) * 100) | round }}%;"></div>
-                    </div>
-                </div>
-
-                <div class="financial-summary">
-                    <div class="fin-col">
-                        <span class="fin-label">Total Bayar</span>
-                        <span class="fin-value tabular-nums">{{ combo.total_cost | format_rupiah }}</span>
-                    </div>
-                    <div class="fin-col">
-                        <span class="fin-label">Sisa Uang</span>
-                        <span class="fin-value tabular-nums {% if combo.budget_remaining == 0 %}exact-zero{% endif %}">
-                            {{ combo.budget_remaining | format_rupiah }}
-                        </span>
-                    </div>
-                    <div class="fin-col fin-col-right">
-                        <span class="fin-label">Skor Kepuasan</span>
-                        <span class="fin-value tabular-nums">{{ combo.total_satisfaction | round(1) }}</span>
-                    </div>
-                </div>
-            </footer>
-        </article>
+            {% if combo.package_type == "optimal" %}{% set label = "Paling kenyang" %}
+            {% elif combo.package_type == "hemat" %}{% set label = "Paling hemat" %}
+            {% else %}{% set label = "Pilihan lain" %}{% endif %}
+            {{ nota(combo, label, loop.first) }}
         {% endfor %}
     </div>
 
-    <aside class="knapsack-card">
-        <details>
-            <summary>
-                <span>Bagaimana perhitungan Knapsack memilih paket di atas?</span>
-            </summary>
-            <div class="knapsack-details-body">
-                <p>
-                    Sistem memodelkan daftar menu kantin UI sebagai <strong>0/1 Knapsack Problem</strong>: kapasitas maksimalnya adalah budget <strong>{{ budget | format_rupiah }}</strong>, bobot setiap menu adalah harga dalam Rupiah, dan nilai yang dimaksimalkan adalah skor kepuasan gabungan.
-                </p>
-                <p>
-                    Kombinasi hanya dipasangkan antar-item dalam <strong>satu kantin yang sama</strong> supaya kamu tidak perlu bolak-balik lintas fakultas hanya untuk membeli nasi dan minumannya.
-                </p>
-            </div>
-        </details>
-    </aside>
+    <details class="explain">
+        <summary>Bagaimana paket ini dipilih</summary>
+        <div class="explain-body">
+            <p>MakSi memperlakukan menu kantin sebagai soal 0/1 knapsack. Kapasitasnya uang makanmu ({{ budget | format_rupiah }}), bobot tiap menu adalah harganya, dan yang dicari adalah skor kepuasan tertinggi.</p>
+            <p>Pemrograman dinamis mencoba semua kombinasi menu dalam satu kantin dan membuang yang totalnya melewati anggaran.</p>
+        </div>
+    </details>
 </section>
 
-<!-- Kasus 2: Budget Belum Cukup Untuk Kombo Lengkap -->
 {% elif result and result.status == "INSUFFICIENT_BUDGET" %}
-<section class="deficit-section" aria-labelledby="deficit-heading">
-    <div class="deficit-card">
-        <div class="deficit-badge">
-            {{ icon("alert", size=16) }}
-            <span>Selisih Budget</span>
+<section class="short" aria-labelledby="deficit-heading">
+    <div class="notice">
+        <span class="notice-icon">{{ icon("alert", 20) }}</span>
+        <div>
+            <h1 class="page-title" id="deficit-heading">Masih kurang {{ deficit | format_rupiah }}</h1>
+            <p>Paket termurah untuk cara makan ini {{ cheapest_item_price | format_rupiah }}, sedangkan uangmu {{ budget | format_rupiah }}.</p>
         </div>
-        <h1 class="deficit-title" id="deficit-heading">
-            Budget {{ budget | format_rupiah }} masih kurang {{ deficit | format_rupiah }}
-        </h1>
-        <p class="deficit-explanation">
-            Untuk kombinasi termurah pada mode ini (minimal <strong>{{ cheapest_item_price | format_rupiah }}</strong>), anggarannya kurang <strong>{{ deficit | format_rupiah }}</strong>. Kamu bisa langsung beralih ke mode Bawa Tumbler atau memilih opsi menu di bawah.
-        </p>
-
-        <div class="deficit-actions">
-            <a href="/recommend?budget={{ budget }}&mode=tumbler{% if selected_canteen_raw %}&canteen={{ selected_canteen_raw }}{% endif %}" class="btn btn-primary">
-                Coba Mode Bawa Tumbler (Makan Saja &le; {{ budget | format_rupiah }})
-            </a>
-            <a href="/recommend?budget={{ budget }}&mode=flexible{% if selected_canteen_raw %}&canteen={{ selected_canteen_raw }}{% endif %}" class="btn btn-outline-slate">
-                Tampilkan Menu Satuan / Jajan (&le; {{ budget | format_rupiah }})
-            </a>
-            <a href="/recommend?budget={{ cheapest_item_price }}&mode={{ active_mode }}{% if selected_canteen_raw %}&canteen={{ selected_canteen_raw }}{% endif %}" class="btn btn-outline-slate">
-                Sesuaikan Budget ke {{ cheapest_item_price | format_rupiah }}
-            </a>
-        </div>
+    </div>
+    <div class="actions">
+        <a href="/recommend?budget={{ budget }}&mode=tumbler{% if selected_canteen_raw %}&canteen={{ selected_canteen_raw | urlencode }}{% endif %}" class="btn btn-primary">Coba bawa tumbler</a>
+        <a href="/recommend?budget={{ budget }}&mode=flexible{% if selected_canteen_raw %}&canteen={{ selected_canteen_raw | urlencode }}{% endif %}" class="btn btn-secondary">Lihat jajanan</a>
+        <a href="/recommend?budget={{ cheapest_item_price }}&mode={{ active_mode }}{% if selected_canteen_raw %}&canteen={{ selected_canteen_raw | urlencode }}{% endif %}" class="btn btn-ghost tabular-nums">Pakai {{ cheapest_item_price | format_rupiah }}</a>
     </div>
 
     {% if fallback_recommendations and fallback_recommendations | length > 0 %}
-    <div class="fallback-results-wrapper">
-        <div class="fallback-header">
-            <div class="fallback-badge-pill">
-                {{ icon("check", size=15) }}
-                <span>Opsi Tetap Bisa Dibeli ({{ budget | format_rupiah }})</span>
-            </div>
-            <h2>Menu & Camilan yang Masuk di Anggaran {{ budget | format_rupiah }}</h2>
-            <p class="text-muted">
-                Meskipun belum cukup untuk paket komplit 1 makan + 1 minum, menu berikut tetap bisa kamu pesan langsung di kantin UI.
-            </p>
-        </div>
-
-        <div class="combinations-grid">
-            {% for combo in fallback_recommendations %}
-            <article class="combo-card combo-hemat">
-                <header class="combo-card-header">
-                    <div class="package-tier">
-                        <span class="badge badge-hemat">Menu Hemat</span>
-                        {% if combo.is_exact_match %}
-                            <span class="badge badge-exact">Pas di Kantong (Sisa Rp 0)</span>
-                        {% endif %}
-                    </div>
-                    <div class="combo-location">
-                        {{ icon("location", size=14) }}
-                        <span>{{ combo.canteen_names | join(", ") }}</span>
-                    </div>
-                </header>
-
-                <div class="combo-items-list">
-                    {% for item in combo.items %}
-                    <div class="combo-item-row">
-                        <div class="item-info">
-                            <span class="item-category-icon" aria-hidden="true">
-                                {% if item.category.value == 'food' or item.category == 'food' %}
-                                    {{ icon("food", size=16) }}
-                                {% elif item.category.value == 'beverage' or item.category == 'beverage' %}
-                                    {{ icon("beverage", size=16) }}
-                                {% else %}
-                                    {{ icon("snack", size=16) }}
-                                {% endif %}
-                            </span>
-                            <div>
-                                <div class="item-name">{{ item.name }}</div>
-                                <div class="item-merchant">{{ item.merchant_name }} &bull; {{ item.canteen_name }}</div>
-                                {% if item.dietary_tags %}
-                                <div class="item-tags">
-                                    {% for tag in item.dietary_tags %}
-                                        <span class="tag-badge-sm">{{ tag }}</span>
-                                    {% endfor %}
-                                </div>
-                                {% endif %}
-                            </div>
-                        </div>
-                        <div class="item-price tabular-nums">
-                            {{ item.price | format_rupiah }}
-                        </div>
-                    </div>
-                    {% endfor %}
-                </div>
-
-                <footer class="combo-footer">
-                    <div class="financial-summary">
-                        <div class="fin-col">
-                            <span class="fin-label">Total Bayar</span>
-                            <span class="fin-value tabular-nums">{{ combo.total_cost | format_rupiah }}</span>
-                        </div>
-                        <div class="fin-col">
-                            <span class="fin-label">Sisa Uang</span>
-                            <span class="fin-value tabular-nums {% if combo.budget_remaining == 0 %}exact-zero{% endif %}">
-                                {{ combo.budget_remaining | format_rupiah }}
-                            </span>
-                        </div>
-                        <div class="fin-col fin-col-right">
-                            <span class="fin-label">Skor Kepuasan</span>
-                            <span class="fin-value tabular-nums">{{ combo.total_satisfaction | round(1) }}</span>
-                        </div>
-                    </div>
-                </footer>
-            </article>
-            {% endfor %}
-        </div>
+    <h2 class="section-title">Yang tetap bisa dibeli dengan {{ budget | format_rupiah }}</h2>
+    <div class="nota-grid">
+        {% for combo in fallback_recommendations %}
+            {{ nota(combo, "Menu hemat") }}
+        {% endfor %}
     </div>
     {% endif %}
 </section>
 
-<!-- Kasus 3: Filter Terlalu Ketat / Tidak Ada Menu Cocok -->
 {% elif result and result.status == "NO_MATCHING_ITEMS" %}
-<section class="empty-state-section">
-    <div class="empty-card">
-        <h1>Tidak ada menu yang cocok dengan filter ini</h1>
-        <p class="text-muted">
-            Kombinasi filter kantin <strong>{{ canteen }}</strong>
-            {% if dietary %}dengan tag <strong>{{ dietary | join(", ") }}</strong>{% endif %}
-            belum memiliki menu yang tersedia pada mode ini.
-        </p>
-        <div class="empty-actions">
-            <a href="/recommend?budget={{ budget }}&mode={{ active_mode }}" class="btn btn-primary">
-                Reset Filter Kantin & Diet
-            </a>
-            <a href="/merchants" class="btn btn-outline-slate">Lihat Semua Menu Kantin</a>
+<section class="short">
+    <div class="notice">
+        <span class="notice-icon">{{ icon("search", 20) }}</span>
+        <div>
+            <h1 class="page-title">Tidak ada menu yang cocok</h1>
+            <p>Belum ada menu di {{ canteen }}{% if dietary %} dengan preferensi {{ dietary | join(", ") }}{% endif %} untuk cara makan ini.</p>
         </div>
+    </div>
+    <div class="actions">
+        <a href="/recommend?budget={{ budget }}&mode={{ active_mode }}" class="btn btn-primary">Hapus filter kantin dan preferensi</a>
+        <a href="/merchants" class="btn btn-secondary">Lihat semua menu</a>
     </div>
 </section>
 
 {% else %}
-<section class="empty-state-section">
-    <div class="empty-card">
-        <p>Masukkan nominal uang makanmu terlebih dahulu untuk menghitung paket menu.</p>
-        <a href="/" class="btn btn-primary">Kembali ke Pencarian</a>
+<section class="short">
+    <div class="notice">
+        <span class="notice-icon">{{ icon("coin", 20) }}</span>
+        <div>
+            <h1 class="page-title">Isi uang makan dulu</h1>
+            <p>Nominalnya dipakai untuk menyaring menu.</p>
+        </div>
     </div>
+    <div class="actions"><a href="/" class="btn btn-primary">Ke beranda</a></div>
 </section>
 {% endif %}
 {% endblock %}

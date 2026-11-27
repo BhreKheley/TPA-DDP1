@@ -1,177 +1,125 @@
-/**
- * Smart Meal Finder - Client-Side Interactions
- * DDP1 Kelompok 5 (Johannes Praba Aji - 2606748465)
+/*
+ * MakSi: interaksi kecil di sisi browser.
+ * Semua fitur tetap jalan tanpa JavaScript; skrip ini hanya merapikan pengalaman.
  */
-
 document.addEventListener('DOMContentLoaded', function () {
-    // 1. Mobile Navigation Drawer + Escape Key Handling (R-32)
-    var navToggle = document.getElementById('nav-toggle');
-    var navMenu = document.getElementById('nav-menu');
-
-    function closeMobileNav() {
-        if (navMenu && navToggle) {
-            navMenu.classList.remove('open');
-            navToggle.classList.remove('active');
-            navToggle.setAttribute('aria-expanded', 'false');
-        }
-    }
-
-    if (navToggle && navMenu) {
-        navToggle.addEventListener('click', function () {
-            var isOpen = navMenu.classList.toggle('open');
-            navToggle.classList.toggle('active');
-            navToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-        });
-
-        navMenu.querySelectorAll('.nav-link').forEach(function (link) {
-            link.addEventListener('click', closeMobileNav);
-        });
-
-        document.addEventListener('keydown', function (event) {
-            if (event.key === 'Escape' && navMenu.classList.contains('open')) {
-                closeMobileNav();
-                navToggle.focus();
-            }
-        });
-    }
-
-    // 2. Rupiah Formatter
-    function formatRupiahDisplay(amount) {
-        if (amount === '' || amount === null || isNaN(amount)) return 'Rp 0';
-        var num = parseInt(amount, 10);
-        if (num < 0) return 'Rp 0';
+    function rupiah(value) {
+        var num = parseInt(value, 10);
+        if (isNaN(num) || num < 0) return 'Rp 0';
         return 'Rp ' + num.toLocaleString('id-ID');
     }
 
-    // 3. Home Planner: Budget Input Preview & Mode-Synced Presets
-    var budgetInput = document.getElementById('budget-input');
-    var budgetPreview = document.getElementById('budget-preview');
-    var presetChips = document.querySelectorAll('.preset-chip');
+    // Beranda: pratinjau nominal, tombol nominal cepat, validasi sebelum kirim
+    var form = document.getElementById('recommend-form');
+    var input = document.getElementById('budget-input');
+    var preview = document.getElementById('budget-preview');
+    var error = document.getElementById('budget-error');
+    var submitBtn = document.getElementById('submit-search-btn');
+    var presets = document.querySelectorAll('.preset');
 
-    function syncPresetHighlight(rawValue) {
-        presetChips.forEach(function (chip) {
-            if (chip.getAttribute('data-amount') === rawValue) {
-                chip.classList.add('active');
-            } else {
-                chip.classList.remove('active');
-            }
+    function markPreset(value) {
+        presets.forEach(function (btn) {
+            var on = btn.getAttribute('data-amount') === String(value);
+            btn.classList.toggle('is-active', on);
+            btn.setAttribute('aria-pressed', on ? 'true' : 'false');
         });
     }
 
-    if (budgetInput && budgetPreview) {
-        budgetInput.addEventListener('input', function () {
-            var val = budgetInput.value.trim();
-            budgetPreview.textContent = formatRupiahDisplay(val);
-            syncPresetHighlight(val);
-        });
-
-        if (budgetInput.value) {
-            budgetPreview.textContent = formatRupiahDisplay(budgetInput.value.trim());
-        }
+    function showError(on) {
+        if (!error || !input) return;
+        error.hidden = !on;
+        input.setAttribute('aria-invalid', on ? 'true' : 'false');
     }
 
-    presetChips.forEach(function (chip) {
-        chip.addEventListener('click', function () {
-            var amount = chip.getAttribute('data-amount');
-            var suggestedMode = chip.getAttribute('data-mode');
-            if (budgetInput && amount) {
-                budgetInput.value = amount;
-                if (budgetPreview) {
-                    budgetPreview.textContent = formatRupiahDisplay(amount);
-                }
-                syncPresetHighlight(amount);
+    if (input && preview) {
+        input.addEventListener('input', function () {
+            preview.textContent = rupiah(input.value.trim());
+            markPreset(input.value.trim());
+            showError(false);
+        });
+    }
 
-                if (suggestedMode) {
-                    var targetRadio = document.getElementById('mode-' + suggestedMode);
-                    if (targetRadio) targetRadio.checked = true;
-                }
-                budgetInput.focus();
-            }
+    presets.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var amount = btn.getAttribute('data-amount');
+            var mode = btn.getAttribute('data-mode');
+            if (!input || !amount) return;
+            input.value = amount;
+            if (preview) preview.textContent = rupiah(amount);
+            markPreset(amount);
+            showError(false);
+            var radio = mode && document.getElementById('mode-' + mode);
+            if (radio) radio.checked = true;
         });
     });
 
-    // 4. Form Submit Loading Indicator
-    var searchForm = document.getElementById('recommend-form');
-    var submitBtn = document.getElementById('submit-search-btn');
-    if (searchForm && submitBtn) {
-        searchForm.addEventListener('submit', function () {
-            submitBtn.disabled = true;
-            submitBtn.textContent = 'Menghitung Paket Menu...';
+    if (form && input) {
+        form.addEventListener('submit', function (event) {
+            var value = parseInt(input.value, 10);
+            if (isNaN(value) || value <= 0) {
+                event.preventDefault();
+                showError(true);
+                input.focus();
+                return;
+            }
+            if (submitBtn) {
+                submitBtn.setAttribute('aria-busy', 'true');
+                submitBtn.querySelector('span').textContent = 'Menghitung';
+            }
         });
     }
 
-    // 5. Merchants Catalog: Live Search & Category Filter
-    var searchInput = document.getElementById('menu-search-input');
-    var categoryPills = document.querySelectorAll('.cat-pill');
-    var merchantCards = document.querySelectorAll('.merchant-card');
-    var emptyStateCard = document.getElementById('catalog-empty-state');
-    var resetBtn = document.getElementById('reset-catalog-filter');
+    // Direktori kantin: cari dan saring kategori langsung di halaman
+    var search = document.getElementById('menu-search-input');
+    var pills = document.querySelectorAll('.cat-pill');
+    var cards = document.querySelectorAll('.merchant-card');
+    var empty = document.getElementById('catalog-empty-state');
+    var reset = document.getElementById('reset-catalog-filter');
     var activeCategory = 'all';
 
-    function applyCatalogFilter() {
-        if (!merchantCards.length) return;
-        var query = searchInput ? searchInput.value.trim().toLowerCase() : '';
-        var visibleMerchants = 0;
+    function applyFilter() {
+        if (!cards.length) return;
+        var query = search ? search.value.trim().toLowerCase() : '';
+        var shown = 0;
 
-        merchantCards.forEach(function (card) {
-            var merchantText = card.getAttribute('data-merchant-text') || '';
-            var merchantMatchesQuery = query === '' || merchantText.indexOf(query) !== -1;
+        cards.forEach(function (card) {
+            var cardText = card.getAttribute('data-merchant-text') || '';
+            var cardHit = query === '' || cardText.indexOf(query) !== -1;
             var rows = card.querySelectorAll('.menu-row');
-            var visibleRows = 0;
+            var rowsShown = 0;
 
             rows.forEach(function (row) {
-                var itemCat = row.getAttribute('data-item-category') || '';
-                var itemName = row.getAttribute('data-item-name') || '';
-
-                var catMatch = activeCategory === 'all' || itemCat === activeCategory;
-                var textMatch = query === '' || merchantMatchesQuery || itemName.indexOf(query) !== -1;
-
-                if (catMatch && textMatch) {
-                    row.classList.remove('hidden');
-                    visibleRows++;
-                } else {
-                    row.classList.add('hidden');
-                }
+                var catOk = activeCategory === 'all' || row.getAttribute('data-item-category') === activeCategory;
+                var textOk = cardHit || (row.getAttribute('data-item-name') || '').indexOf(query) !== -1;
+                row.hidden = !(catOk && textOk);
+                if (!row.hidden) rowsShown++;
             });
 
-            if (visibleRows > 0) {
-                card.classList.remove('hidden');
-                visibleMerchants++;
-            } else {
-                card.classList.add('hidden');
-            }
+            card.hidden = rowsShown === 0;
+            if (!card.hidden) shown++;
         });
 
-        if (emptyStateCard) {
-            if (visibleMerchants === 0) {
-                emptyStateCard.classList.remove('hidden');
-            } else {
-                emptyStateCard.classList.add('hidden');
-            }
-        }
+        if (empty) empty.hidden = shown !== 0;
     }
 
-    if (searchInput) {
-        searchInput.addEventListener('input', applyCatalogFilter);
-    }
-
-    categoryPills.forEach(function (pill) {
-        pill.addEventListener('click', function () {
-            activeCategory = pill.getAttribute('data-category') || 'all';
-            categoryPills.forEach(function (p) { p.classList.remove('active'); });
-            pill.classList.add('active');
-            applyCatalogFilter();
+    function setCategory(cat) {
+        activeCategory = cat;
+        pills.forEach(function (p) {
+            var on = p.getAttribute('data-category') === cat;
+            p.classList.toggle('is-active', on);
+            p.setAttribute('aria-pressed', on ? 'true' : 'false');
         });
+        applyFilter();
+    }
+
+    if (search) search.addEventListener('input', applyFilter);
+    pills.forEach(function (p) {
+        p.addEventListener('click', function () { setCategory(p.getAttribute('data-category') || 'all'); });
     });
-
-    if (resetBtn) {
-        resetBtn.addEventListener('click', function () {
-            if (searchInput) searchInput.value = '';
-            activeCategory = 'all';
-            categoryPills.forEach(function (p) {
-                p.classList.toggle('active', p.getAttribute('data-category') === 'all');
-            });
-            applyCatalogFilter();
+    if (reset) {
+        reset.addEventListener('click', function () {
+            if (search) search.value = '';
+            setCategory('all');
         });
     }
 });
