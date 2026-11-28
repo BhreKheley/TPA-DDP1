@@ -113,14 +113,21 @@ def create_app(test_config: Optional[Dict[str, Any]] = None) -> Flask:
 
     @app.errorhandler(404)
     def not_found(error):
-        msg = "Halaman atau endpoint yang Anda cari tidak tersedia."
+        msg = "Halaman yang kamu buka tidak ada. Mungkin alamatnya salah ketik."
         if request.path.startswith("/api/"):
             return jsonify({"status": "ERROR", "error": msg, "message": msg}), 404
         return render_template("error.html", code=404, title="Halaman tidak ditemukan", message=msg), 404
 
+    @app.errorhandler(405)
+    def method_not_allowed(error):
+        msg = "Alamat ini tidak menerima cara akses tersebut. Buka lewat formulir di beranda."
+        if request.path.startswith("/api/"):
+            return jsonify({"status": "ERROR", "error": msg, "message": msg}), 405
+        return render_template("error.html", code=405, title="Cara akses tidak didukung", message=msg), 405
+
     @app.errorhandler(500)
     def internal_error(error):
-        msg = "Terjadi gangguan internal pada server. Silakan coba beberapa saat lagi."
+        msg = "Server sedang bermasalah. Coba lagi sebentar lagi."
         if request.path.startswith("/api/"):
             return jsonify({"status": "ERROR", "error": msg, "message": msg}), 500
         return render_template("error.html", code=500, title="Terjadi kesalahan di server", message=msg), 500

@@ -13,7 +13,8 @@ Kontributor:
 - Bhre Nabil Faeyza (NPM: 2606887563) - Reviewer PR #3 & Integrasi Logika
 """
 
-from typing import Any, Dict, List, Optional, Set
+import re
+from typing import Any, Dict, List, Optional, Set, Tuple
 from flask import (
     Blueprint,
     current_app,
@@ -135,74 +136,81 @@ def _compute_dataset_metrics(merchants) -> Dict[str, int]:
     }
 
 
-@main_bp.route("/", methods=["GET"])
-def index():
-    """Halaman Beranda (Home Page): Menampilkan formulir pencarian anggaran dan direktori kantin."""
-    merchants = current_app.get_merchants()
-    canteens = _extract_canteen_list(merchants)
-    canteen_summaries = _build_canteen_summaries(merchants)
-    metrics = _compute_dataset_metrics(merchants)
-    presets = [10000, 15000, 20000, 25000]
+MAX_BUDGET = 1_000_000
+PRESETS = [10000, 15000, 20000, 25000]
+_RUPIAH_PATTERN = re.compile(r"^(?:\d+|\d{1,3}(?:[.,]\d{3})+)$")
+
+
+def parse_budget(raw: Optional[str]) -> Tuple[Optional[int], Optional[str]]:
+    """Mengubah teks nominal menjadi rupiah bulat.
+
+    Menerima 15000, 15.000, 15,000, dan Rp 15.000. Titik atau koma hanya boleh
+    sebagai pemisah ribuan, jadi 15000.5 tetap ditolak.
+    Mengembalikan (nilai, None) jika valid, atau (None, pesan galat) jika tidak.
+    """
+    text = (raw or "").strip()
+    if not text:
+        return None, "Nominal wajib diisi. Ketik angka, misalnya 15000."
+    negative = text.startswith("-")
+    text = re.sub(r"^-?\s*(rp\.?)?\s*", "", text, flags=re.IGNORECASE).replace(" ", "")
+    if not _RUPIAH_PATTERN.match(text):
+        return None, "Nominal tidak valid. Tulis angka bulat, misalnya 15000 atau 15.000."
+    value = int(re.sub(r"[.,]", "", text))
+    if negative and value > 0:
+        return None, "Nominal tidak boleh negatif. Isi lebih dari 0, misalnya 15000."
+    if value <= 0:
+        return None, "Isi nominal lebih dari 0, misalnya 15000."
+    if value > MAX_BUDGET:
+        return None, "Nominal terlalu besar. Maksimal Rp 1.000.000 untuk sekali makan."
+    return value, None
+
+
+def _render_home(merchants, status: int = 200, error: Optional[str] = None, form: Optional[Dict[str, Any]] = None):
+    """Merender beranda. Saat input salah, formulir diisi ulang dan galat tampil di bawah kolom."""
     return render_template(
         "index.html",
-        canteens=canteens,
-        canteen_summaries=canteen_summaries,
-        metrics=metrics,
-        presets=presets,
+        canteens=_extract_canteen_list(merchants),
+        canteen_summaries=_build_canteen_summaries(merchants),
+        metrics=_compute_dataset_metrics(merchants),
+        presets=PRESETS,
         dietary_options=DIETARY_OPTIONS,
-    )
+        budget_error=error,
+        form=form or {},
+    ), status
+
+
+@main_bp.route("/", methods=["GET"])
+def index():
+    """Beranda: formulir uang makan, cara pakai, dan daftar kantin.
+
+    ?canteen=... dari halaman Kantin mengisi pilihan kantin di formulir.
+    """
+    merchants = current_app.get_merchants()
+    canteen = request.args.get("canteen", "").strip()
+    form = {"canteen": canteen} if canteen in _extract_canteen_list(merchants) else {}
+    return _render_home(merchants, form=form)
 
 
 @main_bp.route("/recommend", methods=["GET", "POST"])
 def recommend():
-    """Memproses input nominal anggaran dan menyajikan hasil rekomendasi menu atau analisis defisit."""
+    """Memproses nominal dan menampilkan paket, selisih uang, atau galat di beranda."""
     merchants = current_app.get_merchants()
     canteens = _extract_canteen_list(merchants)
-    canteen_summaries = _build_canteen_summaries(merchants)
-    metrics = _compute_dataset_metrics(merchants)
-    presets = [10000, 15000, 20000, 25000]
-
     source = request.form if request.method == "POST" else request.args
 
-    # Jika pengguna mengakses URL /recommend via GET tanpa parameter, kembalikan ke beranda
     raw_budget = source.get("budget")
     if request.method == "GET" and raw_budget is None:
-        return render_template(
-            "index.html",
-            canteens=canteens,
-            canteen_summaries=canteen_summaries,
-            metrics=metrics,
-            presets=presets,
-            dietary_options=DIETARY_OPTIONS,
-        )
+        return _render_home(merchants)
 
-    # 1. Validasi Input Anggaran (Budget)
-    if raw_budget is None or str(raw_budget).strip() == "":
-        return render_template(
-            "error.html",
-            code=400,
-            title="Uang makan belum diisi",
-            message="Nominal wajib diisi. Ketik angka, misalnya 15000.",
-        ), 400
-
-    clean_budget_str = str(raw_budget).strip()
-    try:
-        budget_val = int(clean_budget_str)
-    except ValueError:
-        return render_template(
-            "error.html",
-            code=400,
-            title="Nominal tidak valid",
-            message="Tulis angka bulat tanpa titik atau huruf, misalnya 15000.",
-        ), 400
-
-    if budget_val < 0:
-        return render_template(
-            "error.html",
-            code=400,
-            title="Nominal tidak boleh negatif",
-            message="Isi nominal lebih dari 0, misalnya 15000.",
-        ), 400
+    budget_val, error = parse_budget(raw_budget)
+    if error:
+        form = {
+            "budget": (raw_budget or "").strip()[:20],
+            "mode": source.get("mode", "combo"),
+            "canteen": source.get("canteen", ""),
+            "dietary": _parse_dietary_params(source) or [],
+        }
+        return _render_home(merchants, status=400, error=error, form=form)
 
     # 2. Ekstraksi Filter Kantin, Tag Diet, dan Mode Makan
     canteen = source.get("canteen", "").strip() or None
