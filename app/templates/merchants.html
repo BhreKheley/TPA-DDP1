@@ -30,6 +30,17 @@
     </div>
 </section>
 
+{% if not merchants %}
+<div class="notice">
+    <span class="notice-icon">{{ icon("search", 20) }}</span>
+    <div>
+        <h2 class="notice-title">Kantin "{{ selected_canteen }}" belum ada di data</h2>
+        <p>Pilih salah satu kantin di atas, atau lihat semua stan.</p>
+        <a href="/merchants" class="btn btn-secondary notice-action">Lihat semua stan</a>
+    </div>
+</div>
+{% endif %}
+
 <section class="merchants" id="merchants-grid">
     {% for m in merchants %}
     <article class="merchant merchant-card" data-merchant-text="{{ (m.name ~ ' ' ~ m.canteen_name ~ ' ' ~ m.faculty ~ ' ' ~ m.description) | lower }}">
@@ -58,7 +69,7 @@
             {% endfor %}
         </ul>
 
-        <a href="/recommend?budget=20000&canteen={{ m.canteen_name | urlencode }}" class="btn btn-secondary btn-block">Cari paket Rp 20.000 di {{ m.canteen_name }}</a>
+        <a href="/?canteen={{ m.canteen_name | urlencode }}#recommend-form" class="btn btn-secondary btn-block">Hitung paket di {{ m.canteen_name }}</a>
     </article>
     {% endfor %}
 </section>
