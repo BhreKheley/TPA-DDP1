@@ -54,7 +54,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-    :root {
+    :root:not([data-theme="light"]) {
         --paper: #1B1B19;
         --bg: #121211;
         --surface: #1B1B19;
@@ -71,6 +71,22 @@
         --shadow: none;
     }
 }
+:root[data-theme="dark"] {
+        --paper: #1B1B19;
+        --bg: #121211;
+        --surface: #1B1B19;
+        --surface-2: #242421;
+        --line: rgba(242, 241, 236, 0.09);
+        --line-strong: rgba(242, 241, 236, 0.18);
+        --ink: #F2F1EC;
+        --ink-2: #BDBAB2;
+        --ink-3: #96938B;
+        --yellow-soft: #3A3215;
+        --good: #6CC495;
+        --bad: #F08A74;
+        --bad-soft: #3A1F19;
+        --shadow: none;
+    }
 
 /* Dasar */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -390,9 +406,6 @@ details[open] > summary .more-chevron { transform: rotate(180deg); }
     background: linear-gradient(transparent 58%, var(--yellow) 58%, var(--yellow) 92%, transparent 92%);
     padding: 0 4px; margin-right: -4px;
 }
-@media (prefers-color-scheme: dark) {
-    .nota-sisa dd { background: none; color: var(--yellow); }
-}
 
 .nota-meter { height: 4px; margin-top: 12px; border-radius: 2px; background: var(--surface-2); overflow: hidden; }
 .nota-meter-fill { display: block; height: 100%; background: var(--ink); border-radius: 2px; }
@@ -513,7 +526,7 @@ a.nota-place:hover .nota-place-arrow, a.nota-place:focus-visible .nota-place-arr
     --shadow: var(--hard);
 }
 @media (prefers-color-scheme: dark) {
-    :root {
+    :root:not([data-theme="light"]) {
         --bg: #141413;
         --surface: #1E1E1C;
         --paper: #1E1E1C;
@@ -522,6 +535,14 @@ a.nota-place:hover .nota-place-arrow, a.nota-place:focus-visible .nota-place-arr
         --hard-color: #F5C400;
     }
 }
+:root[data-theme="dark"] {
+        --bg: #141413;
+        --surface: #1E1E1C;
+        --paper: #1E1E1C;
+        --surface-2: #2A2717;
+        --edge-color: #F2F1EC;
+        --hard-color: #F5C400;
+    }
 
 /* Tekan: elemen turun ke bayangannya */
 .btn, .preset, .mode-box, .toggle span, .tab, .seg, .refine-summary, .canteen-row, .merchant, .notice, .planner {
@@ -620,8 +641,9 @@ a.nota-place:hover .nota-place-arrow, a.nota-place:focus-visible .nota-place-arr
 :focus-visible { outline: 3px solid var(--edge-color); outline-offset: 3px; }
 
 @media (prefers-color-scheme: dark) {
-    .nota-sisa dd { color: #141414; }
+    :root:not([data-theme="light"]) .nota-sisa dd { color: #141414; }
 }
+:root[data-theme="dark"] .nota-sisa dd { color: #141414; }
 
 
 /* ==========================================================================
@@ -678,12 +700,36 @@ a.nota-place { min-height: 44px; }
 
 /* Mode gelap: kuning hanya untuk yang aktif dan tombol utama */
 @media (prefers-color-scheme: dark) {
-    :root { --hard-color: #5A5852; --surface-2: #26261F; }
-    .footer { background: #1A1A18; }
-    .nota-grid { filter: drop-shadow(4px 4px 0 #5A5852); }
-    .btn-primary { box-shadow: 4px 4px 0 #F2F1EC; }
-    .btn-primary:hover { box-shadow: 6px 6px 0 #F2F1EC; }
+    :root:not([data-theme="light"]) { --hard-color: #5A5852; --surface-2: #26261F; }
+    :root:not([data-theme="light"]) .footer { background: #1A1A18; }
+    :root:not([data-theme="light"]) .nota-grid { filter: drop-shadow(4px 4px 0 #5A5852); }
+    :root:not([data-theme="light"]) .btn-primary { box-shadow: 4px 4px 0 #F2F1EC; }
+    :root:not([data-theme="light"]) .btn-primary:hover { box-shadow: 6px 6px 0 #F2F1EC; }
 }
+:root[data-theme="dark"] { --hard-color: #5A5852; --surface-2: #26261F; }
+:root[data-theme="dark"] .footer { background: #1A1A18; }
+:root[data-theme="dark"] .nota-grid { filter: drop-shadow(4px 4px 0 #5A5852); }
+:root[data-theme="dark"] .btn-primary { box-shadow: 4px 4px 0 #F2F1EC; }
+:root[data-theme="dark"] .btn-primary:hover { box-shadow: 6px 6px 0 #F2F1EC; }
+
+/* Tombol tema terang dan gelap */
+.nav { align-items: center; }
+.theme-toggle {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 44px; height: 40px; margin-left: 4px;
+    border: var(--edge); border-radius: var(--r-md); background: var(--paper); color: var(--ink);
+    box-shadow: var(--hard-sm); cursor: pointer;
+    transition: transform var(--fast) var(--ease), box-shadow var(--fast) var(--ease), background-color var(--fast) var(--ease);
+}
+.theme-toggle:hover { background: var(--surface-2); transform: translate(-1px, -1px); box-shadow: var(--hard); }
+.theme-toggle:active { transform: translate(3px, 3px); box-shadow: none; }
+.theme-toggle .theme-sun { display: none; }
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .theme-toggle .theme-sun { display: block; }
+    :root:not([data-theme="light"]) .theme-toggle .theme-moon { display: none; }
+}
+:root[data-theme="dark"] .theme-toggle .theme-sun { display: block; }
+:root[data-theme="dark"] .theme-toggle .theme-moon { display: none; }
 
 /* 720px ke atas */
 @media (min-width: 720px) {
