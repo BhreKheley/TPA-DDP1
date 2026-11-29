@@ -23,7 +23,7 @@ Semua ada di `app/static/brand/`.
 | `maksi-mark.svg` | Logo utama, favicon, header aplikasi |
 | `maksi-mark-mono-black.svg`, `maksi-mark-mono-white.svg` | Cetak satu warna, latar berwarna, stempel |
 | `maksi-app-icon.svg` | Sumber ikon aplikasi di layar HP |
-| `maksi-logo-horizontal-light.svg`, `-dark.svg` | Lockup logo dan tulisan. Teksnya memakai fon Plus Jakarta Sans, jadi untuk dokumen di luar web pakai versi PNG |
+| `maksi-logo-horizontal-light.svg`, `-dark.svg` | Lockup logo dan tulisan. Teksnya memakai fon Silkscreen, jadi untuk dokumen di luar web pakai versi PNG |
 | `png/maksi-logo-horizontal-light.png`, `-dark.png`, `maksi-logo-on-yellow.png` | Slide, video, README, media sosial (latar transparan kecuali versi kuning) |
 | `png/maksi-mark-512.png` | Foto profil, avatar repositori |
 | `png/favicon-16.png`, `favicon-32.png`, `apple-touch-icon-180.png`, `icon-192.png`, `icon-512.png` | Favicon dan ikon aplikasi (dipakai `manifest.webmanifest`) |
@@ -50,19 +50,23 @@ Kuning tidak pernah dipakai sebagai warna teks di atas putih karena kontrasnya t
 
 ## Huruf
 
-Satu keluarga untuk seluruh app, termasuk tulisan logo: **Plus Jakarta Sans**. Fon ini dirancang di Jakarta dan nyaman dibaca di layar HP.
+Dua peran, masing-masing satu keluarga:
 
-| Peran | Ukuran (token) | Tebal |
-| --- | --- | --- |
-| Judul beranda | 36px HP, 48px tablet, 56px desktop (`--t-2xl` sampai `--t-4xl`) | 700 |
-| Tulisan logo | 22px (`--t-lg`) | 700 |
-| Judul halaman, nominal, Sisa | 22 sampai 28px (`--t-lg`, `--t-xl`) | 600 |
-| Judul nota, nama stan | 18px (`--t-md`) | 600 |
-| Teks biasa, tombol | 16px (`--t-base`) | 400 dan 500 |
-| Keterangan, label | 15px (`--t-sm`) | 400 dan 500 |
-| Catatan kecil | 13px (`--t-xs`) | 400 |
+- **Silkscreen** (huruf piksel) untuk wajah MakSi: tulisan logo, judul halaman, judul bagian, label nota, nomor langkah, dan angka Sisa. Bentuk pikselnya mengingatkan pada layar mesin kasir dan struk. Dipakai hanya di 18px ke atas, karena di ukuran kecil huruf piksel sulit dibaca.
+- **Plus Jakarta Sans** untuk semua teks lain: paragraf, tombol, label, kolom isian, dan harga. Fon ini dirancang di Jakarta dan nyaman dibaca di layar HP.
 
-- Tidak ada ukuran di luar tujuh token ini; semua `font-size` di `style.css` memakai `var(--t-*)`.
+| Peran | Huruf | Ukuran (token) | Tebal |
+| --- | --- | --- | --- |
+| Judul beranda | Silkscreen | 28px HP, 36px tablet, 48px desktop (`--t-xl` sampai `--t-3xl`) | 700 |
+| Tulisan logo | Silkscreen | 22px (`--t-lg`) | 700 |
+| Judul halaman, angka Sisa | Silkscreen | 22 sampai 28px (`--t-lg`, `--t-xl`) | 700 |
+| Judul bagian, label nota | Silkscreen | 18px (`--t-md`) | 700 |
+| Nominal di kolom isian | Plus Jakarta Sans | 28px (`--t-xl`) | 700 |
+| Teks biasa, tombol, harga | Plus Jakarta Sans | 16px (`--t-base`) | 400 sampai 700 |
+| Keterangan, label | Plus Jakarta Sans | 15px (`--t-sm`) | 400 dan 500 |
+| Catatan kecil | Plus Jakarta Sans | 13px (`--t-xs`) | 400 |
+
+- Semua `font-size` di `style.css` memakai token `var(--t-*)`.
 - Semua angka rupiah memakai `tabular-nums` supaya kolom harga sejajar.
 
 ## Ikon
