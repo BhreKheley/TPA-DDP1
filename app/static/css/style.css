@@ -28,6 +28,8 @@
 
     /* Satu keluarga huruf untuk seluruh app, termasuk tulisan logo */
     --font-ui: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    /* Huruf piksel untuk logo, judul, label nota, dan angka Sisa. Tidak untuk teks biasa */
+    --font-pixel: 'Silkscreen', 'Plus Jakarta Sans', monospace;
 
     /* Skala ukuran: hanya angka-angka ini yang dipakai */
     --t-xs: 13px;
@@ -621,15 +623,81 @@ a.nota-place:hover .nota-place-arrow, a.nota-place:focus-visible .nota-place-arr
     .nota-sisa dd { color: #141414; }
 }
 
+
+/* ==========================================================================
+   Penyempurnaan setelah kritik desain
+   ========================================================================== */
+
+/* Silkscreen: huruf piksel untuk wajah MakSi */
+.brand-word, .display, .page-title, .section-title, .nota-label, .notice-title, .step-num, .nota-sisa dd {
+    font-family: var(--font-pixel);
+    letter-spacing: 0;
+}
+.brand-word { font-weight: 700; font-size: var(--t-lg); }
+.display { font-weight: 700; font-size: var(--t-xl); line-height: 1.15; }
+.page-title { font-weight: 700; font-size: var(--t-lg); line-height: 1.2; }
+.section-title, .notice-title { font-weight: 700; font-size: var(--t-md); }
+.nota-label { font-weight: 700; font-size: var(--t-md); }
+.nota-sisa dd { font-weight: 700; font-size: var(--t-lg); }
+.step-num { font-weight: 700; }
+.display, .page-title { overflow-wrap: anywhere; }
+
+/* Navigasi: halaman aktif ditandai garis bawah, bukan tombol */
+.nav-link { border: 0; font-weight: 600; position: relative; }
+.nav-link:hover { background: var(--surface-2); border: 0; }
+.nav-link[aria-current="page"] { background: transparent; color: var(--ink); border: 0; }
+.nav-link[aria-current="page"]::after {
+    content: ""; position: absolute; left: 12px; right: 12px; bottom: 4px; height: 4px;
+    background: var(--yellow); border-radius: 2px;
+}
+
+/* Formulir: petunjuk sebaris dengan label */
+.field-label-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.field-label-row .field-hint { font-size: var(--t-xs); }
+.mode { height: 100%; }
+.mode-box { height: 100%; }
+
+/* Nota: tautan kantin cukup tinggi untuk jari */
+a.nota-place { min-height: 44px; }
+
+/* Daftar kantin di beranda: bingkai tebal, pemisah tipis */
+.canteen-list { border-top: var(--edge); border-bottom: var(--edge); }
+.canteen-row { border-bottom: 1px solid var(--line-strong); }
+.canteen-list li:last-child .canteen-row { border-bottom: 0; }
+
+/* Halaman Kantin: alat saring menempel saat di-scroll */
+.catalog-sticky { margin-top: 8px; }
+.catalog-sticky .tabs { margin-top: 0; }
+.merchants { align-items: stretch; }
+.merchant { height: 100%; }
+.merchant .btn { margin-top: auto; }
+.soldout {
+    display: inline-block; margin-left: 4px; padding: 0 6px; border: 2px solid var(--bad);
+    border-radius: 4px; font-size: var(--t-xs); font-weight: 700; color: var(--bad); text-decoration: none; vertical-align: 1px;
+}
+
+/* Mode gelap: kuning hanya untuk yang aktif dan tombol utama */
+@media (prefers-color-scheme: dark) {
+    :root { --hard-color: #5A5852; --surface-2: #26261F; }
+    .footer { background: #1A1A18; }
+    .nota-grid { filter: drop-shadow(4px 4px 0 #5A5852); }
+    .btn-primary { box-shadow: 4px 4px 0 #F2F1EC; }
+    .btn-primary:hover { box-shadow: 6px 6px 0 #F2F1EC; }
+}
+
 /* 720px ke atas */
 @media (min-width: 720px) {
     .container { padding: 0 24px; }
     .main { padding-top: 40px; }
-    .display { font-size: var(--t-3xl); }
+    .display { font-size: var(--t-2xl); }
     .page-title { font-size: var(--t-xl); }
+    .catalog-sticky {
+        position: sticky; top: 56px; z-index: 5;
+        background: var(--bg); margin-top: 8px; padding: 12px 0; border-bottom: var(--edge);
+    }
     .planner { padding: 24px; }
     .modes { grid-template-columns: repeat(3, 1fr); }
-    .mode-box { flex-direction: column; align-items: flex-start; min-height: 108px; padding: 12px; gap: 8px; }
+    .mode-box { flex-direction: column; align-items: flex-start; min-height: 0; height: 100%; padding: 10px 12px; gap: 6px; }
     .steps-list { grid-template-columns: repeat(3, 1fr); gap: 24px; }
     .canteen-row { flex-direction: row; justify-content: space-between; align-items: center; padding: 16px 8px; }
     .canteen-meta { flex-direction: column; align-items: flex-end; gap: 2px; flex-shrink: 0; }
@@ -640,14 +708,15 @@ a.nota-place:hover .nota-place-arrow, a.nota-place:focus-visible .nota-place-arr
     .search { flex: 1; }
     .segmented { width: 400px; }
     .mode-switch { max-width: 520px; }
-    .tabs { margin: 20px 0 0; padding: 0 0 4px; flex-wrap: wrap; overflow: visible; }
+    .tabs { margin: 0; padding: 0 0 6px; }
     .footer-inner { grid-template-columns: 1fr 1fr; }
 }
 
 /* 1024px ke atas */
 @media (min-width: 1024px) {
-    .home { grid-template-columns: minmax(0, 1fr) 480px; gap: 64px; align-items: center; min-height: 520px; }
-    .display { font-size: var(--t-4xl); }
+    .home { grid-template-columns: minmax(0, 1fr) 480px; gap: 64px; align-items: start; }
+    .home-intro { padding-top: 48px; }
+    .display { font-size: var(--t-3xl); }
     .lead { font-size: var(--t-md); }
     .nota-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .merchants { grid-template-columns: repeat(3, minmax(0, 1fr)); }
