@@ -8,12 +8,12 @@ Diagram di dokumen ini memakai Mermaid, jadi tampil langsung di GitHub.
 
 ```mermaid
 flowchart TD
-    A([Buka MakSi]) --> B[Ketik uang makan<br/>atau tekan nominal cepat]
-    B --> C{Nominal lebih<br/>dari 0?}
-    C -- tidak --> C1[Pesan di bawah kolom:<br/>isi nominal lebih dari 0] --> B
+    A([Buka MakSi]) --> B[Ketik uang makan<br/>15000, 15.000, atau Rp 15.000<br/>atau tekan nominal cepat]
+    B --> C{Nominal valid?<br/>angka bulat, 1 sampai 1.000.000}
+    C -- tidak --> C1[Pesan merah di bawah kolom<br/>isian lain tetap tersimpan] --> B
     C -- ya --> D[Pilih cara makan:<br/>makan dan minum, bawa tumbler,<br/>atau jajan bebas]
     D --> E{Perlu atur kantin<br/>atau preferensi?}
-    E -- ya --> E1[Buka Kantin dan preferensi:<br/>pilih kantin, halal, vegetarian,<br/>pedas, tidak pedas] --> F
+    E -- ya --> E1[Buka Kantin dan preferensi:<br/>kantin, halal, vegetarian,<br/>pedas atau tidak pedas] --> F
     E -- tidak --> F[Tekan Cari makan]
     F --> G{Hasil}
     G -- ada paket --> H[Nota per paket:<br/>menu, total, sisa]
@@ -22,13 +22,16 @@ flowchart TD
     I --> I1[Coba bawa tumbler / lihat jajanan /<br/>pakai nominal termurah] --> G
     J --> J1[Hapus filter] --> G
     H --> K{Mau ubah?}
-    K -- ya --> L[Tekan Ubah di ringkasan<br/>pencarian, lalu Cari lagi] --> G
+    K -- cara makan --> K1[Tekan pilihan cara makan<br/>di atas nota] --> G
+    K -- nominal atau kantin --> L[Tekan Ubah di ringkasan,<br/>lalu Cari lagi] --> G
+    K -- lihat stan --> N[Tekan nama kantin di nota:<br/>halaman Kantin terbuka di kantin itu]
     K -- tidak --> M([Jalan ke kantin])
-    H -. lihat stan lain .-> N[Halaman Kantin:<br/>cari menu, saring kategori]
-    N --> F
+    N --> N1[Hitung paket di kantin ini:<br/>beranda dengan kantin terisi] --> B
 ```
 
 Jalur tercepat sesuai rancangan: dua langkah, ketik nominal lalu baca daftar. Pilihan kantin dan preferensi disembunyikan di bagian yang bisa dibuka supaya formulir di HP tetap pendek.
+
+Formulir memakai GET, jadi alamat hasil bisa dibagikan ke teman, dimuat ulang tanpa peringatan "kirim ulang formulir", dan tombol kembali di HP bekerja seperti biasa. Kalau nominal salah, server menampilkan beranda lagi dengan pesan di bawah kolom dan isian yang sudah dipilih, bukan halaman galat terpisah.
 
 ## 2. Peta layar
 
@@ -67,7 +70,7 @@ flowchart LR
     end
     D[("data/merchants.json<br/>kantin, stan, menu, harga")]
 
-    UI -- "GET /, POST /recommend,<br/>GET /merchants" --> R
+    UI -- "GET /, GET /recommend,<br/>GET /merchants" --> R
     R --> T
     T -- HTML --> UI
     R -- panggil fungsi --> B
@@ -109,8 +112,8 @@ sequenceDiagram
     participant L as loader
     participant K as budget.recommend_meals
     M->>B: ketik 15000, pilih makan dan minum
-    B->>R: POST /recommend (budget, mode, canteen, dietary)
-    R->>R: validasi nominal (kosong, bukan angka, negatif → 400)
+    B->>R: GET /recommend?budget=15.000&mode=combo
+    R->>R: parse_budget (15.000 → 15000; kosong, 0, desimal, di atas 1.000.000 → beranda + pesan, 400)
     R->>L: get_merchants()
     L-->>R: daftar Merchant tervalidasi
     R->>K: recommend_meals(budget, filter kantin, diet, mode)
