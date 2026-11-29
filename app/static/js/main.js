@@ -3,6 +3,39 @@
  * Semua fitur tetap jalan tanpa JavaScript; skrip ini hanya merapikan pengalaman.
  */
 document.addEventListener('DOMContentLoaded', function () {
+    // Tombol tema: terang atau gelap, disimpan di browser ini
+    var toggle = document.getElementById('theme-toggle');
+    var root = document.documentElement;
+    var media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+    function currentTheme() {
+        var chosen = root.getAttribute('data-theme');
+        if (chosen === 'light' || chosen === 'dark') return chosen;
+        return media && media.matches ? 'dark' : 'light';
+    }
+
+    function syncToggle() {
+        if (!toggle) return;
+        var dark = currentTheme() === 'dark';
+        toggle.setAttribute('aria-label', dark ? 'Ganti ke tema terang' : 'Ganti ke tema gelap');
+        toggle.setAttribute('title', dark ? 'Tema terang' : 'Tema gelap');
+        document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) {
+            m.setAttribute('content', dark ? '#141413' : '#FFF8E1');
+        });
+    }
+
+    if (toggle) {
+        toggle.hidden = false;
+        syncToggle();
+        toggle.addEventListener('click', function () {
+            var next = currentTheme() === 'dark' ? 'light' : 'dark';
+            root.setAttribute('data-theme', next);
+            try { localStorage.setItem('maksi-theme', next); } catch (e) {}
+            syncToggle();
+        });
+        if (media && media.addEventListener) media.addEventListener('change', syncToggle);
+    }
+
     var MAX_BUDGET = 1000000;
 
     function digits(text) {
