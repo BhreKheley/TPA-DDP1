@@ -18,7 +18,10 @@
             {% set f_budget = form.budget if form.budget is defined else "15.000" %}
             {% set f_mode = form.mode if form.mode in ["combo", "tumbler", "flexible"] else "combo" %}
             <div class="field">
-                <label for="budget-input" class="field-label">Uang makanmu</label>
+                <div class="field-label-row">
+                    <label for="budget-input" class="field-label">Uang makanmu</label>
+                    <span class="field-hint" id="budget-hint">boleh 15000 atau 15.000</span>
+                </div>
                 <div class="amount {% if budget_error %}is-invalid{% endif %}">
                     <span class="amount-prefix" aria-hidden="true">Rp</span>
                     <input
@@ -37,7 +40,6 @@
                     >
                 </div>
                 <p class="field-error" id="budget-error" role="alert" {% if not budget_error %}hidden{% endif %}>{{ icon("alert", 16) }}<span>{{ budget_error or "" }}</span></p>
-                <p class="field-hint" id="budget-hint">Boleh ditulis 15000 atau 15.000</p>
             </div>
 
             <div class="presets" role="group" aria-label="Nominal cepat">
@@ -58,7 +60,7 @@
                             {{ icon("food", 20) }}
                             <span class="mode-text">
                                 <span class="mode-name">Makan dan minum</span>
-                                <span class="mode-desc">1 makanan berat, 1 minuman</span>
+                                <span class="mode-desc">1 makanan, 1 minuman</span>
                             </span>
                         </span>
                     </label>
@@ -78,7 +80,7 @@
                             {{ icon("snack", 20) }}
                             <span class="mode-text">
                                 <span class="mode-name">Jajan bebas</span>
-                                <span class="mode-desc">Camilan, minuman, apa saja</span>
+                                <span class="mode-desc">Camilan dan minuman</span>
                             </span>
                         </span>
                     </label>

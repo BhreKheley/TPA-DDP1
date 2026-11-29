@@ -7,7 +7,9 @@
 <section class="catalog-head">
     <h1 class="page-title">Kantin dan stan</h1>
     <p class="page-sub muted tabular-nums">{{ all_merchants | length }} stan di {{ canteens | length }} kantin. Harga dicatat langsung dari papan menu.</p>
+</section>
 
+<div class="catalog-sticky">
     <nav class="tabs" aria-label="Pilih kantin">
         <a href="/merchants" class="tab" {% if not selected_canteen %}aria-current="page"{% endif %}>Semua</a>
         {% for c in canteens %}
@@ -28,7 +30,7 @@
             <button type="button" class="seg cat-pill" data-category="snack" aria-pressed="false">Camilan</button>
         </div>
     </div>
-</section>
+</div>
 
 {% if not merchants %}
 <div class="notice">
@@ -61,7 +63,7 @@
                     {% if cat_str == 'food' %}{{ icon("food", 18) }}{% elif cat_str == 'beverage' %}{{ icon("beverage", 18) }}{% else %}{{ icon("snack", 18) }}{% endif %}
                 </span>
                 <span class="nota-item-text">
-                    <span class="nota-item-name">{{ item.name }}{% if not item.is_available %} <span class="soldout">habis</span>{% endif %}</span>
+                    <span class="nota-item-name">{{ item.name | replace(" (Habis)", "") }}{% if not item.is_available %} <span class="soldout">habis</span>{% endif %}</span>
                     {% if item.dietary_tags %}<span class="nota-item-sub">{{ item.dietary_tags | diet_labels }}</span>{% endif %}
                 </span>
                 <span class="nota-price tabular-nums">{{ item.price | format_rupiah }}</span>
@@ -69,7 +71,7 @@
             {% endfor %}
         </ul>
 
-        <a href="/?canteen={{ m.canteen_name | urlencode }}#recommend-form" class="btn btn-secondary btn-block">Hitung paket di {{ m.canteen_name }}</a>
+        <a href="/?canteen={{ m.canteen_name | urlencode }}#recommend-form" class="btn btn-secondary btn-block" aria-label="Hitung paket di {{ m.canteen_name }}">Hitung paket di sini</a>
     </article>
     {% endfor %}
 </section>
