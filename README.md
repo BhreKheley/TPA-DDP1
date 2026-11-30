@@ -141,6 +141,16 @@ flake8 core app tests --max-line-length=120
 
 ---
 
+## Deploy ke Vercel
+
+MakSi bisa dijalankan sebagai Vercel Function (Python) tanpa server sendiri.
+
+- `index.py` menyediakan objek Flask `app` yang dicari Vercel.
+- `vercel.json` menyalin `app/static` ke `public/static` saat build, karena di Vercel file statis dilayani dari folder `public/`. Alamatnya tetap `/static/...`.
+- `.python-version` mengunci Python 3.12.
+
+Langkahnya: buka vercel.com, pilih **Add New → Project**, impor repositori ini, biarkan pengaturan bawaan, lalu tekan **Deploy**. Setiap push ke cabang lain akan mendapat alamat pratinjau sendiri.
+
 ## Tautan Video Presentasi
 - Video Demo (Maksimal 15 Menit): `https://youtu.be/placeholder` (diperbarui setelah perekaman selesai)
 
