@@ -1,85 +1,161 @@
-# Arsitektur Sistem & Alur Kerja (Workflow Blueprint)
+# Arsitektur dan alur kerja MakSi
 
-**Proyek:** Smart Meal Finder — Pencari Makanan Hemat Kampus UI  
-**Mata Kuliah:** Dasar-Dasar Pemrograman 1 (DDP1) — Semester Gasal 2026/2027  
-**Tim Pengembang:** Kelompok 5 (Fasilkom UI)
+MakSi (makan siang) membantu mahasiswa UI mencari menu kantin kampus Depok yang muat di uang makannya. Pengguna mengetik nominal, memilih cara makan, lalu membaca hasilnya sebagai nota berisi menu, total, dan sisa uang. Tidak ada login dan tidak ada izin lokasi.
 
----
+Diagram di dokumen ini memakai Mermaid, jadi tampil langsung di GitHub.
 
-## 1. Masalah Pengguna & Persona Mahasiswa
+## 1. Alur pengguna
 
-Mahasiswa S1 Universitas Indonesia di kampus Depok memiliki jam kuliah padat, mobilitas tinggi antar-fakultas menggunakan Bikun (Bis Kuning), dan anggaran makan harian terbatas:
-
-1. **Mahasiswa Tanggal Tua (Budget Rp 10.000 - Rp 15.000):**
-   Perlu kombinasi paling kenyang tanpa melebihi sisa saldo, atau memaksimalkan menu solo/camilan jika anggaran belum cukup untuk paket komplit.
-2. **Mahasiswa Bawa Tumbler (Mode Makanan Saja):**
-   Membawa air minum sendiri dari kos sehingga hanya membutuhkan rekomendasi 1 menu makanan berat yang terjangkau (mulai Rp 10.000).
-3. **Mahasiswa dengan Pantangan / Preferensi Diet:**
-   Mencari menu yang terjamin **Halal**, **Vegetarian**, **Pedas**, atau **Tidak Pedas** di kantin fakultas terdekat.
-4. **Mahasiswa Eksplorasi Kantin:**
-   Ingin melihat daftar stan dan kisaran harga di 6 kantin ikonik UI Depok sebelum berjalan kaki atau naik Bikun ke sana.
-
----
-
-## 2. Alur Kerja Aplikasi End-to-End (Application Workflow)
-
-```
-[1. Input Pengguna di HP/Desktop]
-   - Nominal Budget (Rp) + Preset Uang Saku (10rb, 15rb, 20rb, 25rb, 30rb)
-   - Cara Makan:
-       (a) Paket Komplit  -> Wajib 1 Makanan + 1 Minuman (require_combo=True)
-       (b) Bawa Tumbler   -> Hanya Makanan Berat (food_only=True)
-       (c) Fleksibel/Jajan-> Bebas campur camilan/minuman/solo (require_combo=False)
-   - Filter Kantin UI (Opsional: Dallas, Kansas, Takor, Kantek, Balgebun, Pusgiwa)
-   - Filter Tag Diet (Opsional: halal, vegetarian, pedas, non-spicy)
-            |
-            v
-[2. Controller Flask & Sanitasi Input (app/routes.py)]
-   - Memvalidasi angka bulat >= 0, menolak string acak/negatif -> HTTP 400 ramah pengguna
-   - Menormalisasi parameter diet dan mode makan
-            |
-            v
-[3. Pemuatan & Penyaringan Data (core/loader.py)]
-   - Membaca data/merchants.json ke objek MenuItem (frozen dataclass) & Merchant
-   - Menyaring hanya item dengan is_available == True
-   - Menerapkan filter kantin (case-insensitive substring) dan irisan tag diet
-            |
-            v
-[4. Mesin Optimasi Anggaran 0/1 Knapsack (core/budget.py)]
-   - Mengelompokkan kandidat per kantin (kombinasi berada dalam satu lokasi kantin)
-   - Menghitung kombinasi valid sesuai mode makan yang dipilih
-   - Mengevaluasi apakah budget >= cheapest_combo_price:
-       * Jika YA: Urutkan berdasarkan total satisfaction score tertinggi, lalu biaya terendah,
-         tandai Exact Match (sisa Rp 0 = "Pas di Kantong"), kembalikan Top-K paket.
-       * Jika TIDAK: Hitung selisih defisit, lalu jalankan fallback mode fleksibel untuk
-         mencari alternatif makanan/camilan yang tetap bisa dibeli di bawah budget.
-            |
-            v
-[5. Presentasi Antarmuka & JSON API]
-   - HTML View (results.html): Sticky quick-refine bar (pertahankan filter), kartu tiket menu,
-     breakdown algoritma Knapsack (accordion), dan opsi pemulihan saat defisit.
-   - REST API (/api/recommend & /api/merchants): Output JSON terstruktur untuk klien lain.
+```mermaid
+flowchart TD
+    A([Buka MakSi]) --> B[Ketik uang makan<br/>15000, 15.000, atau Rp 15.000<br/>atau tekan nominal cepat]
+    B --> C{Nominal valid?<br/>angka bulat, 1 sampai 1.000.000}
+    C -- tidak --> C1[Pesan merah di bawah kolom<br/>isian lain tetap tersimpan] --> B
+    C -- ya --> D[Pilih cara makan:<br/>makan dan minum, bawa tumbler,<br/>atau jajan bebas]
+    D --> E{Perlu atur kantin<br/>atau preferensi?}
+    E -- ya --> E1[Buka Kantin dan preferensi:<br/>kantin, halal, vegetarian,<br/>pedas atau tidak pedas] --> F
+    E -- tidak --> F[Tekan Cari makan]
+    F --> G{Hasil}
+    G -- ada paket --> H[Nota per paket:<br/>menu, total, sisa]
+    G -- uang kurang --> I[Masih kurang Rp X<br/>+ menu yang tetap terbeli]
+    G -- filter terlalu sempit --> J[Tidak ada menu yang cocok]
+    I --> I1[Coba bawa tumbler / lihat jajanan /<br/>pakai nominal termurah] --> G
+    J --> J1[Hapus filter] --> G
+    H --> K{Mau ubah?}
+    K -- cara makan --> K1[Tekan pilihan cara makan<br/>di atas nota] --> G
+    K -- nominal atau kantin --> L[Tekan Ubah di ringkasan,<br/>lalu Cari lagi] --> G
+    K -- lihat stan --> N[Tekan nama kantin di nota:<br/>halaman Kantin terbuka di kantin itu]
+    K -- tidak --> M([Jalan ke kantin])
+    N --> N1[Hitung paket di kantin ini:<br/>beranda dengan kantin terisi] --> B
 ```
 
----
+Jalur tercepat sesuai rancangan: dua langkah, ketik nominal lalu baca daftar. Pilihan kantin dan preferensi disembunyikan di bagian yang bisa dibuka supaya formulir di HP tetap pendek.
 
-## 3. Struktur Organisasi Tim (Kepemilikan Modul)
+Formulir memakai GET, jadi alamat hasil bisa dibagikan ke teman, dimuat ulang tanpa peringatan "kirim ulang formulir", dan tombol kembali di HP bekerja seperti biasa. Kalau nominal salah, server menampilkan beranda lagi dengan pesan di bawah kolom dan isian yang sudah dipilih, bukan halaman galat terpisah.
 
-| Anggota & NPM | Akun GitHub | Peran Utama | Kepemilikan Modul & Review |
-|---|---|---|---|
-| **Bhre Nabil Faeyza** (`2606887563`) | `@BhreKheley` | Ketua & Core Algorithm Lead | `core/budget.py` (0/1 Knapsack DP, GCD scaling, fallback defisit), `tests/test_budget.py`, Reviewer PR #1 (`feature/data-and-loader`) |
-| **Naisya Alikha Putri** (`2606888276`) | `@naisyaalika` | Data, UX Research & Design Lead | `data/merchants.json` (survei 6 kantin UI), `core/loader.py`, `core/models.py`, copywriting & Figma prototype, Reviewer PR #3 (`feature/web-app-and-ci`) |
-| **Johannes Praba Aji** (`2606748465`) | `@Ojokz` | Web App & QA DevOps Lead | `app/routes.py`, `app/templates/`, `app/static/` (mobile-first CSS/JS), `.github/workflows/ci.yml`, `tests/e2e/`, Reviewer PR #2 (`feature/budget-algorithm`) |
+## 2. Peta layar
 
----
+```mermaid
+flowchart LR
+    Home["Beranda /<br/>formulir, cara pakai,<br/>daftar kantin"] -->|Cari makan| Hasil["Hasil /recommend<br/>nota paket"]
+    Hasil -->|Ubah| Hasil
+    Hasil -->|Beranda| Home
+    Home -->|Kantin| Dir["Kantin /merchants<br/>tab kantin, cari menu"]
+    Dir -->|Cari paket di kantin ini| Hasil
+    Home -. nominal salah .-> Err["Halaman galat<br/>400 atau 404"]
+    Err --> Home
+```
 
-## 4. Referensi Budaya Kantin Universitas Indonesia
+| Layar | Isi | Tujuan |
+| --- | --- | --- |
+| Beranda | Kolom nominal, empat nominal cepat, tiga cara makan, kantin dan preferensi (opsional), tombol Cari makan, tiga langkah cara pakai, daftar kantin | Sampai ke hasil secepat mungkin |
+| Hasil | Ringkasan pencarian yang bisa diubah di tempat, nota per paket, penjelasan cara memilih paket | Memutuskan mau makan apa |
+| Uang kurang | Selisih yang kurang, tiga jalan keluar, menu yang tetap terbeli | Tidak pernah halaman kosong |
+| Kantin | Tab per kantin, pencarian langsung, saring kategori, daftar menu dengan harga | Melihat semua pilihan sebelum jalan |
 
-Data lokasi dan penamaan kantin pada `data/merchants.json` diselaraskan dengan budaya kampus UI Depok (merujuk pada artikel LBI FIB UI & informasi BEM UI):
+## 3. Arsitektur sistem
 
-1. **Dallas (*Di Bawah Lindungan Allah SWT*) — FMIPA UI:** Berada persis di bawah lantai musala FMIPA UI.
-2. **Kansas (*Kantin Sastra*) — FIB UI:** Ikonik dengan bangunan beratap kerucut di kawasan Fakultas Ilmu Pengetahuan Budaya.
-3. **Takor (*Taman Korea*) — FISIP UI:** Dulu dikenal sebagai **Balsem** (*Balik Semak*) pada awal kepindahan UI ke Depok tahun 1987, lalu ditata dengan taman kerja sama Korea pada 2002.
-4. **Kantek (*Kantin Teknik*) — FT UI:** Berada di kawasan Fakultas Teknik dekat Jembatan **Teksas** (*Teknik-Sastra*), terkenal dengan porsi besar dan sistem ambil sendiri (*self-service*).
-5. **Balgebun (*Balik Gedung Bundar*) — Fasilkom UI:** Kantin kebanggaan anak Ilmu Komputer UI di area gedung bundar lama dan baru Fasilkom.
-6. **Pusgiwa (*Pusat Kegiatan Mahasiswa*) — UI Depok:** Pusat aktivitas UKM dan lembaga kemahasiswaan UI.
+```mermaid
+flowchart LR
+    subgraph Browser["Browser HP atau laptop"]
+        UI["HTML + CSS<br/>JS kecil opsional"]
+    end
+    subgraph Server["Server Flask (Python)"]
+        R["app/routes.py<br/>rute, validasi input,<br/>render Jinja"]
+        T["app/templates<br/>base, index, results,<br/>merchants, error"]
+        subgraph Core["core: logika murni"]
+            B["budget.py<br/>recommend_meals<br/>knapsack_01_dp"]
+            L["loader.py<br/>load_merchants<br/>validasi skema"]
+        end
+    end
+    D[("data/merchants.json<br/>kantin, stan, menu, harga")]
+
+    UI -- "GET /, GET /recommend,<br/>GET /merchants" --> R
+    R --> T
+    T -- HTML --> UI
+    R -- panggil fungsi --> B
+    R -- get_merchants --> L
+    L -- baca dan validasi --> D
+    B -. memakai model .-> L
+```
+
+- Hanya `app` yang berbicara dengan browser, dan hanya `core` yang menyentuh data. Keduanya terhubung lewat pemanggilan fungsi biasa, jadi logika bisa diuji tanpa menjalankan server.
+- Semua fitur berjalan tanpa JavaScript. `main.js` hanya menambah pratinjau rupiah, nominal cepat, validasi sebelum kirim, dan pencarian langsung di halaman Kantin.
+- Server tidak menyimpan data pengguna.
+
+### Struktur folder
+
+```
+app/
+  __init__.py          create_app(), filter rupiah dan label diet, halaman galat
+  routes.py            rute web dan API
+  templates/           base, index, results, merchants, error, macros/icons.html
+  static/css/style.css token warna, tipografi, tata letak mobile-first
+  static/js/main.js    interaksi kecil (opsional)
+  static/brand/        logo SVG, ikon aplikasi, ekspor PNG
+  static/manifest.webmanifest
+core/
+  loader.py            model MenuItem dan Merchant, memuat dan memvalidasi JSON
+  budget.py            filter anggaran, knapsack 0/1, kasus uang kurang
+data/merchants.json    hasil survei lapangan
+tests/                 pytest unit dan e2e (dijalankan CI di setiap push)
+docs/                  dokumen ini, BRAND.md, catatan review PR
+```
+
+## 4. Alur satu permintaan
+
+```mermaid
+sequenceDiagram
+    actor M as Mahasiswa
+    participant B as Browser
+    participant R as routes.recommend
+    participant L as loader
+    participant K as budget.recommend_meals
+    M->>B: ketik 15000, pilih makan dan minum
+    B->>R: GET /recommend?budget=15.000&mode=combo
+    R->>R: parse_budget (15.000 → 15000; kosong, 0, desimal, di atas 1.000.000 → beranda + pesan, 400)
+    R->>L: get_merchants()
+    L-->>R: daftar Merchant tervalidasi
+    R->>K: recommend_meals(budget, filter kantin, diet, mode)
+    K->>K: saring menu tersedia dan sesuai filter
+    K->>K: knapsack 0/1 per kantin
+    alt ada paket
+        K-->>R: SUCCESS + paket
+        R-->>B: results.html (nota)
+    else uang kurang
+        K-->>R: INSUFFICIENT_BUDGET + selisih + menu yang terbeli
+        R-->>B: results.html (masih kurang Rp X)
+    else filter kosong
+        K-->>R: NO_MATCHING_ITEMS
+        R-->>B: results.html (tidak ada menu yang cocok)
+    end
+    B-->>M: baca total dan sisa
+```
+
+## 5. Logika inti
+
+1. **Saring.** Ambil menu yang tersedia, sesuai kantin dan preferensi diet, dan sesuai cara makan (bawa tumbler hanya makanan berat).
+2. **Pilih kombinasi.** `knapsack_01_dp` memperlakukan uang makan sebagai kapasitas, harga sebagai bobot, dan skor kepuasan sebagai nilai. Pemrograman dinamis mencari kombinasi dengan nilai tertinggi yang totalnya tidak melewati anggaran. Kombinasi hanya dibentuk dalam satu kantin.
+3. **Label paket.** Paket dengan nilai tertinggi diberi label Paling kenyang, yang termurah Paling hemat.
+4. **Uang kurang.** Jika tidak ada paket yang muat untuk cara makan itu, hitung selisih ke paket termurah dan tampilkan menu satuan yang tetap terbeli.
+
+## 6. Alur kerja tim
+
+```mermaid
+flowchart LR
+    I[Issue atau tugas<br/>dari rencana kerja] --> Br[Buat branch<br/>feat/..., fix/..., docs/...]
+    Br --> C[Commit kecil<br/>satu perubahan per commit]
+    C --> P[Pull request ke main]
+    P --> CI{CI: pytest<br/>Python 3.10 sampai 3.12}
+    CI -- gagal --> C
+    CI -- lulus --> Rv[Review oleh anggota lain]
+    Rv -- minta perubahan --> C
+    Rv -- setuju --> Mg[Merge commit<br/>bukan squash]
+    Mg --> Main[(main selalu bisa dijalankan)]
+```
+
+| Anggota | Bidang | Meninjau milik |
+| --- | --- | --- |
+| Bhre Nabil Faeyza | Logika inti (`core/budget.py`) dan pengujian | Naisya |
+| Naisya Alikha Putri | Data kantin, `core/loader.py`, alur layar | Johannes |
+| Johannes Praba Aji | Aplikasi web, templat dan tampilan, CI | Bhre |

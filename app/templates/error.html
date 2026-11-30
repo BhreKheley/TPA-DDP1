@@ -1,26 +1,20 @@
 {% extends "base.html" %}
 {% from "macros/icons.html" import icon %}
 
-{% block title %}Error {{ code }} | Smart Meal Finder{% endblock %}
+{% block title %}{{ title }}{% endblock %}
 
 {% block content %}
-<section class="error-container">
-    <div class="error-card">
-        <div class="error-status-badge tabular-nums">
-            HTTP {{ code }}
+<section class="short">
+    <div class="notice">
+        <span class="notice-icon">{{ icon("alert", 20) }}</span>
+        <div>
+            <h1 class="page-title">{{ title }}</h1>
+            <p>{{ message }}</p>
         </div>
-        <h1 class="error-heading">{{ title }}</h1>
-        <p class="error-detail-text">{{ message }}</p>
-
-        <div class="error-action-row">
-            <a href="/" class="btn btn-primary">
-                {{ icon("arrow-left", 16) }}
-                <span>Kembali ke Pencarian</span>
-            </a>
-            <a href="/merchants" class="btn btn-outline-slate">
-                Lihat Daftar Kantin
-            </a>
-        </div>
+    </div>
+    <div class="actions">
+        <a href="/" class="btn btn-primary">{{ icon("arrow-left", 18) }}<span>Kembali ke beranda</span></a>
+        <a href="/merchants" class="btn btn-secondary">Lihat kantin</a>
     </div>
 </section>
 {% endblock %}

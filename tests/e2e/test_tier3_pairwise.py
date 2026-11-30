@@ -13,6 +13,8 @@ Covers cross-component interactions and pipeline integrity across:
 Each test case verifies end-to-end pipeline boundaries without bypassing business logic.
 """
 
+from markupsafe import escape
+
 from typing import Any, Dict, List, Set
 import pytest
 
@@ -312,7 +314,8 @@ def test_tier3_merchant_catalog_consistency(temp_merchants_file: str, client):
     html = web_res.get_data(as_text=True)
 
     for m in merchants:
-        assert m.name in html, f"Merchant '{m.name}' missing from /merchants HTML catalog"
+        # Nama merchant dirender ter-escape (misalnya & menjadi &amp;), jadi bandingkan versi escape-nya
+        assert str(escape(m.name)) in html, f"Merchant '{m.name}' missing from /merchants HTML catalog"
     for c_name in expected_canteens:
         assert c_name in html, f"Canteen '{c_name}' missing from /merchants HTML catalog"
 
