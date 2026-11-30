@@ -133,7 +133,7 @@ ul, ol { list-style: none; }
     border-radius: 4px;
 }
 
-.container { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+.container { width: 100%; max-width: 1120px; margin: 0 auto; padding-inline: 16px; }
 
 /* Header */
 .topbar {
@@ -733,8 +733,8 @@ a.nota-place { min-height: 44px; }
 
 /* 720px ke atas */
 @media (min-width: 720px) {
-    .container { padding: 0 24px; }
-    .main { padding-top: 40px; }
+    .container { padding-inline: 24px; }
+    .main { padding-top: 40px; padding-bottom: 64px; }
     .display { font-size: var(--t-2xl); }
     .page-title { font-size: var(--t-xl); }
     .catalog-sticky {
