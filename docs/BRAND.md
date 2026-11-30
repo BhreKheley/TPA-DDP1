@@ -4,15 +4,17 @@ MakSi singkatan dari makan siang. Aplikasinya menjawab satu pertanyaan mahasiswa
 
 ![Logo MakSi di atas kuning](../app/static/brand/png/maksi-logo-on-yellow.png)
 
-## Logo: koin yang tergigit
+## Logo: koin piksel yang tergigit
+
+Logo digambar sebagai pixel art di grid 16×16, sejalan dengan huruf piksel Silkscreen. Gaya piksel juga mengingatkan pada layar mesin kasir dan angka di struk.
 
 | Bagian | Bentuk | Makna |
 | --- | --- | --- |
-| Koin kuning | Lingkaran penuh dengan cincin di dalamnya | Uang saku. Cincin dalam seperti cetakan di koin rupiah |
-| Bekas gigitan | Tiga lengkung di kanan atas | Uang yang "dimakan": MakSi mengubah nominal menjadi makanan |
-| Garis tengah | Satu garis mendatar | Tanda minus. Harga dikurangi dari uangmu, dan yang tersisa ditunjukkan di nota sebagai baris **Sisa** |
+| Koin kuning | Lingkaran piksel dengan cincin hitam di dalamnya | Uang saku. Cincin dalam seperti cetakan di koin rupiah |
+| Bekas gigitan | Dua lekukan dan satu "gigi" piksel di kanan atas | Uang yang "dimakan": MakSi mengubah uangmu menjadi makanan |
+| Garis tengah | Garis hitam mendatar | Tanda minus. Harga dikurangi dari uangmu, dan yang tersisa ditunjukkan di nota sebagai baris **Sisa** |
 
-Gigitan sengaja tidak mengenai cincin dalam: uangmu terpakai, tapi tidak habis tanpa perhitungan.
+Karena berbasis piksel, logo hanya dipakai di ukuran kelipatan 16: 16, 32, 48, 64, dan seterusnya. Di ukuran lain pikselnya jadi tidak rata.
 
 ### Berkas
 
@@ -30,10 +32,10 @@ Semua ada di `app/static/brand/`.
 
 ### Aturan pakai
 
-- Ruang kosong di sekeliling logo minimal setengah lebar koin.
-- Ukuran terkecil: 16px untuk ikon saja, 96px lebar untuk lockup dengan tulisan.
+- Ruang kosong di sekeliling logo minimal 4 piksel grid (seperempat lebar koin).
+- Ukuran terkecil: 16px untuk ikon saja, 132px lebar untuk logo dengan tulisan. Saat diperbesar, matikan penghalusan gambar (`image-rendering: pixelated`) supaya pikselnya tetap tajam.
 - Di latar gelap pakai `maksi-logo-horizontal-dark`. Di latar kuning pakai versi mono hitam.
-- Jangan menambah bayangan, gradasi, kilau, atau garis luar. Jangan memutar koin; gigitan selalu di kanan atas.
+- Jangan menambah bayangan, gradasi, kilau, atau garis luar, dan jangan menghaluskan pikselnya. Jangan memutar koin; gigitan selalu di kanan atas.
 - Jangan menaruh logo MakSi berdampingan dengan logo resmi Universitas Indonesia seolah-olah aplikasi resmi. MakSi adalah proyek mahasiswa.
 
 ## Warna
@@ -52,19 +54,21 @@ Kuning tidak pernah dipakai sebagai warna teks di atas putih karena kontrasnya t
 
 Dua peran, masing-masing satu keluarga:
 
-- **Silkscreen** (huruf piksel) untuk wajah MakSi: tulisan logo, judul halaman, judul bagian, label nota, nomor langkah, dan angka Sisa. Bentuk pikselnya mengingatkan pada layar mesin kasir dan struk. Dipakai hanya di 18px ke atas, karena di ukuran kecil huruf piksel sulit dibaca.
+- **Silkscreen** (huruf piksel) untuk teks pendek yang jadi wajah MakSi: tulisan logo, judul beranda, label nota, nomor langkah, dan angka Sisa. Kalimat yang lebih panjang, termasuk judul halaman, memakai Space Grotesk tebal supaya mudah dibaca. Bentuk pikselnya mengingatkan pada layar mesin kasir dan struk. Dipakai hanya di 18px ke atas, karena di ukuran kecil huruf piksel sulit dibaca.
 - **Space Grotesk** untuk semua teks lain: paragraf, tombol, label, kolom isian, dan harga. Bentuknya grotesk dengan detail teknis yang serasi dengan huruf piksel, tetap jelas di layar HP, dan punya angka tabular untuk harga.
 
 | Peran | Huruf | Ukuran (token) | Tebal |
 | --- | --- | --- | --- |
 | Judul beranda | Silkscreen | 28px HP, 36px tablet, 48px desktop (`--t-xl` sampai `--t-3xl`) | 700 |
 | Tulisan logo | Silkscreen | 22px (`--t-lg`) | 700 |
-| Judul halaman, angka Sisa | Silkscreen | 22 sampai 28px (`--t-lg`, `--t-xl`) | 700 |
-| Judul bagian, label nota | Silkscreen | 18px (`--t-md`) | 700 |
+| Angka Sisa | Silkscreen | 22px (`--t-lg`) | 700 |
+| Label nota, nomor langkah | Silkscreen | 15 sampai 18px | 700 |
+| Judul halaman | Space Grotesk | 22 sampai 28px (`--t-lg`, `--t-xl`) | 700 |
+| Judul bagian | Space Grotesk | 18px (`--t-md`) | 700 |
 | Nominal di kolom isian | Space Grotesk | 28px (`--t-xl`) | 700 |
 | Teks biasa, tombol, harga | Space Grotesk | 16px (`--t-base`) | 400 sampai 700 |
 | Keterangan, label | Space Grotesk | 15px (`--t-sm`) | 400 dan 500 |
-| Catatan kecil | Space Grotesk | 13px (`--t-xs`) | 400 |
+| Catatan kecil | Space Grotesk | 14px (`--t-xs`) | 400 |
 
 - Semua `font-size` di `style.css` memakai token `var(--t-*)`.
 - Semua angka rupiah memakai `tabular-nums` supaya kolom harga sejajar.
@@ -89,7 +93,8 @@ Setiap paket hasil ditampilkan sebagai nota kantin: daftar menu dengan harga di 
 
 ## Gaya bahasa
 
-- Bahasa sehari-hari anak kampus, tetap sopan: "Uangmu segini, makan di mana?"
+- Bahasa sehari-hari anak kampus, tetap sopan: "Makan siang pas di kantong".
+- Tidak ada istilah teknis di layar. Tulis "gabungan menu" dan "paling mengenyangkan", bukan "knapsack" atau "skor kepuasan". Istilah teknis cukup ada di dokumen untuk tim.
 - Tanpa tanda seru, tanpa kata promosi, tanpa titik di akhir judul dan tombol.
 - Tombol memakai kata kerja: "Cari makan", "Coba bawa tumbler".
 - Pesan galat menyebut cara memperbaikinya: "Isi nominal lebih dari 0, misalnya 15000".
