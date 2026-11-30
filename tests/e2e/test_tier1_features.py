@@ -344,7 +344,7 @@ def test_tier1_route_index_get(client):
     assert "<form" in html, "Homepage must contain a budget input form"
     assert "budget" in html.lower(), "Homepage form must include budget input field"
     # Check for Makara Yellow UI brand elements or UI Yellow styling
-    assert "#ffc700" in html.lower() or "yellow" in html.lower() or "smart meal finder" in html.lower()
+    assert "MakSi" in html, "Homepage must show the MakSi brand"
 
 
 def test_tier1_route_merchants_get(client):

@@ -1,4 +1,6 @@
-# Smart Meal Finder (Pencari Makanan Kampus UI)
+<p><img src="app/static/brand/png/maksi-logo-horizontal-light.png" alt="MakSi" width="240"></p>
+
+# MakSi: makan siang sesuai uang saku
 
 **Tugas Pemrograman Akhir (TPA) — Dasar-Dasar Pemrograman 1 (DDP1) Gasal 2026/2027**  
 **Kelompok 5 — Fakultas Ilmu Komputer, Universitas Indonesia**
@@ -7,7 +9,7 @@
 
 ## Ringkasan Proyek
 
-**Smart Meal Finder** adalah aplikasi web rekomendasi paket makan mahasiswa Universitas Indonesia berbasis batas uang saku harian. Aplikasi membantu mahasiswa di kampus Depok memilih kombinasi makanan dan minuman yang paling memuaskan di kantin kampus terdekat tanpa melewati anggaran yang tersedia.
+**MakSi** (singkatan dari *makan siang*, sebelumnya bernama Smart Meal Finder) adalah aplikasi web rekomendasi paket makan mahasiswa Universitas Indonesia berbasis batas uang saku harian. Aplikasi membantu mahasiswa di kampus Depok memilih kombinasi makanan dan minuman yang paling memuaskan di kantin kampus terdekat tanpa melewati anggaran yang tersedia.
 
 Sistem memodelkan pemilihan menu sebagai **0/1 Knapsack Problem** menggunakan *Dynamic Programming*, dilengkapi dengan tiga alur makan riil mahasiswa (Kombo Lengkap Makan+Minum, Mode Bawa Tumbler/Makanan Saja, serta Mode Fleksibel/Jajan Hemat), analisis selisih budget (*deficit handling*), dan direktori 6 kantin ikonik Universitas Indonesia.
 
@@ -26,7 +28,8 @@ Sistem memodelkan pemilihan menu sebagai **0/1 Knapsack Problem** menggunakan *D
 ## Rancangan Sistem & Desain
 
 - **Blueprint Workflow & Arsitektur Tim:** [docs/ARCHITECTURE_AND_WORKFLOW.md](docs/ARCHITECTURE_AND_WORKFLOW.md)
-- **Dokumen Sistem Desain (Anti-Slop Direction):** [DESIGN.md](DESIGN.md)
+- **Panduan brand (logo, warna, huruf, ikon, nota):** [docs/BRAND.md](docs/BRAND.md)
+- **Alur pengguna, peta layar, dan diagram arsitektur (Mermaid):** [docs/ARCHITECTURE_AND_WORKFLOW.md](docs/ARCHITECTURE_AND_WORKFLOW.md#1-alur-pengguna)
 - **Prototipe Figma:** [Smart Meal Finder UI - Figma](https://www.figma.com/design/a3I0azJfnOlE04Z8s3TvHB)
 
 ---
@@ -91,10 +94,10 @@ TK DDP1/
 ├── data/
 │   └── merchants.json                    # Dataset 6 kantin UI (10 stan, 41 menu)
 ├── docs/
-│   ├── ARCHITECTURE_AND_WORKFLOW.md      # Rancangan workflow & arsitektur tim
+│   ├── ARCHITECTURE_AND_WORKFLOW.md      # Alur pengguna, peta layar, arsitektur (Mermaid)
+│   ├── BRAND.md                          # Panduan logo, warna, huruf, dan ikon MakSi
 │   └── PR_REVIEWS.md                     # Catatan tinjauan Pull Request tim
 ├── tests/                                # Pytest unit, web route & 4-tier E2E
-├── DESIGN.md                             # Dokumentasi arah desain UI/UX
 ├── README.md                             # Dokumentasi utama proyek
 ├── requirements.txt                      # Daftar dependensi Python
 ├── run.py                                # Titik masuk server Flask lokal
@@ -138,6 +141,16 @@ flake8 core app tests --max-line-length=120
 
 ---
 
+## Deploy ke Vercel
+
+MakSi bisa dijalankan sebagai Vercel Function (Python) tanpa server sendiri.
+
+- `index.py` menyediakan objek Flask `app` yang dicari Vercel.
+- `vercel.json` menyalin `app/static` ke `public/static` saat build, karena di Vercel file statis dilayani dari folder `public/`. Alamatnya tetap `/static/...`.
+- `.python-version` mengunci Python 3.12.
+
+Langkahnya: buka vercel.com, pilih **Add New → Project**, impor repositori ini, biarkan pengaturan bawaan, lalu tekan **Deploy**. Setiap push ke cabang lain akan mendapat alamat pratinjau sendiri.
+
 ## Tautan Video Presentasi
 - Video Demo (Maksimal 15 Menit): `https://youtu.be/placeholder` (diperbarui setelah perekaman selesai)
 
@@ -145,3 +158,5 @@ flake8 core app tests --max-line-length=120
 
 ## Catatan Transparansi Penggunaan AI
 Sesuai panduan Tugas Pemrograman Akhir DDP1 Gasal 2026/2027, kecerdasan buatan (AI) digunakan sebagai alat bantu penulisan kerangka pengujian awal dan penataan tata letak HTML/CSS. Seluruh algoritma inti (*0/1 Knapsack Dynamic Programming*, validasi skema, serta alur logika web) telah dipahami dan dikuasai oleh setiap anggota Kelompok 5 (Bhre, Naisya, Johannes).
+
+Pada tahap perubahan nama menjadi MakSi, Claude (Anthropic) juga dipakai untuk membantu merancang ulang tampilan mobile-first, membuat konsep logo, set ikon SVG, panduan brand, serta diagram alur dan arsitektur di `docs/`. Konsep logo dipilih oleh tim, dan setiap perubahan ditinjau lewat pull request sebelum digabung.

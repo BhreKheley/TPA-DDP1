@@ -1,217 +1,178 @@
 {% extends "base.html" %}
 {% from "macros/icons.html" import icon %}
 
-{% block title %}Cari Menu Sesuai Budget{% endblock %}
+{% block title %}Makan siang sesuai uang saku{% endblock %}
 
 {% block content %}
-<section class="home-split-layout" aria-labelledby="hero-heading">
-    <!-- Kolom Kiri: Konteks Mahasiswa & Ringkasan Data Nyata -->
-    <div class="home-context-col">
-        <h1 class="hero-title" id="hero-heading">
-            Cari makan di kantin UI <span class="title-underline">sesuai uang saku.</span>
-        </h1>
-        <p class="hero-desc">
-            Masukkan batas budget makan harianmu dan pilih kantin terdekat di Depok. Sistem mencarikan paket hidangan paling mengenyangkan yang total harganya tidak melebihi saldomu.
+<section class="home" aria-labelledby="hero-heading">
+    <div class="home-intro">
+        <h1 class="display" id="hero-heading">Makan siang pas di kantong</h1>
+        <p class="lead">Ketik berapa uang yang kamu punya. MakSi carikan menu di kantin UI yang cukup, dan kasih tahu sisa uangmu.</p>
+        <p class="coverage tabular-nums">
+            Ada {{ metrics.available_item_count }} menu dari {{ metrics.merchant_count }} stan di {{ metrics.canteen_count }} kantin
         </p>
-
-        <dl class="verified-stats-bar" aria-label="Cakupan data saat ini">
-            <div class="stat-block">
-                <dt>Kantin UI</dt>
-                <dd>{{ metrics.canteen_count }}</dd>
-            </div>
-            <div class="stat-block">
-                <dt>Stan Terdaftar</dt>
-                <dd>{{ metrics.merchant_count }}</dd>
-            </div>
-            <div class="stat-block">
-                <dt>Menu Tersedia</dt>
-                <dd>{{ metrics.available_item_count }}</dd>
-            </div>
-        </dl>
-
-        <div class="campus-workflow-notes">
-            <h2 class="notes-heading">Pilihan alur sesuai situasi di kampus</h2>
-            <ul class="notes-list">
-                <li>
-                    <strong>Makan + Minum (Komplit):</strong> Otomatis memasangkan 1 makanan berat dengan 1 minuman di kantin yang sama (mulai Rp 14.000).
-                </li>
-                <li>
-                    <strong>Bawa Tumbler (Makanan Saja):</strong> Cocok buat yang sudah bawa minum sendiri dan mau fokus cari nasi atau mie berat (mulai Rp 10.000).
-                </li>
-                <li>
-                    <strong>Fleksibel / Jajan Hemat:</strong> Campuran camilan, gorengan, dan minuman segar untuk nemenin nugas atau saat saldo mepet.
-                </li>
-            </ul>
-        </div>
     </div>
 
-    <!-- Kolom Kanan: Formulir Pencarian Utama -->
-    <div class="home-planner-col">
-        <div class="planner-card">
-            <div class="planner-card-head">
-                <h2>Hitung Paket Menu</h2>
-                <p>Semua harga memakai nominal pas di kantin kampus.</p>
+    <div class="planner">
+        <form action="/recommend" method="GET" class="planner-form" id="recommend-form" novalidate>
+            {% set f_budget = form.budget if form.budget is defined else "15.000" %}
+            {% set f_mode = form.mode if form.mode in ["combo", "tumbler", "flexible"] else "combo" %}
+            <div class="field">
+                <div class="field-label-row">
+                    <label for="budget-input" class="field-label">Uang makanmu</label>
+                    <span class="field-hint" id="budget-hint">boleh 15000 atau 15.000</span>
+                </div>
+                <div class="amount {% if budget_error %}is-invalid{% endif %}">
+                    <span class="amount-prefix" aria-hidden="true">Rp</span>
+                    <input
+                        type="text"
+                        name="budget"
+                        id="budget-input"
+                        class="amount-input tabular-nums"
+                        inputmode="numeric"
+                        enterkeyhint="search"
+                        placeholder="15.000"
+                        value="{{ f_budget }}"
+                        maxlength="13"
+                        autocomplete="off"
+                        aria-describedby="budget-error budget-hint"
+                        {% if budget_error %}aria-invalid="true" autofocus{% endif %}
+                    >
+                </div>
+                <p class="field-error" id="budget-error" role="alert" {% if not budget_error %}hidden{% endif %}>{{ icon("alert", 16) }}<span>{{ budget_error or "" }}</span></p>
             </div>
 
-            <form action="/recommend" method="POST" class="budget-form" id="recommend-form">
-                <!-- 1. Input Budget -->
-                <div class="form-group">
-                    <label for="budget-input" class="form-label">
-                        <span>Budget Kamu</span>
-                        <span class="currency-preview tabular-nums" id="budget-preview">Rp 15.000</span>
+            <div class="presets" role="group" aria-label="Pilih jumlah uang">
+                {% for amount, mode in [(10000, 'tumbler'), (15000, 'combo'), (20000, 'combo'), (25000, 'combo')] %}
+                {% set on = f_budget | replace(".", "") == amount | string %}
+                <button type="button" class="preset tabular-nums {% if on %}is-active{% endif %}" data-amount="{{ amount }}" data-mode="{{ mode }}" aria-pressed="{{ 'true' if on else 'false' }}">
+                    {{ "{:,}".format(amount).replace(",", ".") }}
+                </button>
+                {% endfor %}
+            </div>
+
+            <fieldset class="field">
+                <legend class="field-label">Cara makan</legend>
+                <div class="modes">
+                    <label class="mode">
+                        <input type="radio" name="mode" value="combo" id="mode-combo" {% if f_mode == "combo" %}checked{% endif %}>
+                        <span class="mode-box">
+                            {{ icon("food", 20) }}
+                            <span class="mode-text">
+                                <span class="mode-name">Makan dan minum</span>
+                                <span class="mode-desc">1 makanan, 1 minuman</span>
+                            </span>
+                        </span>
                     </label>
-                    <div class="input-prefix-wrapper">
-                        <span class="input-prefix" aria-hidden="true">Rp</span>
-                        <input
-                            type="number"
-                            name="budget"
-                            id="budget-input"
-                            class="form-control form-control-lg tabular-nums"
-                            placeholder="15000"
-                            value="15000"
-                            min="0"
-                            step="1000"
-                            required
-                            autocomplete="off"
-                            aria-describedby="budget-preview"
-                        >
-                    </div>
-                </div>
-
-                <!-- 2. Preset Cepat Nominal -->
-                <div class="form-group">
-                    <span class="form-label-sub">Nominal umum uang saku</span>
-                    <div class="preset-chips" role="group" aria-label="Pilihan cepat nominal uang saku">
-                        <button type="button" class="preset-chip" data-amount="10000" data-mode="tumbler">
-                            <span class="preset-title tabular-nums">Rp 10.000</span>
-                            <span class="preset-desc">Bawa tumbler</span>
-                        </button>
-                        <button type="button" class="preset-chip active" data-amount="15000" data-mode="combo">
-                            <span class="preset-title tabular-nums">Rp 15.000</span>
-                            <span class="preset-desc">Makan + minum</span>
-                        </button>
-                        <button type="button" class="preset-chip" data-amount="20000" data-mode="combo">
-                            <span class="preset-title tabular-nums">Rp 20.000</span>
-                            <span class="preset-desc">Porsi kenyang</span>
-                        </button>
-                        <button type="button" class="preset-chip" data-amount="25000" data-mode="combo">
-                            <span class="preset-title tabular-nums">Rp 25.000</span>
-                            <span class="preset-desc">Plus camilan</span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- 3. Cara Makan (3-Mode Segmented Selector) -->
-                <div class="form-group">
-                    <span class="form-label">Cara Makan</span>
-                    <div class="mode-selector-grid">
-                        <label class="mode-option">
-                            <input type="radio" name="mode" value="combo" id="mode-combo" checked>
-                            <span class="mode-card">
-                                <span class="mode-icon" aria-hidden="true">{{ icon("food", 18) }}</span>
-                                <span class="mode-meta">
-                                    <strong>Kombo Lengkap</strong>
-                                    <small>1 Makan + 1 Minum</small>
-                                </span>
+                    <label class="mode">
+                        <input type="radio" name="mode" value="tumbler" id="mode-tumbler" {% if f_mode == "tumbler" %}checked{% endif %}>
+                        <span class="mode-box">
+                            {{ icon("tumbler", 20) }}
+                            <span class="mode-text">
+                                <span class="mode-name">Bawa tumbler</span>
+                                <span class="mode-desc">Sudah bawa minum sendiri</span>
                             </span>
-                        </label>
-                        <label class="mode-option">
-                            <input type="radio" name="mode" value="tumbler" id="mode-tumbler">
-                            <span class="mode-card">
-                                <span class="mode-icon" aria-hidden="true">{{ icon("wallet", 18) }}</span>
-                                <span class="mode-meta">
-                                    <strong>Bawa Tumbler</strong>
-                                    <small>Makanan berat saja</small>
-                                </span>
-                            </span>
-                        </label>
-                        <label class="mode-option">
-                            <input type="radio" name="mode" value="flexible" id="mode-flexible">
-                            <span class="mode-card">
-                                <span class="mode-icon" aria-hidden="true">{{ icon("snack", 18) }}</span>
-                                <span class="mode-meta">
-                                    <strong>Bebas / Jajan</strong>
-                                    <small>Camilan & minuman</small>
-                                </span>
-                            </span>
-                        </label>
-                    </div>
-                </div>
-
-                <!-- 4. Lokasi Kantin -->
-                <div class="form-group">
-                    <label for="canteen-select" class="form-label">
-                        <span>Lokasi Kantin UI</span>
-                        <span class="label-optional">Opsional</span>
+                        </span>
                     </label>
-                    <select name="canteen" id="canteen-select" class="form-control">
-                        <option value="">Semua Kantin UI ({{ metrics.canteen_count }} zona)</option>
-                        {% for c in canteens %}
-                        <option value="{{ c }}">{{ c }}</option>
-                        {% endfor %}
-                    </select>
+                    <label class="mode">
+                        <input type="radio" name="mode" value="flexible" id="mode-flexible" {% if f_mode == "flexible" %}checked{% endif %}>
+                        <span class="mode-box">
+                            {{ icon("snack", 20) }}
+                            <span class="mode-text">
+                                <span class="mode-name">Jajan saja</span>
+                                <span class="mode-desc">Camilan atau minuman</span>
+                            </span>
+                        </span>
+                    </label>
                 </div>
+            </fieldset>
 
-                <!-- 5. Preferensi Menu -->
-                <div class="form-group">
-                    <span class="form-label">
-                        <span>Preferensi Diet & Rasa</span>
-                        <span class="label-optional">Pilih seperlunya</span>
-                    </span>
-                    <div class="dietary-checkboxes">
-                        {% for opt in dietary_options %}
-                        <label class="checkbox-pill">
-                            <input type="checkbox" name="dietary" value="{{ opt.id }}">
-                            <span class="pill-label">{{ opt.label }}</span>
-                        </label>
-                        {% endfor %}
+            <details class="more" {% if form.canteen or form.dietary %}open{% endif %}>
+                <summary class="more-toggle">
+                    {{ icon("sliders", 18) }}
+                    <span>Kantin dan jenis menu</span>
+                    <span class="more-state muted">Boleh dilewati</span>
+                    {{ icon("chevron-down", 18, "more-chevron") }}
+                </summary>
+                <div class="more-body">
+                    <div class="field">
+                        <label for="canteen-select" class="field-label">Di kantin mana?</label>
+                        <select name="canteen" id="canteen-select" class="select">
+                            <option value="">Semua kantin</option>
+                            {% for c in canteens %}
+                            <option value="{{ c }}" {% if form.canteen == c %}selected{% endif %}>{{ c }}</option>
+                            {% endfor %}
+                        </select>
                     </div>
+                    <fieldset class="field">
+                        <legend class="field-label">Menunya harus</legend>
+                        <div class="toggles">
+                            {% for opt in dietary_options %}
+                            <label class="toggle">
+                                <input type="checkbox" name="dietary" value="{{ opt.id }}" {% if form.dietary and opt.id in form.dietary %}checked{% endif %}>
+                                <span>{{ opt.label }}</span>
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </fieldset>
                 </div>
+            </details>
 
-                <div class="form-action">
-                    <button type="submit" class="btn btn-primary btn-block btn-lg" id="submit-search-btn">
-                        {{ icon("search", size=18) }}
-                        <span>Cari Rekomendasi Menu</span>
-                    </button>
-                </div>
-            </form>
-        </div>
+            <button type="submit" class="btn btn-primary btn-lg btn-block" id="submit-search-btn">
+                {{ icon("search", 20) }}
+                <span>Cari makan</span>
+            </button>
+        </form>
     </div>
 </section>
 
-<!-- Direktori Singkat 6 Kantin Kampus (Editorial Layout) -->
-<section class="canteen-directory-section" aria-labelledby="canteen-dir-heading">
-    <div class="section-head-row">
-        <div>
-            <h2 id="canteen-dir-heading">Mengenal 6 Kantin di Kampus UI Depok</h2>
-            <p class="text-muted">Ringkasan lokasi, cerita nama kantin, dan kisaran harga termurah per kawasan fakultas.</p>
-        </div>
-        <a href="/merchants" class="btn btn-outline-slate btn-sm">
-            Lihat Semua {{ metrics.merchant_count }} Stan
-        </a>
-    </div>
+<section class="steps" aria-labelledby="steps-heading">
+    <h2 class="section-title" id="steps-heading">Cara pakainya</h2>
+    <ol class="steps-list">
+        <li class="step">
+            <span class="step-num tabular-nums" aria-hidden="true">1</span>
+            <div>
+                <h3>Ketik uangmu</h3>
+                <p>Atau tekan salah satu angka di bawahnya. Tidak perlu daftar akun.</p>
+            </div>
+        </li>
+        <li class="step">
+            <span class="step-num tabular-nums" aria-hidden="true">2</span>
+            <div>
+                <h3>Pilih cara makan</h3>
+                <p>Makan lengkap, makan saja karena sudah bawa minum, atau sekadar jajan.</p>
+            </div>
+        </li>
+        <li class="step">
+            <span class="step-num tabular-nums" aria-hidden="true">3</span>
+            <div>
+                <h3>Lihat hasilnya</h3>
+                <p>Setiap pilihan tampil seperti nota: menu, harga, dan sisa uangmu.</p>
+            </div>
+        </li>
+    </ol>
+</section>
 
-    <div class="canteen-directory-list">
-        {% for c in canteen_summaries %}
-        <article class="canteen-row-card">
-            <div class="canteen-row-main">
-                <div class="canteen-row-badges">
-                    <span class="zone-tag">{{ c.faculty }}</span>
-                    <span class="price-floor-tag tabular-nums">Mulai {{ c.min_price | format_rupiah }}</span>
-                </div>
-                <h3>{{ c.canteen_name }}</h3>
-                <p>{{ c.lore }}</p>
-            </div>
-            <div class="canteen-row-meta">
-                <span class="canteen-count-text tabular-nums">
-                    {{ c.merchant_count }} stan &bull; {{ c.available_count }} menu tersedia
-                </span>
-                <a href="/merchants?canteen={{ c.canteen_id }}" class="canteen-browse-link">
-                    Buka Menu Kantin
-                </a>
-            </div>
-        </article>
-        {% endfor %}
+<section class="canteens" aria-labelledby="canteen-dir-heading">
+    <div class="section-head">
+        <h2 class="section-title" id="canteen-dir-heading">Kantin di MakSi</h2>
+        <a href="/merchants" class="link-arrow">Semua stan {{ icon("arrow-right", 16) }}</a>
     </div>
+    <ul class="canteen-list">
+        {% for c in canteen_summaries %}
+        <li>
+            <a href="/merchants?canteen={{ c.canteen_id }}" class="canteen-row">
+                <span class="canteen-main">
+                    <span class="canteen-name">{{ c.canteen_name }} <span class="muted">{{ c.faculty }}</span></span>
+                    <span class="canteen-lore">{{ c.lore }}</span>
+                </span>
+                <span class="canteen-meta tabular-nums">
+                    <span class="canteen-price">mulai {{ c.min_price | format_rupiah }}</span>
+                    <span class="muted">{{ c.merchant_count }} stan · {{ c.available_count }} menu</span>
+                </span>
+            </a>
+        </li>
+        {% endfor %}
+    </ul>
 </section>
 {% endblock %}
