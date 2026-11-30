@@ -461,7 +461,8 @@ class TestErrorHandlers:
         assert response.status_code == 404
         html = response.get_data(as_text=True)
 
-        assert "404" in html
+        # Kode 404 tidak ditampilkan ke pengguna; cukup status HTTP dan pesan yang jelas
+        assert "Halamannya tidak ada" in html
         assert any(k in html.lower() for k in ["tidak ditemukan", "not found", "kembali", "error"])
         assert 'href="/"' in html or "home" in html.lower()
 

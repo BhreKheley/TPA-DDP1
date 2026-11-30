@@ -6,10 +6,10 @@
 {% block content %}
 <section class="home" aria-labelledby="hero-heading">
     <div class="home-intro">
-        <h1 class="display" id="hero-heading">Uangmu segini, makan di mana?</h1>
-        <p class="lead">Ketik uang makanmu. MakSi mencarikan menu di kantin UI yang muat, lengkap dengan sisa uangnya.</p>
+        <h1 class="display" id="hero-heading">Makan siang pas di kantong</h1>
+        <p class="lead">Ketik berapa uang yang kamu punya. MakSi carikan menu di kantin UI yang cukup, dan kasih tahu sisa uangmu.</p>
         <p class="coverage tabular-nums">
-            {{ metrics.canteen_count }} kantin · {{ metrics.merchant_count }} stan · {{ metrics.available_item_count }} menu tersedia
+            Ada {{ metrics.available_item_count }} menu dari {{ metrics.merchant_count }} stan di {{ metrics.canteen_count }} kantin
         </p>
     </div>
 
@@ -42,7 +42,7 @@
                 <p class="field-error" id="budget-error" role="alert" {% if not budget_error %}hidden{% endif %}>{{ icon("alert", 16) }}<span>{{ budget_error or "" }}</span></p>
             </div>
 
-            <div class="presets" role="group" aria-label="Nominal cepat">
+            <div class="presets" role="group" aria-label="Pilih jumlah uang">
                 {% for amount, mode in [(10000, 'tumbler'), (15000, 'combo'), (20000, 'combo'), (25000, 'combo')] %}
                 {% set on = f_budget | replace(".", "") == amount | string %}
                 <button type="button" class="preset tabular-nums {% if on %}is-active{% endif %}" data-amount="{{ amount }}" data-mode="{{ mode }}" aria-pressed="{{ 'true' if on else 'false' }}">
@@ -70,7 +70,7 @@
                             {{ icon("tumbler", 20) }}
                             <span class="mode-text">
                                 <span class="mode-name">Bawa tumbler</span>
-                                <span class="mode-desc">Makanan berat saja</span>
+                                <span class="mode-desc">Sudah bawa minum sendiri</span>
                             </span>
                         </span>
                     </label>
@@ -79,8 +79,8 @@
                         <span class="mode-box">
                             {{ icon("snack", 20) }}
                             <span class="mode-text">
-                                <span class="mode-name">Jajan bebas</span>
-                                <span class="mode-desc">Camilan dan minuman</span>
+                                <span class="mode-name">Jajan saja</span>
+                                <span class="mode-desc">Camilan atau minuman</span>
                             </span>
                         </span>
                     </label>
@@ -90,13 +90,13 @@
             <details class="more" {% if form.canteen or form.dietary %}open{% endif %}>
                 <summary class="more-toggle">
                     {{ icon("sliders", 18) }}
-                    <span>Kantin dan preferensi</span>
-                    <span class="more-state muted">Opsional</span>
+                    <span>Kantin dan jenis menu</span>
+                    <span class="more-state muted">Boleh dilewati</span>
                     {{ icon("chevron-down", 18, "more-chevron") }}
                 </summary>
                 <div class="more-body">
                     <div class="field">
-                        <label for="canteen-select" class="field-label">Kantin</label>
+                        <label for="canteen-select" class="field-label">Di kantin mana?</label>
                         <select name="canteen" id="canteen-select" class="select">
                             <option value="">Semua kantin</option>
                             {% for c in canteens %}
@@ -105,7 +105,7 @@
                         </select>
                     </div>
                     <fieldset class="field">
-                        <legend class="field-label">Preferensi menu</legend>
+                        <legend class="field-label">Menunya harus</legend>
                         <div class="toggles">
                             {% for opt in dietary_options %}
                             <label class="toggle">
@@ -127,27 +127,27 @@
 </section>
 
 <section class="steps" aria-labelledby="steps-heading">
-    <h2 class="section-title" id="steps-heading">Cara pakai</h2>
+    <h2 class="section-title" id="steps-heading">Cara pakainya</h2>
     <ol class="steps-list">
         <li class="step">
             <span class="step-num tabular-nums" aria-hidden="true">1</span>
             <div>
-                <h3>Ketik uang makan</h3>
-                <p>Atau tekan nominal cepat. Tidak perlu login dan tidak minta lokasi.</p>
+                <h3>Ketik uangmu</h3>
+                <p>Atau tekan salah satu angka di bawahnya. Tidak perlu daftar akun.</p>
             </div>
         </li>
         <li class="step">
             <span class="step-num tabular-nums" aria-hidden="true">2</span>
             <div>
                 <h3>Pilih cara makan</h3>
-                <p>Makan dan minum, bawa tumbler, atau jajan. Kantin bisa dipilih kalau perlu.</p>
+                <p>Makan lengkap, makan saja karena sudah bawa minum, atau sekadar jajan.</p>
             </div>
         </li>
         <li class="step">
             <span class="step-num tabular-nums" aria-hidden="true">3</span>
             <div>
-                <h3>Baca notanya</h3>
-                <p>Tiap paket muncul sebagai nota: menu, total, dan sisa uangmu.</p>
+                <h3>Lihat hasilnya</h3>
+                <p>Setiap pilihan tampil seperti nota: menu, harga, dan sisa uangmu.</p>
             </div>
         </li>
     </ol>
@@ -155,7 +155,7 @@
 
 <section class="canteens" aria-labelledby="canteen-dir-heading">
     <div class="section-head">
-        <h2 class="section-title" id="canteen-dir-heading">Kantin yang sudah didata</h2>
+        <h2 class="section-title" id="canteen-dir-heading">Kantin di MakSi</h2>
         <a href="/merchants" class="link-arrow">Semua stan {{ icon("arrow-right", 16) }}</a>
     </div>
     <ul class="canteen-list">

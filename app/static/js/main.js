@@ -50,13 +50,13 @@ document.addEventListener('DOMContentLoaded', function () {
     // Sama dengan parse_budget di server: kosong, 0, dan di atas batas ditolak
     function budgetError(text) {
         var raw = String(text || '').trim();
-        if (!raw) return 'Nominal wajib diisi. Ketik angka, misalnya 15000.';
-        if (/^-/.test(raw)) return 'Nominal tidak boleh negatif. Isi lebih dari 0, misalnya 15000.';
+        if (!raw) return 'Uang makan wajib diisi. Ketik angka, misalnya 15000.';
+        if (/^-/.test(raw)) return 'Uang makan tidak bisa minus. Isi lebih dari 0, misalnya 15000.';
         var clean = raw.replace(/^rp\.?\s*/i, '').replace(/\s/g, '');
-        if (!/^(\d+|\d{1,3}([.,]\d{3})+)$/.test(clean)) return 'Nominal tidak valid. Tulis angka bulat, misalnya 15000 atau 15.000.';
+        if (!/^(\d+|\d{1,3}([.,]\d{3})+)$/.test(clean)) return 'Tulis angkanya saja, misalnya 15000 atau 15.000.';
         var value = parseInt(digits(clean), 10);
-        if (value <= 0) return 'Isi nominal lebih dari 0, misalnya 15000.';
-        if (value > MAX_BUDGET) return 'Nominal terlalu besar. Maksimal Rp 1.000.000 untuk sekali makan.';
+        if (value <= 0) return 'Isi lebih dari 0, misalnya 15000.';
+        if (value > MAX_BUDGET) return 'Angkanya terlalu besar. Paling banyak Rp 1.000.000.';
         return '';
     }
 

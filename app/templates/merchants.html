@@ -6,7 +6,7 @@
 {% block content %}
 <section class="catalog-head">
     <h1 class="page-title">Kantin dan stan</h1>
-    <p class="page-sub muted tabular-nums">{{ all_merchants | length }} stan di {{ canteens | length }} kantin. Harga dicatat langsung dari papan menu.</p>
+    <p class="page-sub muted tabular-nums">{{ all_merchants | length }} stan di {{ canteens | length }} kantin. Harganya dicatat langsung dari papan menu di kantin.</p>
 </section>
 
 <div class="catalog-sticky">
@@ -23,7 +23,7 @@
             {{ icon("search", 18, "search-icon") }}
             <input type="search" id="menu-search-input" class="input search-input" placeholder="Cari menu atau stan" autocomplete="off">
         </div>
-        <div class="segmented" role="group" aria-label="Kategori menu">
+        <div class="segmented" role="group" aria-label="Jenis menu">
             <button type="button" class="seg cat-pill is-active" data-category="all" aria-pressed="true">Semua</button>
             <button type="button" class="seg cat-pill" data-category="food" aria-pressed="false">Makanan</button>
             <button type="button" class="seg cat-pill" data-category="beverage" aria-pressed="false">Minuman</button>
@@ -71,7 +71,7 @@
             {% endfor %}
         </ul>
 
-        <a href="/?canteen={{ m.canteen_name | urlencode }}#recommend-form" class="btn btn-secondary btn-block" aria-label="Hitung paket di {{ m.canteen_name }}">Hitung paket di sini</a>
+        <a href="/?canteen={{ m.canteen_name | urlencode }}#recommend-form" class="btn btn-secondary btn-block" aria-label="Cari paket makan di {{ m.canteen_name }}">Cari paket di kantin ini</a>
     </article>
     {% endfor %}
 </section>
@@ -79,7 +79,7 @@
 <div class="notice" id="catalog-empty-state" hidden>
     <span class="notice-icon">{{ icon("search", 20) }}</span>
     <div>
-        <p>Tidak ada menu atau stan dengan kata itu.</p>
+        <p>Menu atau stan dengan kata itu tidak ketemu.</p>
         <button type="button" class="btn btn-secondary" id="reset-catalog-filter">Tampilkan semua</button>
     </div>
 </div>
