@@ -96,7 +96,7 @@ app/
   static/manifest.webmanifest
 core/
   loader.py            model MenuItem dan Merchant, memuat dan memvalidasi JSON
-  budget.py            filter anggaran, knapsack 0/1, kasus uang kurang
+  budget.py            kandidat paket per kantin, knapsack 0/1 untuk jajan, kasus uang kurang
 data/merchants.json    hasil survei lapangan
 tests/                 pytest unit dan e2e (dijalankan CI di setiap push)
 docs/                  dokumen ini, BRAND.md, catatan review PR
@@ -118,7 +118,7 @@ sequenceDiagram
     L-->>R: daftar Merchant tervalidasi
     R->>K: recommend_meals(budget, filter kantin, diet, mode)
     K->>K: saring menu tersedia dan sesuai filter
-    K->>K: knapsack 0/1 per kantin
+    K->>K: kandidat paket per kantin (pasangan menu, knapsack 0/1 untuk jajan)
     alt ada paket
         K-->>R: SUCCESS + paket
         R-->>B: results.html (nota)
@@ -135,7 +135,11 @@ sequenceDiagram
 ## 5. Logika inti
 
 1. **Saring.** Ambil menu yang tersedia, sesuai kantin dan preferensi diet, dan sesuai cara makan (bawa tumbler hanya makanan berat).
-2. **Pilih kombinasi.** `knapsack_01_dp` memperlakukan uang makan sebagai kapasitas, harga sebagai bobot, dan skor kepuasan sebagai nilai. Pemrograman dinamis mencari kombinasi dengan nilai tertinggi yang totalnya tidak melewati anggaran. Kombinasi hanya dibentuk dalam satu kantin.
+2. **Bentuk kandidat paket per kantin.** Kombinasi hanya dibentuk dalam satu kantin.
+   - *Makan dan minum*: coba semua pasangan 1 makanan + 1 minuman, juga dengan tambahan 1 camilan.
+   - *Bawa tumbler*: makanan berat saja.
+   - *Jajan saja*: semua menu satuan dan pasangan, ditambah satu gabungan dari `knapsack_01_dp`. Knapsack 0/1 memperlakukan uang makan sebagai kapasitas, harga sebagai bobot, dan skor kepuasan sebagai nilai, lalu dengan pemrograman dinamis mencari gabungan camilan dan minuman dengan nilai tertinggi yang totalnya tidak melewati anggaran, berapa pun jumlah itemnya.
+   - Preferensi pedas atau tidak pedas hanya berlaku untuk makanan dan camilan, karena minuman tidak punya rasa pedas.
 3. **Label paket.** Paket dengan nilai tertinggi diberi label Paling kenyang, yang termurah Paling hemat.
 4. **Uang kurang.** Jika tidak ada paket yang muat untuk cara makan itu, hitung selisih ke paket termurah dan tampilkan menu satuan yang tetap terbeli.
 

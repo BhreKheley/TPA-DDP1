@@ -1,0 +1,83 @@
+"""Tes untuk temuan audit MakSi (Desember 2026).
+
+Setiap tes di sini gagal pada kode sebelum perbaikan:
+- preferensi rasa (pedas / tidak pedas) tidak boleh membuang minuman dari paket makan dan minum
+- nama kantin dicocokkan per kata utuh, bukan potongan huruf
+- tab kantin menyala walau halaman dibuka dengan ID kantin (contoh: texas untuk Kantek)
+- mode jajan memakai knapsack 0/1 sehingga gabungan jajan terbaik ikut ditawarkan
+"""
+
+from pathlib import Path
+
+import pytest
+
+from app import create_app
+from core.budget import knapsack_01_dp, recommend_meals
+from core.loader import Category, filter_items, load_merchants
+
+REAL_DATA = Path(__file__).resolve().parent.parent / "data" / "merchants.json"
+
+
+@pytest.fixture(scope="module")
+def real_merchants():
+    return load_merchants(REAL_DATA, strict=True)
+
+
+@pytest.mark.parametrize("taste", ["spicy", "non-spicy"])
+def test_taste_preference_keeps_drink_in_meal_and_drink_mode(real_merchants, taste):
+    result = recommend_meals(real_merchants, 20000, dietary_preferences=[taste], require_combo=True)
+    assert result.status == "SUCCESS"
+    for combo in result.recommendations:
+        categories = {it.category for it in combo.items}
+        assert Category.BEVERAGE in categories, f"Paket '{[i.name for i in combo.items]}' kehilangan minuman"
+
+
+def test_taste_preference_still_applies_to_food(real_merchants):
+    result = recommend_meals(real_merchants, 20000, dietary_preferences=["spicy"], require_combo=True)
+    for combo in result.recommendations:
+        foods = [it for it in combo.items if it.category == Category.FOOD]
+        assert foods and all("spicy" in it.dietary_tags for it in foods)
+
+
+def test_single_letter_does_not_match_every_canteen(real_merchants):
+    result = recommend_meals(real_merchants, 20000, canteen_filter="a")
+    assert result.status == "NO_MATCHING_ITEMS"
+
+
+def test_whole_word_canteen_match_still_works(real_merchants):
+    items = [it for m in real_merchants for it in m.items]
+    takor = filter_items(items, canteen_name="takor")
+    assert takor and all(it.canteen_name == "Takor (Taman Korea)" for it in takor)
+
+
+def test_directory_tab_lights_up_for_canteen_id():
+    client = create_app().test_client()
+    html = client.get("/merchants?canteen=texas").get_data(as_text=True)
+    assert 'aria-current="page">Kantek (Kantin Teknik)</a>' in html
+
+
+def test_snack_mode_offers_knapsack_optimal_set(real_merchants):
+    budget = 25000
+    result = recommend_meals(real_merchants, budget, require_combo=False)
+    assert result.status == "SUCCESS"
+
+    best_per_canteen = 0.0
+    by_canteen = {}
+    for m in real_merchants:
+        for it in m.items:
+            # Mode jajan = camilan dan minuman; makanan berat tidak ikut gabungan knapsack
+            if it.is_available and it.category != Category.FOOD:
+                by_canteen.setdefault(it.canteen_name, []).append(it)
+    for items in by_canteen.values():
+        _, _, satisfaction = knapsack_01_dp(items, budget)
+        best_per_canteen = max(best_per_canteen, satisfaction)
+
+    knapsack_sets = [c for c in result.recommendations if len(c.items) > 2 and all(it.category != Category.FOOD for it in c.items)]
+    assert knapsack_sets, "Mode jajan harus menawarkan gabungan camilan dan minuman hasil knapsack"
+    assert max(c.total_satisfaction for c in knapsack_sets) == pytest.approx(best_per_canteen, abs=0.01)
+
+
+def test_snack_mode_knapsack_never_adds_heavy_meals(real_merchants):
+    result = recommend_meals(real_merchants, 100000, require_combo=False)
+    big_sets = [c for c in result.recommendations if len(c.items) > 3]
+    assert all(it.category != Category.FOOD for c in big_sets for it in c.items)
