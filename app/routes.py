@@ -181,8 +181,8 @@ def recommend():
         return render_template(
             "error.html",
             code=400,
-            title="Nominal Budget Belum Diisi",
-            message="Masukkan dulu nominal uang makanmu (misalnya 15000) untuk mulai mencari paket.",
+            title="Uang makan belum diisi",
+            message="Nominal wajib diisi. Ketik angka, misalnya 15000.",
         ), 400
 
     clean_budget_str = str(raw_budget).strip()
@@ -192,16 +192,16 @@ def recommend():
         return render_template(
             "error.html",
             code=400,
-            title="Format Angka Tidak Valid",
-            message="Tulis nominal budget pakai angka bulat saja ya (contoh: 15000, tanpa titik atau huruf).",
+            title="Nominal tidak valid",
+            message="Tulis angka bulat tanpa titik atau huruf, misalnya 15000.",
         ), 400
 
     if budget_val < 0:
         return render_template(
             "error.html",
             code=400,
-            title="Budget Tidak Boleh Negatif",
-            message="Nominal uang makan minimal Rp 0.",
+            title="Nominal tidak boleh negatif",
+            message="Isi nominal lebih dari 0, misalnya 15000.",
         ), 400
 
     # 2. Ekstraksi Filter Kantin, Tag Diet, dan Mode Makan
@@ -223,7 +223,7 @@ def recommend():
         "results.html",
         result=result,
         budget=budget_val,
-        canteen=canteen or "Semua Kantin UI",
+        canteen=canteen or "Semua kantin",
         selected_canteen_raw=canteen or "",
         dietary=dietary_tags or [],
         dietary_options=DIETARY_OPTIONS,
