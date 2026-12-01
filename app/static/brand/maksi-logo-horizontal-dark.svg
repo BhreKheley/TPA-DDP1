@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 196 48" role="img" aria-label="MakSi">
+  <defs>
+    <mask id="maksi-bite-h"><rect width="48" height="48" fill="#fff"/><g fill="#000"><circle cx="39" cy="9" r="7"/><circle cx="43.5" cy="16.5" r="6"/><circle cx="32.5" cy="4.5" r="6"/></g></mask>
+  </defs>
+  <circle cx="23" cy="25" r="20" fill="#F5C400" mask="url(#maksi-bite-h)"/>
+  <circle cx="23" cy="25" r="13.5" fill="none" stroke="#141414" stroke-width="2.75"/>
+  <path d="M17 25h12" stroke="#141414" stroke-width="3.25" stroke-linecap="round"/>
+  <text x="56" y="36" font-family="'Bricolage Grotesque', 'Plus Jakarta Sans', Arial, sans-serif" font-weight="600" font-size="34" letter-spacing="-0.6" fill="#FFFFFF">MakSi</text>
+</svg>
