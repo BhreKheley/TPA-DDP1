@@ -289,7 +289,8 @@ ul, ol { list-style: none; }
     list-style: none; cursor: pointer; font-weight: 500; color: var(--ink-2);
 }
 .more-toggle::-webkit-details-marker { display: none; }
-.more-state { margin-left: auto; font-size: var(--t-sm); font-weight: 400; }
+.more-state { margin-left: auto; font-size: var(--t-sm); font-weight: 400; white-space: nowrap; }
+.more-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .more-chevron { transition: transform var(--base) var(--ease); }
 details[open] > summary .more-chevron { transform: rotate(180deg); }
 .more-body { display: flex; flex-direction: column; gap: 16px; padding: 4px 0 16px; }
@@ -737,6 +738,16 @@ a.nota-place { min-height: 44px; }
 }
 :root[data-theme="dark"] .theme-toggle .theme-sun { display: block; }
 :root[data-theme="dark"] .theme-toggle .theme-moon { display: none; }
+
+/* HP sangat sempit (di bawah 360px): header dan label kantin tetap muat */
+@media (max-width: 359px) {
+    .brand-word { font-size: var(--t-md); }
+    .nav { gap: 0; }
+    .nav-link { padding: 0 8px; }
+    .nav-link[aria-current="page"]::after { left: 8px; right: 8px; }
+    .theme-toggle { margin-left: 2px; width: 40px; }
+    .more-state { display: none; }
+}
 
 /* 720px ke atas */
 @media (min-width: 720px) {
