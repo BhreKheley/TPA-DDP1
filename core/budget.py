@@ -43,11 +43,6 @@ from core.loader import (
 )
 
 
-class RecommendationError(Exception):
-    """Base exception for budget and meal recommendation errors."""
-    pass
-
-
 @dataclass
 class MealCombination:
     """Represents a recommended meal package fitting within a user's budget limit.
@@ -399,6 +394,11 @@ def recommend_meals(
             # Solo items
             for it in c_items:
                 raw_candidates.append((it,))
+            # Gabungan jajan paling memuaskan di kantin ini: knapsack 0/1 (pemrograman dinamis)
+            # atas camilan dan minuman saja, supaya "jajan" tidak berisi beberapa porsi nasi
+            best_set, _, _ = knapsack_01_dp(snacks + bevs, budget)
+            if len(best_set) > 1:
+                raw_candidates.append(tuple(best_set))
 
     # Deduplicate candidate tuples using sorted item ID signatures
     unique_candidates: List[Tuple[MenuItem, ...]] = []
@@ -426,20 +426,17 @@ def recommend_meals(
         deficit = cheapest_combo_price - budget
         fallback_recs: List[MealCombination] = []
         if require_combo and budget > 0:
-            try:
-                alt_res = recommend_meals(
-                    merchants_or_items=filtered_items,
-                    budget=budget,
-                    canteen_filter=clean_canteen,
-                    dietary_preferences=list(clean_tags) if clean_tags else None,
-                    require_combo=False,
-                    top_k=top_k,
-                    food_only=food_only,
-                )
-                if alt_res.status == "SUCCESS":
-                    fallback_recs = alt_res.recommendations
-            except Exception:
-                fallback_recs = []
+            alt_res = recommend_meals(
+                merchants_or_items=filtered_items,
+                budget=budget,
+                canteen_filter=clean_canteen,
+                dietary_preferences=list(clean_tags) if clean_tags else None,
+                require_combo=False,
+                top_k=top_k,
+                food_only=food_only,
+            )
+            if alt_res.status == "SUCCESS":
+                fallback_recs = alt_res.recommendations
 
         return RecommendationResult(
             status="INSUFFICIENT_BUDGET",

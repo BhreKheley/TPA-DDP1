@@ -18,7 +18,6 @@ from core.loader import (
 from core.budget import (
     MealCombination,
     RecommendationResult,
-    RecommendationError,
     knapsack_01_dp,
     recommend_meals,
 )
@@ -36,7 +35,6 @@ __all__ = [
     "filter_items",
     "MealCombination",
     "RecommendationResult",
-    "RecommendationError",
     "knapsack_01_dp",
     "recommend_meals",
 ]
