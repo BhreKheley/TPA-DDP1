@@ -32,7 +32,7 @@
     --font-pixel: 'Silkscreen', 'Space Grotesk', monospace;
 
     /* Skala ukuran: hanya angka-angka ini yang dipakai */
-    --t-xs: 13px;
+    --t-xs: 14px;
     --t-sm: 15px;
     --t-base: 16px;
     --t-md: 18px;
@@ -113,6 +113,7 @@ ul, ol { list-style: none; }
 [hidden] { display: none !important; }
 
 .tabular-nums { font-variant-numeric: tabular-nums; }
+.nowrap { white-space: nowrap; }
 .muted { color: var(--ink-3); }
 
 .sr-only {
@@ -651,14 +652,17 @@ a.nota-place:hover .nota-place-arrow, a.nota-place:focus-visible .nota-place-arr
    ========================================================================== */
 
 /* Silkscreen: huruf piksel untuk wajah MakSi */
-.brand-word, .display, .page-title, .section-title, .nota-label, .notice-title, .step-num, .nota-sisa dd {
+/* Silkscreen hanya untuk teks pendek; kalimat panjang tetap Space Grotesk supaya mudah dibaca */
+.brand-word, .display, .nota-label, .step-num, .nota-sisa dd {
     font-family: var(--font-pixel);
     letter-spacing: 0;
 }
 .brand-word { font-weight: 700; font-size: var(--t-lg); }
 .display { font-weight: 700; font-size: var(--t-xl); line-height: 1.15; }
-.page-title { font-weight: 700; font-size: var(--t-lg); line-height: 1.2; }
-.section-title, .notice-title { font-weight: 700; font-size: var(--t-md); }
+.page-title { font-weight: 700; font-size: var(--t-lg); line-height: 1.25; letter-spacing: -0.01em; }
+.section-title, .notice-title { font-weight: 700; font-size: var(--t-md); letter-spacing: -0.005em; }
+.lead { line-height: 1.6; }
+p, .canteen-lore, .merchant-desc, .step p { line-height: 1.6; }
 .nota-label { font-weight: 700; font-size: var(--t-md); }
 .nota-sisa dd { font-weight: 700; font-size: var(--t-lg); }
 .step-num { font-weight: 700; }
@@ -711,6 +715,9 @@ a.nota-place { min-height: 44px; }
 :root[data-theme="dark"] .nota-grid { filter: drop-shadow(4px 4px 0 #5A5852); }
 :root[data-theme="dark"] .btn-primary { box-shadow: 4px 4px 0 #F2F1EC; }
 :root[data-theme="dark"] .btn-primary:hover { box-shadow: 6px 6px 0 #F2F1EC; }
+
+/* Logo piksel tetap tajam */
+.maksi-mark { image-rendering: pixelated; flex-shrink: 0; }
 
 /* Tombol tema terang dan gelap */
 .nav { align-items: center; }

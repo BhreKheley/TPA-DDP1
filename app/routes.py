@@ -150,18 +150,18 @@ def parse_budget(raw: Optional[str]) -> Tuple[Optional[int], Optional[str]]:
     """
     text = (raw or "").strip()
     if not text:
-        return None, "Nominal wajib diisi. Ketik angka, misalnya 15000."
+        return None, "Uang makan wajib diisi. Ketik angka, misalnya 15000."
     negative = text.startswith("-")
     text = re.sub(r"^-?\s*(rp\.?)?\s*", "", text, flags=re.IGNORECASE).replace(" ", "")
     if not _RUPIAH_PATTERN.match(text):
-        return None, "Nominal tidak valid. Tulis angka bulat, misalnya 15000 atau 15.000."
+        return None, "Tulis angkanya saja, misalnya 15000 atau 15.000."
     value = int(re.sub(r"[.,]", "", text))
     if negative and value > 0:
-        return None, "Nominal tidak boleh negatif. Isi lebih dari 0, misalnya 15000."
+        return None, "Uang makan tidak bisa minus. Isi lebih dari 0, misalnya 15000."
     if value <= 0:
-        return None, "Isi nominal lebih dari 0, misalnya 15000."
+        return None, "Isi lebih dari 0, misalnya 15000."
     if value > MAX_BUDGET:
-        return None, "Nominal terlalu besar. Maksimal Rp 1.000.000 untuk sekali makan."
+        return None, "Angkanya terlalu besar. Paling banyak Rp 1.000.000."
     return value, None
 
 
