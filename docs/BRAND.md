@@ -23,7 +23,7 @@ Semua ada di `app/static/brand/`.
 | `maksi-mark.svg` | Logo utama, favicon, header aplikasi |
 | `maksi-mark-mono-black.svg`, `maksi-mark-mono-white.svg` | Cetak satu warna, latar berwarna, stempel |
 | `maksi-app-icon.svg` | Sumber ikon aplikasi di layar HP |
-| `maksi-logo-horizontal-light.svg`, `-dark.svg` | Lockup logo dan tulisan. Teksnya memakai fon Bricolage Grotesque, jadi untuk dokumen di luar web pakai versi PNG |
+| `maksi-logo-horizontal-light.svg`, `-dark.svg` | Lockup logo dan tulisan. Teksnya memakai fon Plus Jakarta Sans, jadi untuk dokumen di luar web pakai versi PNG |
 | `png/maksi-logo-horizontal-light.png`, `-dark.png`, `maksi-logo-on-yellow.png` | Slide, video, README, media sosial (latar transparan kecuali versi kuning) |
 | `png/maksi-mark-512.png` | Foto profil, avatar repositori |
 | `png/favicon-16.png`, `favicon-32.png`, `apple-touch-icon-180.png`, `icon-192.png`, `icon-512.png` | Favicon dan ikon aplikasi (dipakai `manifest.webmanifest`) |
@@ -50,8 +50,19 @@ Kuning tidak pernah dipakai sebagai warna teks di atas putih karena kontrasnya t
 
 ## Huruf
 
-- **Bricolage Grotesque 600** untuk tulisan MakSi, judul, dan angka besar seperti nominal dan Sisa.
-- **Plus Jakarta Sans 400 dan 500** untuk semua teks antarmuka. Fon ini dirancang di Jakarta dan nyaman dibaca di layar HP.
+Satu keluarga untuk seluruh app, termasuk tulisan logo: **Plus Jakarta Sans**. Fon ini dirancang di Jakarta dan nyaman dibaca di layar HP.
+
+| Peran | Ukuran (token) | Tebal |
+| --- | --- | --- |
+| Judul beranda | 36px HP, 48px tablet, 56px desktop (`--t-2xl` sampai `--t-4xl`) | 700 |
+| Tulisan logo | 22px (`--t-lg`) | 700 |
+| Judul halaman, nominal, Sisa | 22 sampai 28px (`--t-lg`, `--t-xl`) | 600 |
+| Judul nota, nama stan | 18px (`--t-md`) | 600 |
+| Teks biasa, tombol | 16px (`--t-base`) | 400 dan 500 |
+| Keterangan, label | 15px (`--t-sm`) | 400 dan 500 |
+| Catatan kecil | 13px (`--t-xs`) | 400 |
+
+- Tidak ada ukuran di luar tujuh token ini; semua `font-size` di `style.css` memakai `var(--t-*)`.
 - Semua angka rupiah memakai `tabular-nums` supaya kolom harga sejajar.
 
 ## Ikon
