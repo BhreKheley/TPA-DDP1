@@ -3,39 +3,74 @@
  * Semua fitur tetap jalan tanpa JavaScript; skrip ini hanya merapikan pengalaman.
  */
 document.addEventListener('DOMContentLoaded', function () {
-    function rupiah(value) {
-        var num = parseInt(value, 10);
-        if (isNaN(num) || num < 0) return 'Rp 0';
-        return 'Rp ' + num.toLocaleString('id-ID');
+    var MAX_BUDGET = 1000000;
+
+    function digits(text) {
+        return String(text || '').replace(/\D/g, '');
     }
 
-    // Beranda: pratinjau nominal, tombol nominal cepat, validasi sebelum kirim
+    function grouped(numText) {
+        if (!numText) return '';
+        return parseInt(numText, 10).toLocaleString('id-ID');
+    }
+
+    // Sama dengan parse_budget di server: kosong, 0, dan di atas batas ditolak
+    function budgetError(text) {
+        var raw = String(text || '').trim();
+        if (!raw) return 'Nominal wajib diisi. Ketik angka, misalnya 15000.';
+        if (/^-/.test(raw)) return 'Nominal tidak boleh negatif. Isi lebih dari 0, misalnya 15000.';
+        var clean = raw.replace(/^rp\.?\s*/i, '').replace(/\s/g, '');
+        if (!/^(\d+|\d{1,3}([.,]\d{3})+)$/.test(clean)) return 'Nominal tidak valid. Tulis angka bulat, misalnya 15000 atau 15.000.';
+        var value = parseInt(digits(clean), 10);
+        if (value <= 0) return 'Isi nominal lebih dari 0, misalnya 15000.';
+        if (value > MAX_BUDGET) return 'Nominal terlalu besar. Maksimal Rp 1.000.000 untuk sekali makan.';
+        return '';
+    }
+
+    function setError(input, box, message) {
+        if (!input || !box) return;
+        var wrap = input.closest('.amount');
+        box.hidden = !message;
+        var text = box.querySelector('span');
+        if (text) text.textContent = message;
+        input.setAttribute('aria-invalid', message ? 'true' : 'false');
+        if (wrap) wrap.classList.toggle('is-invalid', !!message);
+    }
+
+    // Kolom nominal: titik ribuan muncul sendiri saat mengetik
+    function attachAmount(input) {
+        if (!input) return;
+        input.addEventListener('input', function () {
+            var d = digits(input.value).replace(/^0+(?=\d)/, '').slice(0, 9);
+            var next = grouped(d);
+            if (input.value !== next && !/[^\d.\s]/.test(input.value.replace(/^rp\.?/i, ''))) {
+                input.value = next;
+            }
+        });
+    }
+
     var form = document.getElementById('recommend-form');
     var input = document.getElementById('budget-input');
-    var preview = document.getElementById('budget-preview');
     var error = document.getElementById('budget-error');
     var submitBtn = document.getElementById('submit-search-btn');
     var presets = document.querySelectorAll('.preset');
 
-    function markPreset(value) {
+    attachAmount(input);
+    attachAmount(document.getElementById('refine-budget'));
+
+    function markPreset() {
+        var value = input ? digits(input.value) : '';
         presets.forEach(function (btn) {
-            var on = btn.getAttribute('data-amount') === String(value);
+            var on = btn.getAttribute('data-amount') === value;
             btn.classList.toggle('is-active', on);
             btn.setAttribute('aria-pressed', on ? 'true' : 'false');
         });
     }
 
-    function showError(on) {
-        if (!error || !input) return;
-        error.hidden = !on;
-        input.setAttribute('aria-invalid', on ? 'true' : 'false');
-    }
-
-    if (input && preview) {
+    if (input) {
         input.addEventListener('input', function () {
-            preview.textContent = rupiah(input.value.trim());
-            markPreset(input.value.trim());
-            showError(false);
+            markPreset();
+            if (error && !error.hidden) setError(input, error, '');
         });
     }
 
@@ -44,10 +79,9 @@ document.addEventListener('DOMContentLoaded', function () {
             var amount = btn.getAttribute('data-amount');
             var mode = btn.getAttribute('data-mode');
             if (!input || !amount) return;
-            input.value = amount;
-            if (preview) preview.textContent = rupiah(amount);
-            markPreset(amount);
-            showError(false);
+            input.value = grouped(amount);
+            markPreset();
+            setError(input, error, '');
             var radio = mode && document.getElementById('mode-' + mode);
             if (radio) radio.checked = true;
         });
@@ -55,19 +89,40 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (form && input) {
         form.addEventListener('submit', function (event) {
-            var value = parseInt(input.value, 10);
-            if (isNaN(value) || value <= 0) {
+            var message = budgetError(input.value);
+            if (message) {
                 event.preventDefault();
-                showError(true);
+                setError(input, error, message);
                 input.focus();
                 return;
             }
             if (submitBtn) {
                 submitBtn.setAttribute('aria-busy', 'true');
-                submitBtn.querySelector('span').textContent = 'Menghitung';
+                var label = submitBtn.querySelector('span');
+                if (label) label.textContent = 'Menghitung';
             }
         });
     }
+
+    // Pedas dan tidak pedas tidak bisa dipilih bersamaan
+    document.querySelectorAll('input[name="dietary"][value="spicy"], input[name="dietary"][value="non-spicy"]').forEach(function (box) {
+        box.addEventListener('change', function () {
+            if (!box.checked) return;
+            var other = box.value === 'spicy' ? 'non-spicy' : 'spicy';
+            var scope = box.closest('form') || document;
+            var twin = scope.querySelector('input[name="dietary"][value="' + other + '"]');
+            if (twin) twin.checked = false;
+        });
+    });
+
+    // Tombol kembali ke halaman ini dari cache: pulihkan tombol Cari
+    window.addEventListener('pageshow', function () {
+        if (submitBtn) {
+            submitBtn.removeAttribute('aria-busy');
+            var label = submitBtn.querySelector('span');
+            if (label) label.textContent = 'Cari makan';
+        }
+    });
 
     // Direktori kantin: cari dan saring kategori langsung di halaman
     var search = document.getElementById('menu-search-input');

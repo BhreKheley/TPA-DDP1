@@ -14,33 +14,36 @@
     </div>
 
     <div class="planner">
-        <form action="/recommend" method="POST" class="planner-form" id="recommend-form" novalidate>
+        <form action="/recommend" method="GET" class="planner-form" id="recommend-form" novalidate>
+            {% set f_budget = form.budget if form.budget is defined else "15.000" %}
+            {% set f_mode = form.mode if form.mode in ["combo", "tumbler", "flexible"] else "combo" %}
             <div class="field">
                 <label for="budget-input" class="field-label">Uang makanmu</label>
-                <div class="amount">
+                <div class="amount {% if budget_error %}is-invalid{% endif %}">
                     <span class="amount-prefix" aria-hidden="true">Rp</span>
                     <input
-                        type="number"
+                        type="text"
                         name="budget"
                         id="budget-input"
                         class="amount-input tabular-nums"
                         inputmode="numeric"
-                        placeholder="15000"
-                        value="15000"
-                        min="1"
-                        step="500"
-                        required
+                        enterkeyhint="search"
+                        placeholder="15.000"
+                        value="{{ f_budget }}"
+                        maxlength="13"
                         autocomplete="off"
-                        aria-describedby="budget-preview budget-error"
+                        aria-describedby="budget-error budget-hint"
+                        {% if budget_error %}aria-invalid="true" autofocus{% endif %}
                     >
                 </div>
-                <p class="field-hint tabular-nums" id="budget-preview" aria-live="polite">Rp 15.000</p>
-                <p class="field-error" id="budget-error" hidden>Isi nominal lebih dari 0, misalnya 15000</p>
+                <p class="field-error" id="budget-error" role="alert" {% if not budget_error %}hidden{% endif %}>{{ icon("alert", 16) }}<span>{{ budget_error or "" }}</span></p>
+                <p class="field-hint" id="budget-hint">Boleh ditulis 15000 atau 15.000</p>
             </div>
 
             <div class="presets" role="group" aria-label="Nominal cepat">
                 {% for amount, mode in [(10000, 'tumbler'), (15000, 'combo'), (20000, 'combo'), (25000, 'combo')] %}
-                <button type="button" class="preset tabular-nums {% if amount == 15000 %}is-active{% endif %}" data-amount="{{ amount }}" data-mode="{{ mode }}" aria-pressed="{{ 'true' if amount == 15000 else 'false' }}">
+                {% set on = f_budget | replace(".", "") == amount | string %}
+                <button type="button" class="preset tabular-nums {% if on %}is-active{% endif %}" data-amount="{{ amount }}" data-mode="{{ mode }}" aria-pressed="{{ 'true' if on else 'false' }}">
                     {{ "{:,}".format(amount).replace(",", ".") }}
                 </button>
                 {% endfor %}
@@ -50,7 +53,7 @@
                 <legend class="field-label">Cara makan</legend>
                 <div class="modes">
                     <label class="mode">
-                        <input type="radio" name="mode" value="combo" id="mode-combo" checked>
+                        <input type="radio" name="mode" value="combo" id="mode-combo" {% if f_mode == "combo" %}checked{% endif %}>
                         <span class="mode-box">
                             {{ icon("food", 20) }}
                             <span class="mode-text">
@@ -60,7 +63,7 @@
                         </span>
                     </label>
                     <label class="mode">
-                        <input type="radio" name="mode" value="tumbler" id="mode-tumbler">
+                        <input type="radio" name="mode" value="tumbler" id="mode-tumbler" {% if f_mode == "tumbler" %}checked{% endif %}>
                         <span class="mode-box">
                             {{ icon("tumbler", 20) }}
                             <span class="mode-text">
@@ -70,7 +73,7 @@
                         </span>
                     </label>
                     <label class="mode">
-                        <input type="radio" name="mode" value="flexible" id="mode-flexible">
+                        <input type="radio" name="mode" value="flexible" id="mode-flexible" {% if f_mode == "flexible" %}checked{% endif %}>
                         <span class="mode-box">
                             {{ icon("snack", 20) }}
                             <span class="mode-text">
@@ -82,7 +85,7 @@
                 </div>
             </fieldset>
 
-            <details class="more">
+            <details class="more" {% if form.canteen or form.dietary %}open{% endif %}>
                 <summary class="more-toggle">
                     {{ icon("sliders", 18) }}
                     <span>Kantin dan preferensi</span>
@@ -95,7 +98,7 @@
                         <select name="canteen" id="canteen-select" class="select">
                             <option value="">Semua kantin</option>
                             {% for c in canteens %}
-                            <option value="{{ c }}">{{ c }}</option>
+                            <option value="{{ c }}" {% if form.canteen == c %}selected{% endif %}>{{ c }}</option>
                             {% endfor %}
                         </select>
                     </div>
@@ -104,7 +107,7 @@
                         <div class="toggles">
                             {% for opt in dietary_options %}
                             <label class="toggle">
-                                <input type="checkbox" name="dietary" value="{{ opt.id }}">
+                                <input type="checkbox" name="dietary" value="{{ opt.id }}" {% if form.dietary and opt.id in form.dietary %}checked{% endif %}>
                                 <span>{{ opt.label }}</span>
                             </label>
                             {% endfor %}
