@@ -15,9 +15,18 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script>
+        /* Terapkan tema yang dipilih sebelum halaman tampil, supaya tidak berkedip */
+        (function () {
+            try {
+                var t = localStorage.getItem('maksi-theme');
+                if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+            } catch (e) {}
+        })();
+    </script>
 </head>
 <body>
-    {% from "macros/icons.html" import mark %}
+    {% from "macros/icons.html" import mark, icon %}
     <a href="#main-content" class="skip-link">Langsung ke konten</a>
 
     <header class="topbar">
@@ -32,6 +41,12 @@
                 </li>
                 <li>
                     <a href="/merchants" class="nav-link" {% if request.path == '/merchants' %}aria-current="page"{% endif %}>Kantin</a>
+                </li>
+                <li>
+                    <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Ganti tema" hidden>
+                        {{ icon("moon", 20, "theme-moon") }}
+                        {{ icon("sun", 20, "theme-sun") }}
+                    </button>
                 </li>
             </ul>
         </nav>
