@@ -2,90 +2,62 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Smart Meal Finder{% endblock %} | Kampus UI Depok</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>{% block title %}Makan siang sesuai uang saku{% endblock %} · MakSi</title>
+    <meta name="description" content="MakSi membantu mahasiswa UI mencari menu kantin kampus Depok yang muat di uang makan, lengkap dengan sisa uangnya.">
+    <meta name="theme-color" content="#FAFAF7" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#121211" media="(prefers-color-scheme: dark)">
+    <link rel="icon" href="{{ url_for('static', filename='brand/maksi-mark.svg') }}" type="image/svg+xml">
+    <link rel="icon" href="{{ url_for('static', filename='brand/png/favicon-32.png') }}" sizes="32x32" type="image/png">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='brand/png/apple-touch-icon-180.png') }}">
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-    <meta name="theme-color" content="#0F172A">
-    <meta name="description" content="Perencana menu makan mahasiswa Universitas Indonesia di 6 kantin kampus Depok sesuai anggaran saku harian.">
 </head>
 <body>
-    <a href="#main-content" class="skip-link">Langsung ke konten utama</a>
-    <div class="top-accent-bar" aria-hidden="true"></div>
+    {% from "macros/icons.html" import mark %}
+    <a href="#main-content" class="skip-link">Langsung ke konten</a>
 
-    <header class="navbar-wrapper">
-        <nav class="navbar container" aria-label="Navigasi Utama">
-            <a href="/" class="nav-brand">
-                <span class="brand-badge" aria-hidden="true">UI</span>
-                <span class="brand-text-group">
-                    <span class="brand-title">Smart Meal Finder</span>
-                    <span class="brand-sub">Kantin Kampus Depok</span>
-                </span>
+    <header class="topbar">
+        <nav class="topbar-inner container" aria-label="Navigasi utama">
+            <a href="/" class="brand" aria-label="MakSi, ke beranda">
+                {{ mark(28) }}
+                <span class="brand-word">MakSi</span>
             </a>
-
-            <button
-                type="button"
-                class="nav-toggle"
-                id="nav-toggle"
-                aria-label="Buka menu navigasi"
-                aria-expanded="false"
-                aria-controls="nav-menu"
-            >
-                <span class="hamburger-line" aria-hidden="true"></span>
-                <span class="hamburger-line" aria-hidden="true"></span>
-                <span class="hamburger-line" aria-hidden="true"></span>
-            </button>
-
-            <ul class="nav-menu" id="nav-menu">
+            <ul class="nav">
                 <li>
-                    <a href="/" class="nav-link {% if request.path == '/' or request.path == '/recommend' %}active{% endif %}">
-                        Cari Menu
-                    </a>
+                    <a href="/" class="nav-link" {% if request.path in ['/', '/recommend'] %}aria-current="page"{% endif %}>Cari</a>
                 </li>
                 <li>
-                    <a href="/merchants" class="nav-link {% if request.path == '/merchants' %}active{% endif %}">
-                        Direktori Kantin
-                    </a>
+                    <a href="/merchants" class="nav-link" {% if request.path == '/merchants' %}aria-current="page"{% endif %}>Kantin</a>
                 </li>
             </ul>
         </nav>
     </header>
 
-    <main class="main-content container" id="main-content">
+    <main class="main container" id="main-content">
         {% block content %}{% endblock %}
     </main>
 
-    <footer class="footer-wrapper">
-        <div class="container footer-content">
+    <footer class="footer">
+        <div class="container footer-inner">
             <div class="footer-brand">
-                <div class="footer-logo">
-                    <span class="brand-badge" aria-hidden="true">UI</span>
-                    <strong>Smart Meal Finder</strong>
-                </div>
-                <p class="footer-tagline">
-                    Tugas Pemrograman Akhir DDP1 Semester Gasal 2026/2027, Fakultas Ilmu Komputer Universitas Indonesia. Perhitungan paket menu menggunakan algoritma 0/1 Knapsack Dynamic Programming.
-                </p>
-                <div class="footer-dev-links">
-                    <span>Endpoint Data:</span>
-                    <a href="/api/merchants" target="_blank" rel="noopener">/api/merchants</a>
-                    <span aria-hidden="true">/</span>
-                    <a href="/api/recommend?budget=15000" target="_blank" rel="noopener">/api/recommend</a>
-                </div>
+                <span class="brand">
+                    {{ mark(24) }}
+                    <span class="brand-word">MakSi</span>
+                </span>
+                <p>Makan siang sesuai uang saku. Proyek DDP1 Gasal 2026/2027, Fasilkom Universitas Indonesia. Bukan aplikasi resmi UI.</p>
             </div>
-
             <div class="footer-team">
-                <h2 class="team-heading">Tim Pengembang (Kelompok 5)</h2>
-                <ul class="team-list">
-                    <li><strong>Bhre Nabil Faeyza</strong> (2606887563) : Core Algorithm & Testing</li>
-                    <li><strong>Naisya Alikha Putri</strong> (2606888276) : Data Kantin & UX Design</li>
-                    <li><strong>Johannes Praba Aji</strong> (2606748465) : Web App & CI/CD</li>
+                <h2>Kelompok 5</h2>
+                <ul>
+                    <li><span>Bhre Nabil Faeyza</span><span class="muted">Logika inti dan pengujian</span></li>
+                    <li><span>Naisya Alikha Putri</span><span class="muted">Data kantin dan alur pengguna</span></li>
+                    <li><span>Johannes Praba Aji</span><span class="muted">Aplikasi web dan CI</span></li>
                 </ul>
             </div>
-        </div>
-        <div class="footer-bottom container">
-            <p>&copy; 2026 Kelompok 5 DDP1, Fasilkom Universitas Indonesia.</p>
         </div>
     </footer>
 
