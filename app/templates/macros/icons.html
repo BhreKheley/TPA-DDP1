@@ -1,81 +1,71 @@
-{# Macro SVG Icons Khusus Proyek Smart Meal Finder UI
-   Tanpa emoji, murni geometric vector SVG berdaya visual tajam dan aksesibel.
-#}
+{# Set ikon MakSi: garis 1.5, grid 24, ujung membulat. Warna mengikuti teks (currentColor).
+   Dipakai lewat {{ icon("nama", 18) }}. Tanpa emoji. #}
 
-{% macro icon(name, size=16, class="") %}
-{% if name == "location" or name == "canteen" %}
-<svg class="ui-icon ui-icon-location {{ class }}" width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
-    <circle cx="12" cy="10" r="3"/>
+{% macro icon(name, size=18, class="") -%}
+<svg class="ic ic-{{ name }} {{ class }}" width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+{%- if name == "food" %}
+    <path d="M3.5 11.5h17a8.5 8.5 0 0 1-17 0Z"/>
+    <path d="M9 20h6"/>
+    <path d="M8.5 8.5c0-1.5 1-1.5 1-3M12 8.5c0-1.5 1-1.5 1-3M15.5 8.5c0-1.5 1-1.5 1-3"/>
+{%- elif name == "beverage" %}
+    <path d="M6 7.5h12l-1.4 12a1.6 1.6 0 0 1-1.6 1.5H9a1.6 1.6 0 0 1-1.6-1.5Z"/>
+    <path d="M13 7.5 15 3h2.5"/>
+    <path d="M7 12h10"/>
+{%- elif name == "snack" %}
+    <path d="M4.5 15.5 12 4l7.5 11.5a8.6 8.6 0 0 1-15 0Z"/>
+    <path d="M9.5 13.5h.01M14 12h.01M12 16.5h.01"/>
+{%- elif name == "tumbler" %}
+    <rect x="7" y="7" width="10" height="14" rx="2"/>
+    <path d="M9 7V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V7"/>
+    <path d="M7 11.5h10"/>
+{%- elif name == "location" or name == "canteen" %}
+    <path d="M19 10c0 5-7 11-7 11s-7-6-7-11a7 7 0 0 1 14 0Z"/>
+    <circle cx="12" cy="10" r="2.5"/>
+{%- elif name == "search" %}
+    <circle cx="11" cy="11" r="6.5"/>
+    <path d="m20 20-4.4-4.4"/>
+{%- elif name == "receipt" %}
+    <path d="M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21Z"/>
+    <path d="M9 8h6M9 12h6M9 16h3"/>
+{%- elif name == "coin" or name == "wallet" or name == "budget" %}
+    <circle cx="12" cy="12" r="8.5"/>
+    <path d="M9 12h6"/>
+{%- elif name == "sliders" %}
+    <path d="M4 7h9M17 7h3M4 17h3M11 17h9"/>
+    <circle cx="15" cy="7" r="2"/>
+    <circle cx="9" cy="17" r="2"/>
+{%- elif name == "star" %}
+    <path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9Z"/>
+{%- elif name == "alert" or name == "warning" %}
+    <path d="M10.3 4.2 2.9 17a2 2 0 0 0 1.7 3h14.8a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0Z"/>
+    <path d="M12 9.5v4M12 16.5h.01"/>
+{%- elif name == "check" %}
+    <path d="m5 12.5 4.5 4.5L19 7.5"/>
+{%- elif name == "arrow-left" %}
+    <path d="M19 12H5M11 6l-6 6 6 6"/>
+{%- elif name == "arrow-right" %}
+    <path d="M5 12h14M13 6l6 6-6 6"/>
+{%- elif name == "chevron-down" %}
+    <path d="m6 9 6 6 6-6"/>
+{%- elif name == "clock" %}
+    <circle cx="12" cy="12" r="8.5"/>
+    <path d="M12 7.5V12l3 2"/>
+{%- elif name == "x" %}
+    <path d="M6 6l12 12M18 6 6 18"/>
+{%- else %}
+    <circle cx="12" cy="12" r="8.5"/>
+{%- endif %}
 </svg>
-{% elif name == "food" %}
-<svg class="ui-icon ui-icon-food {{ class }}" width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M18 10a6 6 0 0 1-12 0v-2h12v2Z"/>
-    <path d="M6 10v2a6 6 0 0 0 12 0v-2"/>
-    <path d="M10 4v2"/>
-    <path d="M14 4v2"/>
-    <path d="M4 18h16"/>
+{%- endmacro %}
+
+{# Logo MakSi: koin yang tergigit. Lihat docs/BRAND.md untuk maknanya. #}
+{% macro mark(size=32) -%}
+<svg class="maksi-mark" width="{{ size }}" height="{{ size }}" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+    <defs>
+        <mask id="maksi-bite-{{ size }}"><rect width="48" height="48" fill="#fff"/><g fill="#000"><circle cx="39" cy="9" r="7"/><circle cx="43.5" cy="16.5" r="6"/><circle cx="32.5" cy="4.5" r="6"/></g></mask>
+    </defs>
+    <circle cx="23" cy="25" r="20" fill="#F5C400" mask="url(#maksi-bite-{{ size }})"/>
+    <circle cx="23" cy="25" r="13.5" fill="none" stroke="#141414" stroke-width="2.75"/>
+    <path d="M17 25h12" stroke="#141414" stroke-width="3.25" stroke-linecap="round"/>
 </svg>
-{% elif name == "beverage" %}
-<svg class="ui-icon ui-icon-beverage {{ class }}" width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M17 8h1a3 3 0 0 1 0 6h-1"/>
-    <path d="M5 8h12v9a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V8Z"/>
-    <line x1="6" y1="2" x2="6" y2="4"/>
-    <line x1="10" y1="2" x2="10" y2="4"/>
-    <line x1="14" y1="2" x2="14" y2="4"/>
-</svg>
-{% elif name == "snack" %}
-<svg class="ui-icon ui-icon-snack {{ class }}" width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <circle cx="12" cy="12" r="9"/>
-    <circle cx="8" cy="11" r="1.5" fill="currentColor"/>
-    <circle cx="13" cy="8" r="1.5" fill="currentColor"/>
-    <circle cx="15" cy="14" r="1.5" fill="currentColor"/>
-    <circle cx="10" cy="16" r="1.5" fill="currentColor"/>
-</svg>
-{% elif name == "wallet" or name == "budget" %}
-<svg class="ui-icon ui-icon-wallet {{ class }}" width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3v3a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V6"/>
-    <circle cx="18" cy="14" r="1" fill="currentColor"/>
-</svg>
-{% elif name == "search" %}
-<svg class="ui-icon ui-icon-search {{ class }}" width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <circle cx="11" cy="11" r="8"/>
-    <path d="m21 21-4.3-4.3"/>
-</svg>
-{% elif name == "star" %}
-<svg class="ui-icon ui-icon-star {{ class }}" width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true">
-    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
-</svg>
-{% elif name == "alert" or name == "warning" %}
-<svg class="ui-icon ui-icon-alert {{ class }}" width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
-    <line x1="12" y1="9" x2="12" y2="13"/>
-    <line x1="12" y1="17" x2="12.01" y2="17"/>
-</svg>
-{% elif name == "check" %}
-<svg class="ui-icon ui-icon-check {{ class }}" width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <polyline points="20 6 9 17 4 12"/>
-</svg>
-{% elif name == "arrow-left" %}
-<svg class="ui-icon ui-icon-arrow-left {{ class }}" width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <line x1="19" y1="12" x2="5" y2="12"/>
-    <polyline points="12 19 5 12 12 5"/>
-</svg>
-{% elif name == "arrow-right" %}
-<svg class="ui-icon ui-icon-arrow-right {{ class }}" width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <line x1="5" y1="12" x2="19" y2="12"/>
-    <polyline points="12 5 19 12 12 19"/>
-</svg>
-{% elif name == "clock" %}
-<svg class="ui-icon ui-icon-clock {{ class }}" width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <circle cx="12" cy="12" r="10"/>
-    <polyline points="12 6 12 12 16 14"/>
-</svg>
-{% elif name == "makara" %}
-<svg class="ui-icon ui-icon-makara {{ class }}" width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true">
-    <path d="M12 2L14.5 7H9.5L12 2Z"/>
-    <path d="M5 9L9 8L8 14H16L15 8L19 9L17 17H7L5 9Z"/>
-    <rect x="6" y="19" width="12" height="2" rx="1"/>
-</svg>
-{% endif %}
-{% endmacro %}
+{%- endmacro %}
