@@ -7,6 +7,8 @@
 
 ---
 
+**Coba langsung:** [maksi-tau.vercel.app](https://maksi-tau.vercel.app/)
+
 ## Ringkasan Proyek
 
 **MakSi** (singkatan dari *makan siang*, sebelumnya bernama Smart Meal Finder) adalah aplikasi web rekomendasi paket makan mahasiswa Universitas Indonesia berbasis batas uang saku harian. Aplikasi membantu mahasiswa di kampus Depok memilih kombinasi makanan dan minuman yang paling memuaskan di kantin kampus terdekat tanpa melewati anggaran yang tersedia.
@@ -148,6 +150,8 @@ MakSi bisa dijalankan sebagai Vercel Function (Python) tanpa server sendiri.
 - `index.py` menyediakan objek Flask `app` yang dicari Vercel.
 - `vercel.json` menyalin `app/static` ke `public/static` saat build, karena di Vercel file statis dilayani dari folder `public/`. Alamatnya tetap `/static/...`.
 - `.python-version` mengunci Python 3.12.
+
+Versi yang sedang tayang: [maksi-tau.vercel.app](https://maksi-tau.vercel.app/). Setiap push ke `main` memperbarui situs ini.
 
 Langkahnya: buka vercel.com, pilih **Add New → Project**, impor repositori ini, biarkan pengaturan bawaan, lalu tekan **Deploy**. Setiap push ke cabang lain akan mendapat alamat pratinjau sendiri.
 
