@@ -13,7 +13,7 @@
 
 **MakSi** (singkatan dari *makan siang*, sebelumnya bernama Smart Meal Finder) adalah aplikasi web rekomendasi paket makan mahasiswa Universitas Indonesia berbasis batas uang saku harian. Aplikasi membantu mahasiswa di kampus Depok memilih kombinasi makanan dan minuman yang paling memuaskan di kantin kampus terdekat tanpa melewati anggaran yang tersedia.
 
-Sistem memodelkan pemilihan menu sebagai **0/1 Knapsack Problem** menggunakan *Dynamic Programming*, dilengkapi dengan tiga alur makan riil mahasiswa (Kombo Lengkap Makan+Minum, Mode Bawa Tumbler/Makanan Saja, serta Mode Fleksibel/Jajan Hemat), analisis selisih budget (*deficit handling*), dan direktori 6 kantin ikonik Universitas Indonesia.
+Paket makan dan minum dicari dengan mencoba semua pasangan menu di setiap kantin, sedangkan mode jajan memodelkan pemilihan camilan dan minuman sebagai **0/1 Knapsack Problem** dengan *Dynamic Programming*. Aplikasi punya tiga alur makan riil mahasiswa (Kombo Lengkap Makan+Minum, Mode Bawa Tumbler/Makanan Saja, serta Mode Fleksibel/Jajan Hemat), analisis selisih budget (*deficit handling*), dan direktori 6 kantin ikonik Universitas Indonesia.
 
 ---
 
@@ -46,8 +46,8 @@ Sistem dibangun menggunakan prinsip pemisahan tanggung jawab (*separation of con
    - Menyediakan utilitas penyaringan item berdasarkan kantin, harga maksimum, dan normalisasi tag diet (`halal`, `vegetarian`, `spicy`/`pedas`, `non-spicy`).
 2. **Lapisan Algoritma Anggaran (`core/budget.py`):**
    - Ditulis menggunakan pustaka standar Python tanpa dependensi optimasi eksternal.
-   - `knapsack_01_dp`: Memaksimalkan total *satisfaction score* dalam batas anggaran menggunakan tabel Dynamic Programming 2D dengan penskalaan FPB/GCD untuk efisiensi memori dan runtime.
-   - `recommend_meals`: Mengelompokkan kandidat per kantin agar item tetap dalam satu lokasi, mendukung mode Kombo Lengkap (`1 Makanan + 1 Minuman`), Mode Bawa Tumbler (`food_only=True`), dan Mode Fleksibel (`require_combo=False`), serta menghitung defisit dan opsi alternatif jika budget belum mencukupi paket komplit.
+   - `knapsack_01_dp`: Memaksimalkan total *satisfaction score* dalam batas anggaran menggunakan tabel Dynamic Programming 2D dengan penskalaan FPB/GCD. Dipakai di mode jajan untuk mencari gabungan camilan dan minuman paling memuaskan di setiap kantin, berapa pun jumlah itemnya.
+   - `recommend_meals`: Mengelompokkan kandidat per kantin agar item tetap dalam satu lokasi, mencoba semua pasangan makanan dan minuman (ditambah satu camilan) untuk paket makan, mendukung mode Kombo Lengkap (`1 Makanan + 1 Minuman`), Mode Bawa Tumbler (`food_only=True`), dan Mode Fleksibel (`require_combo=False`), serta menghitung defisit dan opsi alternatif jika budget belum mencukupi paket komplit.
 3. **Lapisan Web & REST API (`app/`, `run.py`):**
    - Dibangun dengan Flask menggunakan *application factory pattern* (`create_app`).
    - Menyediakan antarmuka web responsif (`/`, `/recommend`, `/merchants`) serta endpoint JSON (`/api/recommend`, `/api/merchants`).
@@ -101,7 +101,8 @@ TK DDP1/
 │   └── PR_REVIEWS.md                     # Catatan tinjauan Pull Request tim
 ├── tests/                                # Pytest unit, web route & 4-tier E2E
 ├── README.md                             # Dokumentasi utama proyek
-├── requirements.txt                      # Daftar dependensi Python
+├── requirements.txt                      # Dependensi saat aplikasi berjalan (Flask)
+├── requirements-dev.txt                  # Tambahan untuk tes dan lint (pytest, flake8)
 ├── run.py                                # Titik masuk server Flask lokal
 └── start.bat                             # Skrip peluncur cepat Windows
 ```
@@ -125,7 +126,7 @@ python -m venv .venv
 # Linux / macOS:
 source .venv/bin/activate
 
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 ```
 
 ### 3. Menjalankan Server Web
