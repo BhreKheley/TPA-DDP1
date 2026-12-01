@@ -4,10 +4,8 @@ Universitas Indonesia DDP1 - Kelompok 5
 Johannes Praba Aji (NPM 2606748465)
 """
 
-import json
 import os
 from pathlib import Path
-import tempfile
 from typing import Any, Dict, List, Optional
 from markupsafe import Markup, escape
 from flask import Flask, jsonify, render_template, request
@@ -53,7 +51,6 @@ def create_app(test_config: Optional[Dict[str, Any]] = None) -> Flask:
 
     # Base configuration
     app.config.from_mapping(
-        SECRET_KEY=os.environ.get("SECRET_KEY", "smart-meal-finder-ui-kelompok5-secret"),
         DATA_PATH=os.environ.get("DATA_PATH"),
         TESTING=False,
     )
@@ -69,37 +66,19 @@ def create_app(test_config: Optional[Dict[str, Any]] = None) -> Flask:
         '<span class="nowrap">{}</span>'.format(escape(format_rupiah(value)))
     )
 
-    # Data Loader Helper bound to app context
+    # Data kantin dibaca dan divalidasi sekali, lalu dipakai ulang di setiap permintaan.
+    # DATA_PATH dipakai tes untuk menunjuk data contoh; tanpa itu dipakai data/merchants.json.
+    cache: Dict[str, List[Merchant]] = {}
+
     def get_merchants() -> List[Merchant]:
-        """Loads merchants dataset according to application environment."""
-        # 1. If explicit DATA_PATH is provided and file exists
-        data_path = app.config.get("DATA_PATH")
-        if data_path and Path(data_path).is_file():
-            is_testing = bool(app.config.get("TESTING"))
-            return load_merchants(data_path, strict=not is_testing)
-
-        # 2. If running under pytest with TESTING=True without custom DATA_PATH
-        if app.config.get("TESTING"):
-            try:
-                from tests.e2e.conftest import SAMPLE_MERCHANTS_DICT
-                with tempfile.NamedTemporaryFile(
-                    mode="w", suffix=".json", delete=False, encoding="utf-8"
-                ) as tf:
-                    json.dump(SAMPLE_MERCHANTS_DICT, tf)
-                    temp_name = tf.name
-                try:
-                    return load_merchants(temp_name, strict=False)
-                finally:
-                    if os.path.exists(temp_name):
-                        os.unlink(temp_name)
-            except (ImportError, Exception):
-                pass
-
-        # 3. Default fallback to standard data/merchants.json
-        default_path = Path(__file__).resolve().parent.parent / "data" / "merchants.json"
-        if default_path.is_file():
-            return load_merchants(default_path, strict=True)
-        return []
+        if "merchants" not in cache:
+            data_path = app.config.get("DATA_PATH")
+            if data_path and Path(data_path).is_file():
+                cache["merchants"] = load_merchants(data_path, strict=not app.config.get("TESTING"))
+            else:
+                default_path = Path(__file__).resolve().parent.parent / "data" / "merchants.json"
+                cache["merchants"] = load_merchants(default_path, strict=True) if default_path.is_file() else []
+        return cache["merchants"]
 
     app.get_merchants = get_merchants
 

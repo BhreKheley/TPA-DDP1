@@ -20,6 +20,7 @@ Kontributor:
 from dataclasses import dataclass, field
 from enum import Enum
 import json
+import re
 from pathlib import Path
 from typing import FrozenSet, List, Optional, Set, Union
 
@@ -316,6 +317,25 @@ def extract_all_items(merchants: List[Merchant], only_available: bool = True) ->
     return items
 
 
+# Tag rasa hanya berlaku untuk makanan dan camilan; minuman tidak pernah "pedas"
+TASTE_TAGS = frozenset({"spicy", "non-spicy", "pedas", "tidak pedas"})
+
+
+def canteen_matches(query: str, canteen_name: str) -> bool:
+    """True jika query cocok dengan nama kantin per kata utuh (tanpa beda huruf besar/kecil).
+
+    "takor" cocok dengan "Takor (Taman Korea)", "Kantin Dallas" cocok dengan "Dallas",
+    tetapi huruf "a" saja tidak cocok dengan semua kantin.
+    """
+    q = query.strip().lower()
+    name = canteen_name.strip().lower()
+    if not q:
+        return True
+    if re.search(r"(?<!\w)" + re.escape(q) + r"(?!\w)", name):
+        return True
+    return bool(re.search(r"(?<!\w)" + re.escape(name) + r"(?!\w)", q))
+
+
 def filter_items(
     items: List[MenuItem],
     max_price: Optional[int] = None,
@@ -340,19 +360,18 @@ def filter_items(
     for item in items:
         if max_price is not None and item.price > max_price:
             continue
-        if canteen_query:
-            item_canteen = item.canteen_name.lower()
-            if canteen_query not in item_canteen and item_canteen not in canteen_query:
-                continue
+        if canteen_query and not canteen_matches(canteen_query, item.canteen_name):
+            continue
         if norm_tags:
             item_tags = {t.lower() for t in item.dietary_tags}
+            needed = norm_tags - TASTE_TAGS if item.category == Category.BEVERAGE else norm_tags
             # Allow seamless equivalence between 'pedas' and 'spicy' across UI/dataset labels
             expanded_item_tags = set(item_tags)
             if "spicy" in item_tags:
                 expanded_item_tags.add("pedas")
             if "pedas" in item_tags:
                 expanded_item_tags.add("spicy")
-            if not norm_tags.issubset(expanded_item_tags):
+            if not needed.issubset(expanded_item_tags):
                 continue
         filtered.append(item)
     return filtered

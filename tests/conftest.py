@@ -416,11 +416,21 @@ def corrupt_dataset_factory(tmp_path: Path) -> Callable[[str], str]:
     return _create
 
 
+@pytest.fixture(scope="session")
+def sample_data_path(tmp_path_factory):
+    """Menulis data contoh 6 kantin (tests/e2e/conftest.py) ke file JSON sementara untuk tes web."""
+    import json
+    from tests.e2e.conftest import SAMPLE_MERCHANTS_DICT
+    path = tmp_path_factory.mktemp("data") / "merchants.json"
+    path.write_text(json.dumps(SAMPLE_MERCHANTS_DICT), encoding="utf-8")
+    return str(path)
+
+
 @pytest.fixture
-def app():
+def app(sample_data_path):
     """Shared application fixture for Flask web testing."""
     from app import create_app
-    flask_app = create_app({"TESTING": True})
+    flask_app = create_app({"TESTING": True, "DATA_PATH": sample_data_path})
     return flask_app
 
 

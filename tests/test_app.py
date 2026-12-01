@@ -20,9 +20,9 @@ from app import create_app
 
 
 @pytest.fixture
-def app():
+def app(sample_data_path):
     """Create and configure a Flask application instance for testing."""
-    test_app = create_app({"TESTING": True})
+    test_app = create_app({"TESTING": True, "DATA_PATH": sample_data_path})
     return test_app
 
 

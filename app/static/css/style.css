@@ -289,7 +289,8 @@ ul, ol { list-style: none; }
     list-style: none; cursor: pointer; font-weight: 500; color: var(--ink-2);
 }
 .more-toggle::-webkit-details-marker { display: none; }
-.more-state { margin-left: auto; font-size: var(--t-sm); font-weight: 400; }
+.more-state { margin-left: auto; font-size: var(--t-sm); font-weight: 400; white-space: nowrap; }
+.more-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .more-chevron { transition: transform var(--base) var(--ease); }
 details[open] > summary .more-chevron { transform: rotate(180deg); }
 .more-body { display: flex; flex-direction: column; gap: 16px; padding: 4px 0 16px; }
@@ -680,8 +681,11 @@ p, .canteen-lore, .merchant-desc, .step p { line-height: 1.6; }
 /* Formulir: petunjuk sebaris dengan label */
 .field-label-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .field-label-row .field-hint { font-size: var(--t-xs); }
-.mode { height: 100%; }
-.mode-box { height: 100%; }
+/* Kartu sama tinggi tanpa height: 100%. Tinggi persen di dalam fieldset/flex
+   dihitung salah oleh WebKit (Safari, semua browser di iPhone) sehingga kartu
+   keluar dari kotak formulir. Grid sudah meregangkan .mode; flex meregangkan isinya. */
+.mode { display: flex; }
+.mode-box { flex: 1; min-width: 0; }
 
 /* Nota: tautan kantin cukup tinggi untuk jari */
 a.nota-place { min-height: 44px; }
@@ -694,8 +698,6 @@ a.nota-place { min-height: 44px; }
 /* Halaman Kantin: alat saring menempel saat di-scroll */
 .catalog-sticky { margin-top: 8px; }
 .catalog-sticky .tabs { margin-top: 0; }
-.merchants { align-items: stretch; }
-.merchant { height: 100%; }
 .merchant .btn { margin-top: auto; }
 .soldout {
     display: inline-block; margin-left: 4px; padding: 0 6px; border: 2px solid var(--bad);
@@ -738,6 +740,16 @@ a.nota-place { min-height: 44px; }
 :root[data-theme="dark"] .theme-toggle .theme-sun { display: block; }
 :root[data-theme="dark"] .theme-toggle .theme-moon { display: none; }
 
+/* HP sangat sempit (di bawah 360px): header dan label kantin tetap muat */
+@media (max-width: 359px) {
+    .brand-word { font-size: var(--t-md); }
+    .nav { gap: 0; }
+    .nav-link { padding: 0 8px; }
+    .nav-link[aria-current="page"]::after { left: 8px; right: 8px; }
+    .theme-toggle { margin-left: 2px; width: 40px; }
+    .more-state { display: none; }
+}
+
 /* 720px ke atas */
 @media (min-width: 720px) {
     .container { padding-inline: 24px; }
@@ -750,11 +762,12 @@ a.nota-place { min-height: 44px; }
     }
     .planner { padding: 24px; }
     .modes { grid-template-columns: repeat(3, 1fr); }
-    .mode-box { flex-direction: column; align-items: flex-start; min-height: 0; height: 100%; padding: 10px 12px; gap: 6px; }
+    .mode-box { flex-direction: column; align-items: flex-start; min-height: 0; padding: 10px 12px; gap: 6px; }
     .steps-list { grid-template-columns: repeat(3, 1fr); gap: 24px; }
     .canteen-row { flex-direction: row; justify-content: space-between; align-items: center; padding: 16px 8px; }
     .canteen-meta { flex-direction: column; align-items: flex-end; gap: 2px; flex-shrink: 0; }
-    .nota-grid, .merchants { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+    .nota-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+    .merchants { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .refine-grid { grid-template-columns: repeat(3, 1fr); }
     .actions { flex-direction: row; flex-wrap: wrap; }
     .catalog-tools { flex-direction: row; align-items: center; }

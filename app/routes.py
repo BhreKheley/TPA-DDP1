@@ -24,6 +24,7 @@ from flask import (
 )
 
 from core.budget import recommend_meals
+from core.loader import canteen_matches
 
 # Inisialisasi Blueprint Flask untuk modularitas rute aplikasi
 main_bp = Blueprint("main", __name__)
@@ -256,10 +257,14 @@ def merchants_catalog():
         q = selected_canteen.lower()
         filtered_merchants = [
             m for m in merchants
-            if q in m.canteen_name.lower() or q in m.canteen_id.lower() or q in m.faculty.lower()
+            if q == m.canteen_id.lower() or canteen_matches(q, m.canteen_name) or canteen_matches(q, m.faculty)
         ]
     else:
         filtered_merchants = merchants
+
+    # Tab yang menyala: kantin yang tersaring, kalau hanya satu (link beranda memakai ID, misalnya texas)
+    shown_canteens = {m.canteen_name for m in filtered_merchants}
+    active_canteen = shown_canteens.pop() if selected_canteen and len(shown_canteens) == 1 else ""
 
     return render_template(
         "merchants.html",
@@ -267,6 +272,7 @@ def merchants_catalog():
         all_merchants=merchants,
         canteens=canteens,
         selected_canteen=selected_canteen,
+        active_canteen=active_canteen,
     )
 
 

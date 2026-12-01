@@ -13,7 +13,7 @@
     <nav class="tabs" aria-label="Pilih kantin">
         <a href="/merchants" class="tab" {% if not selected_canteen %}aria-current="page"{% endif %}>Semua</a>
         {% for c in canteens %}
-        <a href="/merchants?canteen={{ c | urlencode }}" class="tab" {% if selected_canteen and selected_canteen.lower() in c.lower() %}aria-current="page"{% endif %}>{{ c }}</a>
+        <a href="/merchants?canteen={{ c | urlencode }}" class="tab" {% if c == active_canteen %}aria-current="page"{% endif %}>{{ c }}</a>
         {% endfor %}
     </nav>
 
