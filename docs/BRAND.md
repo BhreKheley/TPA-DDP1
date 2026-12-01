@@ -53,7 +53,7 @@ Kuning tidak pernah dipakai sebagai warna teks di atas putih karena kontrasnya t
 Dua peran, masing-masing satu keluarga:
 
 - **Silkscreen** (huruf piksel) untuk wajah MakSi: tulisan logo, judul halaman, judul bagian, label nota, nomor langkah, dan angka Sisa. Bentuk pikselnya mengingatkan pada layar mesin kasir dan struk. Dipakai hanya di 18px ke atas, karena di ukuran kecil huruf piksel sulit dibaca.
-- **Plus Jakarta Sans** untuk semua teks lain: paragraf, tombol, label, kolom isian, dan harga. Fon ini dirancang di Jakarta dan nyaman dibaca di layar HP.
+- **Space Grotesk** untuk semua teks lain: paragraf, tombol, label, kolom isian, dan harga. Bentuknya grotesk dengan detail teknis yang serasi dengan huruf piksel, tetap jelas di layar HP, dan punya angka tabular untuk harga.
 
 | Peran | Huruf | Ukuran (token) | Tebal |
 | --- | --- | --- | --- |
@@ -61,10 +61,10 @@ Dua peran, masing-masing satu keluarga:
 | Tulisan logo | Silkscreen | 22px (`--t-lg`) | 700 |
 | Judul halaman, angka Sisa | Silkscreen | 22 sampai 28px (`--t-lg`, `--t-xl`) | 700 |
 | Judul bagian, label nota | Silkscreen | 18px (`--t-md`) | 700 |
-| Nominal di kolom isian | Plus Jakarta Sans | 28px (`--t-xl`) | 700 |
-| Teks biasa, tombol, harga | Plus Jakarta Sans | 16px (`--t-base`) | 400 sampai 700 |
-| Keterangan, label | Plus Jakarta Sans | 15px (`--t-sm`) | 400 dan 500 |
-| Catatan kecil | Plus Jakarta Sans | 13px (`--t-xs`) | 400 |
+| Nominal di kolom isian | Space Grotesk | 28px (`--t-xl`) | 700 |
+| Teks biasa, tombol, harga | Space Grotesk | 16px (`--t-base`) | 400 sampai 700 |
+| Keterangan, label | Space Grotesk | 15px (`--t-sm`) | 400 dan 500 |
+| Catatan kecil | Space Grotesk | 13px (`--t-xs`) | 400 |
 
 - Semua `font-size` di `style.css` memakai token `var(--t-*)`.
 - Semua angka rupiah memakai `tabular-nums` supaya kolom harga sejajar.
