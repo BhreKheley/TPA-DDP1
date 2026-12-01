@@ -383,12 +383,12 @@ def standalone_menu_items():
 
 
 @pytest.fixture
-def app():
+def app(sample_data_path):
     """Flask application fixture with progressive fallback handling."""
     # Attempt 1: app factory
     try:
         from app import create_app
-        flask_app = create_app({"TESTING": True})
+        flask_app = create_app({"TESTING": True, "DATA_PATH": sample_data_path})
         return flask_app
     except (ImportError, AttributeError):
         pass
