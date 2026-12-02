@@ -138,7 +138,6 @@ def _compute_dataset_metrics(merchants) -> Dict[str, int]:
 
 
 MAX_BUDGET = 1_000_000
-PRESETS = [10000, 15000, 20000, 25000]
 _RUPIAH_PATTERN = re.compile(r"^(?:\d+|\d{1,3}(?:[.,]\d{3})+)$")
 
 
@@ -173,7 +172,6 @@ def _render_home(merchants, status: int = 200, error: Optional[str] = None, form
         canteens=_extract_canteen_list(merchants),
         canteen_summaries=_build_canteen_summaries(merchants),
         metrics=_compute_dataset_metrics(merchants),
-        presets=PRESETS,
         dietary_options=DIETARY_OPTIONS,
         budget_error=error,
         form=form or {},
@@ -279,17 +277,9 @@ def merchants_catalog():
 @main_bp.route("/api/recommend", methods=["GET"])
 def api_recommend():
     """Endpoint REST API: Mengembalikan rekomendasi menu dalam format JSON."""
-    raw_budget = request.args.get("budget")
-    if raw_budget is None or str(raw_budget).strip() == "":
-        return jsonify({"status": "ERROR", "message": "Parameter 'budget' wajib disertakan."}), 400
-
-    try:
-        budget_val = int(str(raw_budget).strip())
-    except ValueError:
-        return jsonify({"status": "ERROR", "message": "Parameter 'budget' harus berupa bilangan bulat valid."}), 400
-
-    if budget_val <= 0:
-        return jsonify({"status": "ERROR", "message": "Parameter 'budget' harus lebih besar dari 0."}), 400
+    budget_val, error = parse_budget(request.args.get("budget"))
+    if error:
+        return jsonify({"status": "ERROR", "message": error}), 400
 
     canteen = request.args.get("canteen", "").strip() or None
     dietary_tags = _parse_dietary_params(request.args)
@@ -317,7 +307,7 @@ def api_merchants():
     if canteen_filter:
         merchants = [
             m for m in merchants
-            if canteen_filter in m.canteen_name.lower() or canteen_filter in m.canteen_id.lower()
+            if canteen_filter == m.canteen_id.lower() or canteen_matches(canteen_filter, m.canteen_name)
         ]
 
     serialized = []
@@ -330,24 +320,7 @@ def api_merchants():
             "faculty": m.faculty,
             "rating": m.rating,
             "description": m.description,
-            "items": [
-                {
-                    "id": it.id,
-                    "name": it.name,
-                    "category": it.category.value if hasattr(it.category, "value") else str(it.category),
-                    "price": it.price,
-                    "satisfaction_score": it.satisfaction_score,
-                    "dietary_tags": sorted(list(it.dietary_tags)),
-                    "merchant_id": it.merchant_id,
-                    "merchant_name": it.merchant_name,
-                    "canteen_name": it.canteen_name,
-                    "faculty": it.faculty,
-                    "calories": it.calories,
-                    "description": it.description,
-                    "is_available": it.is_available,
-                }
-                for it in m.items
-            ],
+            "items": [it.to_dict() for it in m.items],
         })
 
     return jsonify({"merchants": serialized, "count": len(serialized)}), 200
