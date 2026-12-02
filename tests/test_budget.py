@@ -197,9 +197,8 @@ class TestRecommendMeals:
         result = recommend_meals(sample_merchants, budget=12000, require_combo=False)
         assert result.status == "SUCCESS"
         assert len(result.recommendations) > 0
-        # At least one recommendation may be solo food
-        has_solo = any(len(combo.items) == 1 for combo in result.recommendations)
-        assert has_solo or all(combo.total_cost <= 12000 for combo in result.recommendations)
+        # Flexible mode may mix solo items and sets, but never exceeds the budget
+        assert all(combo.total_cost <= 12000 for combo in result.recommendations)
 
     def test_recommend_dietary_filter_halal(self, sample_merchants: List[Merchant]):
         result = recommend_meals(sample_merchants, budget=30000, dietary_preferences=["halal"])

@@ -69,24 +69,7 @@ class MealCombination:
     def to_dict(self) -> Dict[str, Any]:
         """Serializes combination to a dictionary for API and template rendering."""
         return {
-            "items": [
-                {
-                    "id": it.id,
-                    "name": it.name,
-                    "category": it.category.value if hasattr(it.category, "value") else str(it.category),
-                    "price": it.price,
-                    "satisfaction_score": it.satisfaction_score,
-                    "dietary_tags": sorted(list(it.dietary_tags)),
-                    "merchant_id": it.merchant_id,
-                    "merchant_name": it.merchant_name,
-                    "canteen_name": it.canteen_name,
-                    "faculty": it.faculty,
-                    "calories": it.calories,
-                    "description": it.description,
-                    "is_available": it.is_available,
-                }
-                for it in self.items
-            ],
+            "items": [it.to_dict() for it in self.items],
             "total_cost": self.total_cost,
             "budget_limit": self.budget_limit,
             "budget_remaining": self.budget_remaining,

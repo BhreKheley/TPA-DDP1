@@ -149,7 +149,11 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     // Garis kuning di atas layar selama halaman berikutnya dimuat
-    function startLoading() { document.documentElement.classList.add('is-loading'); }
+    function startLoading() {
+        document.documentElement.classList.add('is-loading');
+        // Kalau pindah halaman dibatalkan atau koneksi putus, garisnya hilang sendiri
+        setTimeout(function () { document.documentElement.classList.remove('is-loading'); }, 10000);
+    }
 
     document.addEventListener('submit', function (event) {
         if (!event.defaultPrevented) startLoading();

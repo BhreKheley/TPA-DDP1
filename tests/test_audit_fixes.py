@@ -81,3 +81,38 @@ def test_snack_mode_knapsack_never_adds_heavy_meals(real_merchants):
     result = recommend_meals(real_merchants, 100000, require_combo=False)
     big_sets = [c for c in result.recommendations if len(c.items) > 3]
     assert all(it.category != Category.FOOD for c in big_sets for it in c.items)
+
+
+# --- Audit putaran 2 -------------------------------------------------------
+
+def test_api_accepts_dotted_budget_like_the_web_form():
+    client = create_app().test_client()
+    response = client.get("/api/recommend", query_string={"budget": "15.000"})
+    assert response.status_code == 200
+    assert response.get_json()["budget"] == 15000
+
+
+def test_api_rejects_budget_above_the_web_limit():
+    client = create_app().test_client()
+    response = client.get("/api/recommend", query_string={"budget": "1" + "0" * 30})
+    assert response.status_code == 400
+
+
+def test_api_merchants_matches_canteen_on_whole_words():
+    client = create_app().test_client()
+    assert client.get("/api/merchants?canteen=a").get_json()["count"] == 0
+    assert client.get("/api/merchants?canteen=takor").get_json()["count"] > 0
+
+
+def test_home_does_not_promise_rp_0_when_a_canteen_is_sold_out(tmp_path):
+    import json
+    data = json.loads(REAL_DATA.read_text(encoding="utf-8"))
+    for merchant in data:
+        if merchant["canteen_id"] == "texas":
+            for item in merchant["items"]:
+                item["is_available"] = False
+    path = tmp_path / "merchants.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    html = create_app({"DATA_PATH": str(path)}).test_client().get("/").get_data(as_text=True)
+    assert "mulai Rp 0" not in html
+    assert "semua menu habis" in html

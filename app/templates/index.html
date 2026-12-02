@@ -167,7 +167,7 @@
                     <span class="canteen-lore">{{ c.lore }}</span>
                 </span>
                 <span class="canteen-meta tabular-nums">
-                    <span class="canteen-price">mulai {{ c.min_price | format_rupiah }}</span>
+                    <span class="canteen-price">{% if c.min_price is not none %}mulai {{ c.min_price | format_rupiah }}{% else %}semua menu habis{% endif %}</span>
                     <span class="muted">{{ c.merchant_count }} stan · {{ c.available_count }} menu</span>
                 </span>
             </a>

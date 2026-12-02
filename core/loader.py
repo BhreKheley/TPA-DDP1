@@ -105,6 +105,24 @@ class MenuItem:
         elif not isinstance(self.category, Category):
             raise DataValidationError(f"Category must be Category enum or valid string, got {type(self.category).__name__}")
 
+    def to_dict(self) -> dict:
+        """Bentuk JSON satu menu, dipakai kedua API."""
+        return {
+            "id": self.id,
+            "name": self.name,
+            "category": self.category.value,
+            "price": self.price,
+            "satisfaction_score": self.satisfaction_score,
+            "dietary_tags": sorted(self.dietary_tags),
+            "merchant_id": self.merchant_id,
+            "merchant_name": self.merchant_name,
+            "canteen_name": self.canteen_name,
+            "faculty": self.faculty,
+            "calories": self.calories,
+            "description": self.description,
+            "is_available": self.is_available,
+        }
+
 
 @dataclass
 class Merchant:

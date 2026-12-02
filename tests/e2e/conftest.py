@@ -384,38 +384,9 @@ def standalone_menu_items():
 
 @pytest.fixture
 def app(sample_data_path):
-    """Flask application fixture with progressive fallback handling."""
-    # Attempt 1: app factory
-    try:
-        from app import create_app
-        flask_app = create_app({"TESTING": True, "DATA_PATH": sample_data_path})
-        return flask_app
-    except (ImportError, AttributeError):
-        pass
-
-    # Attempt 2: app package level instance
-    try:
-        from app import app as flask_app
-        flask_app.config["TESTING"] = True
-        return flask_app
-    except (ImportError, AttributeError):
-        pass
-
-    # Attempt 3: app.routes level instance
-    try:
-        from app.routes import app as flask_app
-        flask_app.config["TESTING"] = True
-        return flask_app
-    except (ImportError, AttributeError):
-        pass
-
-    # Attempt 4: run.py level instance
-    try:
-        from run import app as flask_app
-        flask_app.config["TESTING"] = True
-        return flask_app
-    except (ImportError, AttributeError):
-        pytest.skip("Flask application not yet implemented (scheduled for Milestone 4).")
+    """Flask application with the sample 6-canteen dataset."""
+    from app import create_app
+    return create_app({"TESTING": True, "DATA_PATH": sample_data_path})
 
 
 @pytest.fixture
