@@ -2,4 +2,4 @@
 -r requirements.txt
 pytest==9.2.0
 pytest-cov==7.1.0
-flake8==7.5.0
+flake8==7.4.0  # 7.5 butuh Python 3.11, CI masih menguji 3.10
