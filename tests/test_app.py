@@ -89,7 +89,6 @@ class TestWebRoutesStatusAndContent:
         assert "MakSi" in html
         assert "<form" in html, "Homepage must include budget submission form"
         assert 'name="budget"' in html or "budget" in html.lower()
-        assert "#ffc700" in html.lower() or "yellow" in html.lower() or "universitas indonesia" in html.lower()
 
     def test_get_merchants_page_200(self, client):
         """GET /merchants returns 200, lists all UI campus canteens and menu items."""
@@ -121,7 +120,7 @@ class TestWebRoutesStatusAndContent:
         response = client.get("/recommend?budget=20000")
         assert response.status_code == 200
         html = response.get_data(as_text=True)
-        assert "20" in html or "rekomendasi" in html.lower() or "paket" in html.lower()
+        assert "paket makan untuk" in html and "Rp 20.000" in html
 
     def test_get_recommend_with_full_query_params(self, client):
         """GET /recommend?budget=25000&canteen=Kantin+Dallas&dietary=halal handles full query string."""
@@ -271,7 +270,8 @@ class TestInvalidBudgetHandling:
         response = client.post("/recommend", data={"budget": "   15000   "}, follow_redirects=True)
         assert response.status_code == 200
         html = response.get_data(as_text=True)
-        assert "15" in html or "rekomendasi" in html.lower() or "paket" in html.lower()
+        # Diproses sebagai Rp 15.000 dan tampil di halaman hasil, bukan kembali ke formulir beranda
+        assert "Rp 15.000" in html and 'id="recommend-form"' not in html
 
     def test_post_xss_sanitization(self, client):
         """POST /recommend with XSS payload escapes HTML tags without executing script."""

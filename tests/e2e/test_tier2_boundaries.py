@@ -349,8 +349,8 @@ def test_tier2_web_whitespace_budget(client):
     )
     assert response.status_code == 200
     html = response.get_data(as_text=True)
-    # Should successfully process Rp 15,000 without parsing error
-    assert "15" in html or "rekomendasi" in html.lower() or "paket" in html.lower()
+    # Diproses sebagai Rp 15.000 dan tampil di halaman hasil, bukan kembali ke formulir beranda
+    assert "Rp 15.000" in html and 'id="recommend-form"' not in html
 
 
 def test_tier2_web_negative_budget(client):
