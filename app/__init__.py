@@ -47,7 +47,7 @@ def format_rupiah(value: Any) -> str:
 
 def create_app(test_config: Optional[Dict[str, Any]] = None) -> Flask:
     """Creates and configures the Flask application instance."""
-    app = Flask(__name__, instance_relative_config=True)
+    app = Flask(__name__)
 
     # Base configuration
     app.config.from_mapping(
