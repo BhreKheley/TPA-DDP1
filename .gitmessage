@@ -1,0 +1,11 @@
+# <type>(<scope>): <summary>
+#
+# One line, English, imperative, lowercase after the colon, no period, <= 72 chars.
+#   feat(core): add weekly budget planner
+#   fix(ui): keep meal cards inside the form on iPhone
+#
+# type : feat | fix | refactor | test | docs | style | chore | ci
+# scope: core | app | ui | data | brand | deps | deploy | docs
+#
+# Body (optional, after one blank line): what changed and why, wrapped at 72.
+# Lines starting with # are ignored.
