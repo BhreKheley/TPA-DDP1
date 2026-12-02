@@ -788,7 +788,30 @@ a.nota-place { min-height: 44px; }
     .merchants { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
+/* Tanda hidup: garis muat di atas layar, putaran di tombol, nota masuk satu per satu */
+.page-progress {
+    position: fixed; top: 0; left: 0; z-index: 60;
+    width: 100%; height: 3px; background: var(--yellow);
+    transform: scaleX(0); transform-origin: left; opacity: 0;
+}
+html.is-loading .page-progress { opacity: 1; animation: maksi-progress 2.4s cubic-bezier(0.1, 0.7, 0.3, 1) forwards; }
+@keyframes maksi-progress { from { transform: scaleX(0); } to { transform: scaleX(0.85); } }
+
+.btn[aria-busy="true"] .ic { display: none; }
+.btn[aria-busy="true"]::before {
+    content: ""; width: 18px; height: 18px; flex-shrink: 0;
+    border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%;
+    animation: maksi-spin 0.7s linear infinite;
+}
+@keyframes maksi-spin { to { transform: rotate(360deg); } }
+
+.nota { animation: maksi-nota-in 0.32s var(--ease) both; animation-delay: calc(var(--i, 0) * 70ms); }
+@keyframes maksi-nota-in { from { opacity: 0; transform: translateY(8px); } }
+
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; }
     .btn:hover, .preset:hover, .mode-switch .seg:hover { transform: none; }
+    .nota, html.is-loading .page-progress { animation: none; }
+    html.is-loading .page-progress { transform: scaleX(0.6); }
+    .btn[aria-busy="true"]::before { animation-duration: 1.6s; }
 }
