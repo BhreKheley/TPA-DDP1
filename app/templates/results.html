@@ -3,8 +3,6 @@
 
 {% block title %}Hasil untuk {{ budget | format_rupiah }}{% endblock %}
 
-{% set mode_label = "Bawa tumbler" if food_only else ("Makan dan minum" if require_combo else "Jajan bebas") %}
-
 {% set keep %}{% if selected_canteen_raw %}&canteen={{ selected_canteen_raw | urlencode }}{% endif %}{% for d in dietary %}&dietary={{ d | urlencode }}{% endfor %}{% endset %}
 
 {% macro cat_icon(item) -%}
