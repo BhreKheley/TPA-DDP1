@@ -12,8 +12,8 @@
     {%- if cat == 'food' %}{{ icon("food", 18) }}{% elif cat == 'beverage' %}{{ icon("beverage", 18) }}{% else %}{{ icon("snack", 18) }}{% endif -%}
 {%- endmacro %}
 
-{% macro nota(combo, label, lead=false) %}
-<article class="nota {% if lead %}nota-lead{% endif %}">
+{% macro nota(combo, label, lead=false, i=0) %}
+<article class="nota {% if lead %}nota-lead{% endif %}" style="--i: {{ i }}">
     <header class="nota-head">
         <span class="nota-label">{{ label }}</span>
         <a class="nota-place" href="/merchants?canteen={{ combo.canteen_names[0] | urlencode }}">{{ icon("location", 16) }}<span>{{ combo.canteen_names | join(", ") }}</span>{{ icon("arrow-right", 16, "nota-place-arrow") }}</a>
@@ -112,7 +112,7 @@
             {% if combo.package_type == "optimal" %}{% set label = "Paling kenyang" %}
             {% elif combo.package_type == "hemat" %}{% set label = "Paling hemat" %}
             {% else %}{% set label = "Pilihan lain" %}{% endif %}
-            {{ nota(combo, label, loop.first) }}
+            {{ nota(combo, label, loop.first, loop.index0) }}
         {% endfor %}
     </div>
 
@@ -144,7 +144,7 @@
     <h2 class="section-title">Yang masih bisa kamu beli dengan {{ budget | rupiah_nowrap }}</h2>
     <div class="nota-grid">
         {% for combo in fallback_recommendations %}
-            {{ nota(combo, "Masih cukup") }}
+            {{ nota(combo, "Masih cukup", false, loop.index0) }}
         {% endfor %}
     </div>
     {% endif %}

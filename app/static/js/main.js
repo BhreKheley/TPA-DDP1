@@ -148,8 +148,26 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // Tombol kembali ke halaman ini dari cache: pulihkan tombol Cari
+    // Garis kuning di atas layar selama halaman berikutnya dimuat
+    function startLoading() { document.documentElement.classList.add('is-loading'); }
+
+    document.addEventListener('submit', function (event) {
+        if (!event.defaultPrevented) startLoading();
+    });
+
+    document.addEventListener('click', function (event) {
+        var link = event.target.closest('a[href]');
+        if (!link || event.defaultPrevented || event.button !== 0) return;
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target) return;
+        var url = new URL(link.href, location.href);
+        if (url.origin !== location.origin) return;
+        if (url.pathname === location.pathname && url.search === location.search) return;
+        startLoading();
+    });
+
+    // Tombol kembali ke halaman ini dari cache: pulihkan tombol Cari dan garis muat
     window.addEventListener('pageshow', function () {
+        document.documentElement.classList.remove('is-loading');
         if (submitBtn) {
             submitBtn.removeAttribute('aria-busy');
             var label = submitBtn.querySelector('span');
