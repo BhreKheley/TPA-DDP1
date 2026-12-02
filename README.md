@@ -7,7 +7,7 @@
 
 ---
 
-**Coba langsung:** [maksi-tau.vercel.app](https://maksi-tau.vercel.app/)
+**Coba langsung:** [maksi-tau.vercel.app](https://maksi-tau.vercel.app/) · **Cara berkontribusi:** [CONTRIBUTING.md](CONTRIBUTING.md)
 
 ## Ringkasan Proyek
 
