@@ -22,7 +22,7 @@ from enum import Enum
 import json
 import re
 from pathlib import Path
-from typing import FrozenSet, List, Optional, Set, Union
+from typing import Any, FrozenSet, List, Optional, Set, Union
 
 
 class Category(str, Enum):
@@ -173,6 +173,15 @@ def load_merchants(filepath: Union[str, Path], strict: bool = True) -> List[Merc
     except json.JSONDecodeError as err:
         raise JSONParseError(f"Failed to parse JSON file {filepath}: {err}") from err
 
+    return parse_merchants(data, strict)
+
+
+def parse_merchants(data: Any, strict: bool = True) -> List[Merchant]:
+    """Validates already-loaded JSON data (from a file or the database) into Merchant objects.
+
+    Raises:
+        DataValidationError: If the data fails schema or domain constraints.
+    """
     # Normalize top-level structure: accept either list or dict with 'merchants' key
     if isinstance(data, list):
         merchants_raw = data

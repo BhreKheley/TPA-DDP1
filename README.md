@@ -156,6 +156,36 @@ Versi yang sedang tayang: [maksi-tau.vercel.app](https://maksi-tau.vercel.app/).
 
 Langkahnya: buka vercel.com, pilih **Add New → Project**, impor repositori ini, biarkan pengaturan bawaan, lalu tekan **Deploy**. Setiap push ke cabang lain akan mendapat alamat pratinjau sendiri.
 
+## Dashboard admin data (`/admin`)
+
+Tim bisa menambah dan mengubah stan, menu, harga, dan status habis lewat `/admin`, tanpa mengedit JSON. Pengunjung biasa tetap tanpa login.
+
+- Data disimpan di **Supabase Postgres**. Setiap simpan membuat versi baru (siapa, kapan, apa), dan versi lama bisa dipulihkan dari dashboard.
+- Semua isian divalidasi dengan aturan yang sama dengan `core/loader.py`. Data yang salah tidak tersimpan.
+- Tanpa `DATABASE_URL`, aplikasi membaca `data/merchants.json`. Di laptop, `/admin` menyimpan langsung ke file itu (tanpa riwayat). Di Vercel tanpa database, `/admin` mati.
+- `/admin` hanya aktif kalau `SECRET_KEY` dan `ADMIN_USERS` diisi.
+
+### Menyiapkan di Vercel
+
+1. Buat proyek di [supabase.com](https://supabase.com) (gratis). Buka **Connect**, pilih **Transaction pooler** (port 6543), lalu salin connection string-nya dan isi password database.
+2. Di Vercel → proyek MakSi → **Settings → Environment Variables**, tambahkan:
+
+   | Nama | Isi |
+   | --- | --- |
+   | `DATABASE_URL` | connection string dari langkah 1 |
+   | `SECRET_KEY` | hasil `python -c "import secrets; print(secrets.token_hex(32))"` |
+   | `ADMIN_USERS` | JSON nama → hash password, contoh `{"bhre": "scrypt:...", "naisya": "scrypt:...", "johannes": "scrypt:..."}` |
+
+   Hash password dibuat oleh masing-masing anggota di laptopnya sendiri, supaya password aslinya tidak pernah dikirim ke siapa pun:
+
+   ```
+   python -c "from werkzeug.security import generate_password_hash as g; import getpass; print(g(getpass.getpass('Password: ')))"
+   ```
+
+3. Redeploy. Kunjungan pertama setelah itu menyalin `data/merchants.json` ke database sebagai versi 1.
+
+Data di database tidak otomatis kembali ke repo. Untuk menyimpannya di GitHub, unduh JSON dari dashboard (**Unduh JSON**), timpa `data/merchants.json`, lalu commit.
+
 ## Tautan Video Presentasi
 - Video Demo (Maksimal 15 Menit): `https://youtu.be/placeholder` (diperbarui setelah perekaman selesai)
 
