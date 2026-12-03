@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Edit ' ~ merchant.name if merchant.id else 'Tambah stan' }}{% endblock %}
+
+{% block content %}
+<section class="admin-head">
+    <div>
+        <a href="{{ url_for('admin.dashboard') }}" class="back">Kembali ke data kantin</a>
+        <h1 class="page-title">{{ merchant.name or 'Stan baru' }}</h1>
+    </div>
+</section>
+
+{% if errors %}
+<div class="notice admin-errors" role="alert">
+    <ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+<form method="post" class="admin-form planner-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="admin-grid">
+        <div class="field">
+            <label class="field-label" for="f-name">Nama stan</label>
+            <input class="input" id="f-name" name="name" value="{{ merchant.name }}" required>
+        </div>
+        <div class="field">
+            <label class="field-label" for="f-canteen">Kantin</label>
+            <select class="select" id="f-canteen" name="canteen_id">
+                <option value="" {% if not merchant.canteen_id %}selected{% endif %}>Pilih kantin</option>
+                {% for c in canteens %}
+                <option value="{{ c.id }}" {% if c.id == merchant.canteen_id %}selected{% endif %}>{{ c.name }} · {{ c.faculty }}</option>
+                {% endfor %}
+                <option value="__new__">Kantin baru</option>
+            </select>
+        </div>
+        <div class="field">
+            <label class="field-label" for="f-new-canteen">Nama kantin baru (kalau memilih Kantin baru)</label>
+            <input class="input" id="f-new-canteen" name="new_canteen_name" value="">
+        </div>
+        <div class="field">
+            <label class="field-label" for="f-new-faculty">Fakultas kantin baru</label>
+            <input class="input" id="f-new-faculty" name="new_faculty" value="" placeholder="FMIPA UI">
+        </div>
+        <div class="field">
+            <label class="field-label" for="f-rating">Rating (0 sampai 5)</label>
+            <input class="input tabular-nums" id="f-rating" name="rating" inputmode="decimal" value="{{ merchant.rating }}">
+        </div>
+        <div class="field admin-wide">
+            <label class="field-label" for="f-desc">Deskripsi singkat</label>
+            <textarea class="input admin-textarea" id="f-desc" name="description" rows="2">{{ merchant.description }}</textarea>
+        </div>
+    </div>
+
+    <h2 class="section-title">Menu</h2>
+    <p class="muted">Baris kosong di bawah untuk menu baru. Centang "Hapus" untuk membuang menu.</p>
+
+    {% for item in rows %}
+    {% set p = 'items-' ~ loop.index0 ~ '-' %}
+    <fieldset class="admin-item">
+        <legend class="field-label">{{ item.name or 'Menu baru' }}</legend>
+        <input type="hidden" name="{{ p }}id" value="{{ item.id or '' }}">
+        <div class="admin-grid">
+            <div class="field">
+                <label class="field-label" for="{{ p }}name">Nama menu</label>
+                <input class="input" id="{{ p }}name" name="{{ p }}name" value="{{ item.name or '' }}">
+            </div>
+            <div class="field">
+                <label class="field-label" for="{{ p }}category">Kategori</label>
+                <select class="select" id="{{ p }}category" name="{{ p }}category">
+                    {% for value, label in categories %}
+                    <option value="{{ value }}" {% if item.category == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="field">
+                <label class="field-label" for="{{ p }}price">Harga (Rp)</label>
+                <input class="input tabular-nums" id="{{ p }}price" name="{{ p }}price" inputmode="numeric" value="{{ item.price if item.price is not none and item.price != '' else '' }}">
+            </div>
+            <div class="field">
+                <label class="field-label" for="{{ p }}score">Skor kepuasan (0 sampai 100)</label>
+                <input class="input tabular-nums" id="{{ p }}score" name="{{ p }}satisfaction_score" inputmode="decimal" value="{{ item.satisfaction_score if item.satisfaction_score is not none else '' }}">
+            </div>
+            <div class="field">
+                <label class="field-label" for="{{ p }}calories">Kalori (boleh kosong)</label>
+                <input class="input tabular-nums" id="{{ p }}calories" name="{{ p }}calories" inputmode="numeric" value="{{ item.calories if item.calories is not none else '' }}">
+            </div>
+            <div class="field admin-wide">
+                <label class="field-label" for="{{ p }}desc">Deskripsi</label>
+                <input class="input" id="{{ p }}desc" name="{{ p }}description" value="{{ item.description or '' }}">
+            </div>
+        </div>
+        <div class="toggles">
+            {% set item_tags = item.dietary_tags or [] %}
+            {% for value, label in tags %}
+            <label class="toggle"><input type="checkbox" name="{{ p }}tags" value="{{ value }}" {% if value in item_tags %}checked{% endif %}><span>{{ label }}</span></label>
+            {% endfor %}
+            {% for extra in item_tags if extra not in tags | map(attribute=0) | list %}
+            <label class="toggle"><input type="checkbox" name="{{ p }}tags" value="{{ extra }}" checked><span>{{ extra }}</span></label>
+            {% endfor %}
+            <label class="toggle"><input type="checkbox" name="{{ p }}available" value="on" {% if not item or item.is_available %}checked{% endif %}><span>Tersedia</span></label>
+            {% if item.id %}<label class="toggle"><input type="checkbox" name="{{ p }}delete" value="on"><span>Hapus</span></label>{% endif %}
+        </div>
+    </fieldset>
+    {% endfor %}
+
+    <div class="actions">
+        <button type="submit" class="btn btn-primary">Simpan</button>
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary">Batal</a>
+    </div>
+</form>
+
+{% if merchant.id %}
+<form method="post" action="{{ url_for('admin.delete_merchant', merchant_id=merchant.id) }}" class="admin-delete" onsubmit="return confirm('Hapus stan {{ merchant.name | e }} beserta semua menunya?');">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-ghost">Hapus stan ini</button>
+</form>
+{% endif %}
+{% endblock %}

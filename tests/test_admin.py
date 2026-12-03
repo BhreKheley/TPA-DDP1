@@ -1,0 +1,194 @@
+"""Tests for the /admin data dashboard.
+
+They run against the file store (no DATABASE_URL): a copy of data/merchants.json
+in a temp folder, so the real data file is never touched.
+"""
+
+import html as html_lib
+import json
+import re
+import shutil
+from pathlib import Path
+
+import pytest
+from werkzeug.security import generate_password_hash
+
+from app import create_app
+
+REAL_DATA = Path(__file__).resolve().parent.parent / "data" / "merchants.json"
+PASSWORD = "kantin-tes-123"
+
+
+@pytest.fixture
+def data_file(tmp_path):
+    path = tmp_path / "merchants.json"
+    shutil.copy(REAL_DATA, path)
+    return path
+
+
+@pytest.fixture
+def admin_app(data_file, monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.delenv("VERCEL", raising=False)
+    users = json.dumps({"naisya": generate_password_hash(PASSWORD)})
+    return create_app({
+        "DATA_PATH": str(data_file),
+        "SECRET_KEY": "test-secret",
+        "ADMIN_USERS": users,
+        "DATA_CACHE_SECONDS": 0,
+    })
+
+
+@pytest.fixture
+def client(admin_app):
+    return admin_app.test_client()
+
+
+def csrf_from(html):
+    return re.search(r'name="csrf_token" value="([^"]+)"', html).group(1)
+
+
+def login(client, password=PASSWORD):
+    token = csrf_from(client.get("/admin/login").get_data(as_text=True))
+    return client.post("/admin/login", data={"username": "naisya", "password": password, "csrf_token": token})
+
+
+def test_admin_is_off_without_admin_users(data_file):
+    app = create_app({"DATA_PATH": str(data_file), "SECRET_KEY": "x"})
+    assert app.test_client().get("/admin").status_code == 404
+
+
+def test_admin_is_off_on_vercel_without_a_database(data_file, monkeypatch):
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    users = json.dumps({"naisya": generate_password_hash(PASSWORD)})
+    app = create_app({"DATA_PATH": str(data_file), "SECRET_KEY": "x", "ADMIN_USERS": users})
+    assert app.test_client().get("/admin").status_code == 404
+
+
+def test_dashboard_requires_login(client):
+    response = client.get("/admin")
+    assert response.status_code == 302
+    assert "/admin/login" in response.headers["Location"]
+
+
+def test_wrong_password_is_rejected(client):
+    response = login(client, password="salah")
+    assert response.status_code == 401
+    assert client.get("/admin").status_code == 302
+
+
+def test_login_opens_the_dashboard(client):
+    assert login(client).status_code == 302
+    html = client.get("/admin").get_data(as_text=True)
+    assert "Warung Penyetan Mas Brow" in html
+    assert "naisya" in html
+
+
+def test_post_without_csrf_token_is_refused(client):
+    login(client)
+    response = client.post("/admin/merchant/m_dallas_01", data={"name": "Diubah"})
+    assert response.status_code == 400
+
+
+def test_toggle_marks_item_sold_out_on_the_public_site(client, data_file):
+    login(client)
+    token = csrf_from(client.get("/admin").get_data(as_text=True))
+    response = client.post("/admin/item/m_dallas_01/dallas_food_01/toggle", data={"csrf_token": token})
+    assert response.status_code == 302
+    saved = json.loads(data_file.read_text(encoding="utf-8"))
+    item = next(i for m in saved if m["id"] == "m_dallas_01" for i in m["items"] if i["id"] == "dallas_food_01")
+    assert item["is_available"] is False
+    assert "habis" in client.get("/merchants").get_data(as_text=True)
+
+
+def test_edit_merchant_adds_a_menu_item(client, data_file):
+    login(client)
+    page = client.get("/admin/merchant/m_dallas_01").get_data(as_text=True)
+    form = form_fields(page)
+    blank = next(i for i in range(50) if f"items-{i}-name" in form and not form[f"items-{i}-name"])
+    form[f"items-{blank}-name"] = "Es Kelapa Muda"
+    form[f"items-{blank}-category"] = "beverage"
+    form[f"items-{blank}-price"] = "6.000"
+    form[f"items-{blank}-satisfaction_score"] = "70"
+    response = client.post("/admin/merchant/m_dallas_01", data=form)
+    assert response.status_code == 302
+    saved = json.loads(data_file.read_text(encoding="utf-8"))
+    names = {i["name"]: i for m in saved if m["id"] == "m_dallas_01" for i in m["items"]}
+    assert names["Es Kelapa Muda"]["price"] == 6000
+    assert "Es Kelapa Muda" in client.get("/merchants").get_data(as_text=True)
+
+
+def test_saving_unchanged_form_keeps_every_field(client, data_file):
+    before = {m["id"]: m for m in json.loads(data_file.read_text(encoding="utf-8"))}
+    login(client)
+    for merchant_id in before:
+        form = form_fields(client.get(f"/admin/merchant/{merchant_id}").get_data(as_text=True))
+        assert client.post(f"/admin/merchant/{merchant_id}", data=form).status_code == 302
+    after = {m["id"]: m for m in json.loads(data_file.read_text(encoding="utf-8"))}
+    for merchant_id, merchant in before.items():
+        for key in ("name", "canteen_id", "canteen_name", "faculty", "rating", "description"):
+            assert after[merchant_id][key] == merchant[key], (merchant_id, key)
+        old_items = {i["id"]: i for i in merchant["items"]}
+        new_items = {i["id"]: i for i in after[merchant_id]["items"]}
+        assert old_items.keys() == new_items.keys()
+        for item_id, item in old_items.items():
+            for key in ("name", "category", "price", "satisfaction_score", "calories", "description", "is_available"):
+                assert new_items[item_id].get(key) == item.get(key), (item_id, key)
+            assert sorted(new_items[item_id]["dietary_tags"]) == sorted(item["dietary_tags"]), item_id
+
+
+def test_invalid_price_is_shown_and_nothing_is_saved(client, data_file):
+    before = data_file.read_text(encoding="utf-8")
+    login(client)
+    form = form_fields(client.get("/admin/merchant/m_dallas_01").get_data(as_text=True))
+    form["items-0-price"] = "-500"
+    response = client.post("/admin/merchant/m_dallas_01", data=form)
+    assert response.status_code == 400
+    assert "harga" in response.get_data(as_text=True).lower()
+    assert data_file.read_text(encoding="utf-8") == before
+
+
+def test_new_merchant_in_an_existing_canteen(client, data_file):
+    login(client)
+    form = form_fields(client.get("/admin/merchant/new").get_data(as_text=True))
+    form.update({
+        "name": "Kedai Tes Baru",
+        "canteen_id": "kansas",
+        "rating": "4.2",
+        "items-0-name": "Nasi Uduk",
+        "items-0-category": "food",
+        "items-0-price": "10000",
+        "items-0-satisfaction_score": "75",
+    })
+    assert client.post("/admin/merchant/new", data=form).status_code == 302
+    saved = json.loads(data_file.read_text(encoding="utf-8"))
+    merchant = next(m for m in saved if m["name"] == "Kedai Tes Baru")
+    assert merchant["canteen_name"] == "Kansas (Kantin Sastra)"
+    assert len({m["id"] for m in saved}) == len(saved), "merchant ids stay unique"
+
+
+def form_fields(html):
+    """Collect the values a browser would submit from the first admin form on the page."""
+    form = re.search(r'<form[^>]*class="admin-form[^"]*"[^>]*>(.*?)</form>', html, re.S).group(1)
+    fields = {}
+    for tag in re.findall(r"<input[^>]*>|<select[^>]*>.*?</select>|<textarea[^>]*>.*?</textarea>", form, re.S):
+        name = re.search(r'name="([^"]+)"', tag)
+        if not name:
+            continue
+        name = name.group(1)
+        if 'type="checkbox"' in tag:
+            if "checked" in tag:
+                value = re.search(r'value="([^"]*)"', tag)
+                fields.setdefault(name, []).append(html_lib.unescape(value.group(1)) if value else "on")
+            continue
+        if tag.startswith("<select"):
+            # Like a browser: the selected option, else the first one
+            chosen = re.search(r'<option value="([^"]*)"[^>]*selected', tag) or re.search(r'<option value="([^"]*)"', tag)
+            fields[name] = html_lib.unescape(chosen.group(1)) if chosen else ""
+        elif tag.startswith("<textarea"):
+            fields[name] = html_lib.unescape(re.search(r">(.*?)</textarea>", tag, re.S).group(1))
+        else:
+            value = re.search(r'value="([^"]*)"', tag)
+            fields[name] = html_lib.unescape(value.group(1)) if value else ""
+    return fields
