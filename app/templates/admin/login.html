@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}Masuk admin{% endblock %}
+
+{% block content %}
+<section class="short admin-narrow" aria-labelledby="login-heading">
+    <h1 class="page-title" id="login-heading">Masuk admin</h1>
+    <p class="page-sub muted">Khusus tim MakSi untuk mengubah data kantin dan menu.</p>
+    {% if error %}<p class="field-error" role="alert">{{ error }}</p>{% endif %}
+    <form method="post" class="admin-form planner planner-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field">
+            <label class="field-label" for="login-name">Nama</label>
+            <input class="input" id="login-name" name="username" autocomplete="username" autocapitalize="none" required>
+        </div>
+        <div class="field">
+            <label class="field-label" for="login-password">Password</label>
+            <input class="input" id="login-password" type="password" name="password" autocomplete="current-password" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Masuk</button>
+    </form>
+</section>
+{% endblock %}
