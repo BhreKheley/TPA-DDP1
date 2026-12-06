@@ -10,7 +10,7 @@ git config user.email "the-email-on-your-github-account@example.com"
 git config commit.template .gitmessage
 ```
 
-GitHub only counts a commit as yours when `user.email` matches an email on your GitHub account (Settings → Emails).
+GitHub only counts a commit as yours when `user.email` matches an email on your GitHub account (Settings > Emails).
 
 ## Workflow
 

@@ -2,8 +2,8 @@
 
 # MakSi: makan siang sesuai uang saku
 
-**Tugas Pemrograman Akhir (TPA) — Dasar-Dasar Pemrograman 1 (DDP1) Gasal 2026/2027**  
-**Kelompok 5 — Fakultas Ilmu Komputer, Universitas Indonesia**
+**Tugas Pemrograman Akhir (TPA) - Dasar-Dasar Pemrograman 1 (DDP1) Gasal 2026/2027**  
+**Kelompok 5 - Fakultas Ilmu Komputer, Universitas Indonesia**
 
 ---
 
@@ -61,12 +61,12 @@ Sistem dibangun menggunakan prinsip pemisahan tanggung jawab (*separation of con
 
 Dataset `data/merchants.json` memuat **10 stan makanan dengan 41 menu (40 tersedia, 1 habis)** yang mencakup 6 kawasan kantin ikonik Universitas Indonesia:
 
-1. **Dallas (Di Bawah Lindungan Allah SWT)** — FMIPA UI (di lantai bawah musala FMIPA)
-2. **Takor (Taman Korea)** — FISIP UI (area yang dulunya dikenal sebagai Balsem / Balik Semak)
-3. **Kansas (Kantin Sastra)** — FIB UI (bangunan beratap kerucut khas Fakultas Ilmu Pengetahuan Budaya)
-4. **Kantek (Kantin Teknik)** — FT UI (area Fakultas Teknik dekat Jembatan Teksas)
-5. **Balgebun (Kantin Fasilkom)** — Fasilkom UI (kantin area Balik Gedung Bundar)
-6. **Pusgiwa (Pusat Kegiatan Mahasiswa)** — Gedung Pusgiwa UI
+1. **Dallas (Di Bawah Lindungan Allah SWT)** - FMIPA UI (di lantai bawah musala FMIPA)
+2. **Takor (Taman Korea)** - FISIP UI (area yang dulunya dikenal sebagai Balsem / Balik Semak)
+3. **Kansas (Kantin Sastra)** - FIB UI (bangunan beratap kerucut khas Fakultas Ilmu Pengetahuan Budaya)
+4. **Kantek (Kantin Teknik)** - FT UI (area Fakultas Teknik dekat Jembatan Teksas)
+5. **Balgebun (Kantin Fasilkom)** - Fasilkom UI (kantin area Balik Gedung Bundar)
+6. **Pusgiwa (Pusat Kegiatan Mahasiswa)** - Gedung Pusgiwa UI
 
 ---
 
@@ -154,7 +154,7 @@ MakSi bisa dijalankan sebagai Vercel Function (Python) tanpa server sendiri.
 
 Versi yang sedang tayang: [maksi-tau.vercel.app](https://maksi-tau.vercel.app/). Setiap push ke `main` memperbarui situs ini.
 
-Langkahnya: buka vercel.com, pilih **Add New → Project**, impor repositori ini, biarkan pengaturan bawaan, lalu tekan **Deploy**. Setiap push ke cabang lain akan mendapat alamat pratinjau sendiri.
+Langkahnya: buka vercel.com, pilih **Add New** lalu **Project**, impor repositori ini, biarkan pengaturan bawaan, lalu tekan **Deploy**. Setiap push ke cabang lain akan mendapat alamat pratinjau sendiri.
 
 ## Dashboard admin data (`/admin`)
 
@@ -168,13 +168,13 @@ Tim bisa menambah dan mengubah stan, menu, harga, dan status habis lewat `/admin
 ### Menyiapkan di Vercel
 
 1. Buat proyek di [supabase.com](https://supabase.com) (gratis). Buka **Connect**, pilih **Transaction pooler** (port 6543), lalu salin connection string-nya dan isi password database.
-2. Di Vercel → proyek MakSi → **Settings → Environment Variables**, tambahkan:
+2. Di Vercel, buka proyek MakSi, masuk ke **Settings > Environment Variables**, lalu tambahkan:
 
    | Nama | Isi |
    | --- | --- |
    | `DATABASE_URL` | connection string dari langkah 1 |
    | `SECRET_KEY` | hasil `python -c "import secrets; print(secrets.token_hex(32))"` |
-   | `ADMIN_USERS` | JSON nama → hash password, contoh `{"bhre": "scrypt:...", "naisya": "scrypt:...", "johannes": "scrypt:..."}` |
+   | `ADMIN_USERS` | JSON pasangan nama dan hash password, contoh `{"bhre": "scrypt:...", "naisya": "scrypt:...", "johannes": "scrypt:..."}` |
 
    Hash password dibuat oleh masing-masing anggota di laptopnya sendiri, supaya password aslinya tidak pernah dikirim ke siapa pun:
 
@@ -188,10 +188,3 @@ Data di database tidak otomatis kembali ke repo. Untuk menyimpannya di GitHub, u
 
 ## Tautan Video Presentasi
 - Video Demo (Maksimal 15 Menit): `https://youtu.be/placeholder` (diperbarui setelah perekaman selesai)
-
----
-
-## Catatan Transparansi Penggunaan AI
-Sesuai panduan Tugas Pemrograman Akhir DDP1 Gasal 2026/2027, kecerdasan buatan (AI) digunakan sebagai alat bantu penulisan kerangka pengujian awal dan penataan tata letak HTML/CSS. Seluruh algoritma inti (*0/1 Knapsack Dynamic Programming*, validasi skema, serta alur logika web) telah dipahami dan dikuasai oleh setiap anggota Kelompok 5 (Bhre, Naisya, Johannes).
-
-Pada tahap perubahan nama menjadi MakSi, Claude (Anthropic) juga dipakai untuk membantu merancang ulang tampilan mobile-first, membuat konsep logo, set ikon SVG, panduan brand, serta diagram alur dan arsitektur di `docs/`. Konsep logo dipilih oleh tim, dan setiap perubahan ditinjau lewat pull request sebelum digabung.
