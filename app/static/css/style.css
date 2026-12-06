@@ -27,9 +27,9 @@
     --bad-soft: #FBEDEA;
 
     /* Satu keluarga huruf untuk seluruh app, termasuk tulisan logo */
-    --font-ui: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --font-ui: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     /* Huruf piksel untuk logo, judul, label nota, dan angka Sisa. Tidak untuk teks biasa */
-    --font-pixel: 'Silkscreen', 'Space Grotesk', monospace;
+    --font-pixel: 'Silkscreen', 'Plus Jakarta Sans', monospace;
 
     /* Skala ukuran: hanya angka-angka ini yang dipakai */
     --t-xs: 14px;
@@ -653,7 +653,7 @@ a.nota-place:hover .nota-place-arrow, a.nota-place:focus-visible .nota-place-arr
    ========================================================================== */
 
 /* Silkscreen: huruf piksel untuk wajah MakSi */
-/* Silkscreen hanya untuk teks pendek; kalimat panjang tetap Space Grotesk supaya mudah dibaca */
+/* Silkscreen hanya untuk teks pendek; kalimat panjang tetap Plus Jakarta Sans supaya mudah dibaca */
 .brand-word, .display, .nota-label, .step-num, .nota-sisa dd {
     font-family: var(--font-pixel);
     letter-spacing: 0;
