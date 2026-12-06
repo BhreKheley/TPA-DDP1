@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+
+{% block title %}Admin data kantin{% endblock %}
+
+{% block content %}
+<section class="admin-head">
+    <div>
+        <h1 class="page-title">Data kantin</h1>
+        <p class="page-sub muted">Masuk sebagai {{ admin_user }}. Perubahan langsung tampil di MakSi dalam 30 detik.</p>
+    </div>
+    <div class="admin-actions">
+        <a href="{{ url_for('admin.merchant', merchant_id='new') }}" class="btn btn-primary">Tambah stan</a>
+        <a href="{{ url_for('admin.export') }}" class="btn btn-secondary">Unduh JSON</a>
+        <form method="post" action="{{ url_for('admin.logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-ghost">Keluar</button>
+        </form>
+    </div>
+</section>
+
+{% for message in get_flashed_messages() %}
+<p class="notice admin-flash" role="status">{{ message }}</p>
+{% endfor %}
+
+{% for canteen, merchants in groups.items() %}
+<section class="admin-canteen" aria-labelledby="canteen-{{ loop.index }}">
+    <h2 class="section-title" id="canteen-{{ loop.index }}">{{ canteen }}</h2>
+    {% for m in merchants %}
+    <article class="merchant admin-merchant" id="{{ m.id }}">
+        <header class="merchant-head">
+            <div>
+                <h3 class="merchant-name">{{ m.name }}</h3>
+                <p class="merchant-place muted">{{ m['items'] | length }} menu · {{ m['items'] | rejectattr('is_available') | list | length }} habis</p>
+            </div>
+            <a href="{{ url_for('admin.merchant', merchant_id=m.id) }}" class="btn btn-secondary">Edit</a>
+        </header>
+        <ul class="menu-list">
+            {% for item in m['items'] %}
+            <li class="menu-row {% if not item.is_available %}is-soldout{% endif %}">
+                <span class="nota-item-text">
+                    <span class="nota-item-name">{{ item.name }}</span>
+                    <span class="nota-item-sub tabular-nums">{{ item.price | format_rupiah }}</span>
+                </span>
+                <form method="post" action="{{ url_for('admin.toggle_item', merchant_id=m.id, item_id=item.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-ghost admin-toggle">{{ 'Tandai tersedia' if not item.is_available else 'Tandai habis' }}</button>
+                </form>
+            </li>
+            {% endfor %}
+        </ul>
+    </article>
+    {% endfor %}
+</section>
+{% endfor %}
+
+<section class="admin-history" aria-labelledby="history-heading">
+    <h2 class="section-title" id="history-heading">Riwayat perubahan</h2>
+    {% if keeps_history %}
+    <ol class="admin-versions">
+        {% for v in versions %}
+        <li>
+            <span class="tabular-nums">#{{ v.id }} · {{ v.created_at.strftime('%d %b %Y %H:%M') }} UTC · {{ v.author }}</span>
+            <span class="muted">{{ v.note }}</span>
+            {% if not loop.first %}
+            <form method="post" action="{{ url_for('admin.restore', version_id=v.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-ghost">Pulihkan</button>
+            </form>
+            {% endif %}
+        </li>
+        {% endfor %}
+    </ol>
+    {% else %}
+    <p class="muted">Riwayat versi aktif setelah database Supabase terhubung (DATABASE_URL). Sekarang data disimpan langsung ke data/merchants.json.</p>
+    {% endif %}
+</section>
+{% endblock %}

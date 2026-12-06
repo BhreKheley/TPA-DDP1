@@ -108,7 +108,7 @@ body {
 img, svg { display: block; }
 .ic { flex-shrink: 0; }
 a { color: inherit; }
-button, input, select { font: inherit; color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
 ul, ol { list-style: none; }
 [hidden] { display: none !important; }
 
@@ -739,6 +739,28 @@ a.nota-place { min-height: 44px; }
 }
 :root[data-theme="dark"] .theme-toggle .theme-sun { display: block; }
 :root[data-theme="dark"] .theme-toggle .theme-moon { display: none; }
+
+/* Admin data kantin */
+.admin-narrow { max-width: 440px; }
+.admin-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 24px; }
+.admin-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.admin-flash, .admin-errors { margin-bottom: 16px; display: block; }
+.admin-errors ul { padding-left: 20px; list-style: disc; display: flex; flex-direction: column; gap: 4px; }
+.admin-canteen { margin-bottom: 32px; display: grid; gap: 16px; }
+.admin-merchant .menu-row { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.admin-toggle { min-height: 40px; padding: 0 12px; font-size: var(--t-sm); }
+.admin-grid { display: grid; gap: 12px; }
+.admin-textarea { min-height: 72px; padding: 10px 12px; resize: vertical; }
+.admin-item { border: var(--edge); border-radius: var(--r-lg); padding: 16px; display: grid; gap: 12px; background: var(--paper); }
+.admin-item legend { padding: 0 6px; }
+.admin-delete { margin-top: 16px; }
+.admin-history { margin-top: 40px; }
+.admin-versions { display: flex; flex-direction: column; border-top: var(--edge); margin-top: 12px; }
+.admin-versions li { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line-strong); font-size: var(--t-sm); }
+@media (min-width: 720px) {
+    .admin-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .admin-wide { grid-column: 1 / -1; }
+}
 
 /* HP sangat sempit (di bawah 360px): header dan label kantin tetap muat */
 @media (max-width: 359px) {

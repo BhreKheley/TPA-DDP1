@@ -143,7 +143,25 @@ sequenceDiagram
 3. **Label paket.** Paket dengan nilai tertinggi diberi label Paling kenyang, yang termurah Paling hemat.
 4. **Uang kurang.** Jika tidak ada paket yang muat untuk cara makan itu, hitung selisih ke paket termurah dan tampilkan menu satuan yang tetap terbeli.
 
-## 6. Alur kerja tim
+## 6. Keputusan: data pindah ke Supabase untuk dashboard admin
+
+Rancangan memilih file JSON dan menyebut akan ditinjau ulang "jika data melewati beberapa ratus merchant". Alasan meninjau ulang lebih awal: tim ingin menambah data seluruh kantin UI lewat halaman admin, dan Vercel tidak bisa menulis file.
+
+- **Yang berubah:** `core/store.py` memilih tempat data. Dengan `DATABASE_URL`, data disimpan di Supabase Postgres sebagai satu nilai JSON per versi (tabel `data_versions`). Tanpa itu, dipakai `data/merchants.json` seperti sebelumnya.
+- **Yang tetap:** bentuk data, validasi (`parse_merchants`), dan seluruh logika rekomendasi. Pengunjung tetap tanpa login; hanya `/admin` yang butuh login.
+- **Dua admin menyimpan bersamaan:** penyimpanan memakai kunci di Postgres, jadi perubahan diterapkan bergantian di atas data terbaru dan tidak saling menghapus. Kalau dua orang mengedit stan yang sama di waktu yang sama, simpanan terakhir yang berlaku.
+- **Data baru terlihat:** setiap instance Vercel membaca ulang data paling lama 30 detik sekali.
+
+```mermaid
+flowchart LR
+    A[Admin di /admin] -->|login + CSRF| R[app/admin.py]
+    R -->|validasi parse_merchants| S[core/store.py]
+    S -->|DATABASE_URL ada| P[(Supabase Postgres<br/>data_versions)]
+    S -->|tanpa DATABASE_URL| F[(data/merchants.json)]
+    V[Pengunjung] --> W[app/routes.py] --> C[get_merchants<br/>cache 30 detik] --> S
+```
+
+## 7. Alur kerja tim
 
 ```mermaid
 flowchart LR

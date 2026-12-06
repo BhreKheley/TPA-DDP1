@@ -5,12 +5,14 @@ Johannes Praba Aji (NPM 2606748465)
 """
 
 import os
+import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 from markupsafe import Markup, escape
 from flask import Flask, jsonify, render_template, request
 
-from core.loader import Merchant, load_merchants
+from core.loader import Merchant, parse_merchants
+from core.store import FileStore, PostgresStore
 
 
 DIET_LABELS = {
@@ -52,6 +54,14 @@ def create_app(test_config: Optional[Dict[str, Any]] = None) -> Flask:
     # Base configuration
     app.config.from_mapping(
         DATA_PATH=os.environ.get("DATA_PATH"),
+        DATABASE_URL=os.environ.get("DATABASE_URL"),
+        # Admin dashboard: both must be set in the environment, never in code
+        SECRET_KEY=os.environ.get("SECRET_KEY"),
+        ADMIN_USERS=os.environ.get("ADMIN_USERS"),
+        # Seconds before data is re-read; None = read once (file). Set below for Postgres.
+        DATA_CACHE_SECONDS=None,
+        SESSION_COOKIE_SAMESITE="Lax",
+        SESSION_COOKIE_SECURE=bool(os.environ.get("VERCEL")),
         TESTING=False,
     )
 
@@ -66,25 +76,37 @@ def create_app(test_config: Optional[Dict[str, Any]] = None) -> Flask:
         '<span class="nowrap">{}</span>'.format(escape(format_rupiah(value)))
     )
 
-    # Data kantin dibaca dan divalidasi sekali, lalu dipakai ulang di setiap permintaan.
-    # DATA_PATH dipakai tes untuk menunjuk data contoh; tanpa itu dipakai data/merchants.json.
-    cache: Dict[str, List[Merchant]] = {}
+    # Data kantin: Postgres (Supabase) kalau DATABASE_URL ada, selain itu file JSON.
+    # DATA_PATH dipakai tes untuk menunjuk salinan data; tanpa itu dipakai data/merchants.json.
+    default_path = Path(__file__).resolve().parent.parent / "data" / "merchants.json"
+    if app.config["DATABASE_URL"]:
+        app.store = PostgresStore(app.config["DATABASE_URL"], default_path)
+        if app.config["DATA_CACHE_SECONDS"] is None:
+            # Other Vercel instances see an admin edit within this many seconds
+            app.config["DATA_CACHE_SECONDS"] = 30
+    else:
+        data_path = app.config.get("DATA_PATH")
+        app.store = FileStore(Path(data_path) if data_path and Path(data_path).is_file() else default_path)
+
+    cache: Dict[str, Any] = {}
 
     def get_merchants() -> List[Merchant]:
-        if "merchants" not in cache:
-            data_path = app.config.get("DATA_PATH")
-            if data_path and Path(data_path).is_file():
-                cache["merchants"] = load_merchants(data_path, strict=not app.config.get("TESTING"))
-            else:
-                default_path = Path(__file__).resolve().parent.parent / "data" / "merchants.json"
-                cache["merchants"] = load_merchants(default_path, strict=True) if default_path.is_file() else []
+        ttl = app.config["DATA_CACHE_SECONDS"]
+        stale = ttl is not None and time.monotonic() - cache.get("at", 0.0) >= ttl
+        if "merchants" not in cache or stale:
+            data = app.store.latest() if not isinstance(app.store, FileStore) or app.store.path.is_file() else []
+            cache["merchants"] = parse_merchants(data, strict=not app.config.get("TESTING")) if data else []
+            cache["at"] = time.monotonic()
         return cache["merchants"]
 
     app.get_merchants = get_merchants
+    app.clear_data_cache = lambda: cache.pop("merchants", None)
 
     # Register routes blueprint
     from app.routes import main_bp
     app.register_blueprint(main_bp)
+    from app.admin import admin_bp
+    app.register_blueprint(admin_bp)
 
     # Error handlers
     @app.errorhandler(400)
