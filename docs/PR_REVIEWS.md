@@ -1,5 +1,5 @@
 # Catatan Peninjauan Pull Request & Peer Review (Kelompok 5)
-**Smart Meal Finder — DDP1 Gasal 2026/2027**
+**Smart Meal Finder - DDP1 Gasal 2026/2027**
 
 Dokumen ini mencatat proses peer review dan penggabungan cabang fitur (*feature branch*) secara bergiliran oleh anggota Kelompok 5:
 - **Naisya Alikha Putri** (2606888276): Data Modeling & UX Lead
@@ -135,7 +135,7 @@ Dokumen ini mencatat proses peer review dan penggabungan cabang fitur (*feature 
 | Arsitektur Flask | Application factory pattern dengan filter Rupiah | `create_app()` berfungsi normal; `format_rupiah` memformat Rp 15.000 | PASS |
 | Rute & Respons | Seluruh rute mengembalikan HTTP 200 dan konten valid | Terverifikasi pada browser dan test client | PASS |
 | Desain Mobile-First | Tampilan nyaman di layar HP 375px+ | Elemen menyusun rapi ke bawah (*stacked*), tombol mudah disentuh | PASS |
-| Bebas AI Slop | Tanpa emoji generik dan tanpa kartu mengambang aneh | Menggunakan sistem ikon vektor SVG murni di `macros/icons.html` | PASS |
+| Ikon & Tata Letak | Tanpa emoji generik dan tanpa kartu mengambang | Menggunakan sistem ikon vektor SVG murni di `macros/icons.html` | PASS |
 | Penanganan Defisit | Memberikan opsi menu hemat saat budget mepet | Budget Rp 10.000 menampilkan opsi menu hemat yang tersedia | PASS |
 | REST API | Endpoint `/api/recommend` menyajikan data JSON terstruktur | Teruji valid dengan status HTTP 200 dan 400 untuk input cacat | PASS |
 | Workflow CI/CD | Menjalankan linting dan pytest otomatis di GitHub | Berkas `.github/workflows/ci.yml` tervalidasi | PASS |

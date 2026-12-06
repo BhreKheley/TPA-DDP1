@@ -113,7 +113,7 @@ sequenceDiagram
     participant K as budget.recommend_meals
     M->>B: ketik 15000, pilih makan dan minum
     B->>R: GET /recommend?budget=15.000&mode=combo
-    R->>R: parse_budget (15.000 → 15000; kosong, 0, desimal, di atas 1.000.000 → beranda + pesan, 400)
+    R->>R: parse_budget (15.000 menjadi 15000; kosong, 0, desimal, atau di atas 1.000.000 balik ke beranda + pesan, 400)
     R->>L: get_merchants()
     L-->>R: daftar Merchant tervalidasi
     R->>K: recommend_meals(budget, filter kantin, diet, mode)

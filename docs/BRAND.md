@@ -6,7 +6,7 @@ MakSi singkatan dari makan siang. Aplikasinya menjawab satu pertanyaan mahasiswa
 
 ## Logo: koin piksel yang tergigit
 
-Logo digambar sebagai pixel art di grid 16×16, sejalan dengan huruf piksel Silkscreen. Gaya piksel juga mengingatkan pada layar mesin kasir dan angka di struk.
+Logo digambar sebagai pixel art di grid 16x16, sejalan dengan huruf piksel Silkscreen. Gaya piksel juga mengingatkan pada layar mesin kasir dan angka di struk.
 
 | Bagian | Bentuk | Makna |
 | --- | --- | --- |
@@ -54,8 +54,8 @@ Kuning tidak pernah dipakai sebagai warna teks di atas putih karena kontrasnya t
 
 Dua peran, masing-masing satu keluarga:
 
-- **Silkscreen** (huruf piksel) untuk teks pendek yang jadi wajah MakSi: tulisan logo, judul beranda, label nota, nomor langkah, dan angka Sisa. Kalimat yang lebih panjang, termasuk judul halaman, memakai Space Grotesk tebal supaya mudah dibaca. Bentuk pikselnya mengingatkan pada layar mesin kasir dan struk. Dipakai hanya di 18px ke atas, karena di ukuran kecil huruf piksel sulit dibaca.
-- **Space Grotesk** untuk semua teks lain: paragraf, tombol, label, kolom isian, dan harga. Bentuknya grotesk dengan detail teknis yang serasi dengan huruf piksel, tetap jelas di layar HP, dan punya angka tabular untuk harga.
+- **Silkscreen** (huruf piksel) untuk teks pendek yang jadi wajah MakSi: tulisan logo, judul beranda, label nota, nomor langkah, dan angka Sisa. Kalimat yang lebih panjang, termasuk judul halaman, memakai Plus Jakarta Sans tebal supaya mudah dibaca. Bentuk pikselnya mengingatkan pada layar mesin kasir dan struk. Dipakai hanya di 18px ke atas, karena di ukuran kecil huruf piksel sulit dibaca.
+- **Plus Jakarta Sans** untuk semua teks lain: paragraf, tombol, label, kolom isian, dan harga. Huruf ini mudah dibaca di layar HP, cocok dengan nuansa lokal, dan punya angka tabular untuk daftar harga.
 
 | Peran | Huruf | Ukuran (token) | Tebal |
 | --- | --- | --- | --- |
@@ -63,12 +63,12 @@ Dua peran, masing-masing satu keluarga:
 | Tulisan logo | Silkscreen | 22px (`--t-lg`) | 700 |
 | Angka Sisa | Silkscreen | 22px (`--t-lg`) | 700 |
 | Label nota, nomor langkah | Silkscreen | 15 sampai 18px | 700 |
-| Judul halaman | Space Grotesk | 22 sampai 28px (`--t-lg`, `--t-xl`) | 700 |
-| Judul bagian | Space Grotesk | 18px (`--t-md`) | 700 |
-| Nominal di kolom isian | Space Grotesk | 28px (`--t-xl`) | 700 |
-| Teks biasa, tombol, harga | Space Grotesk | 16px (`--t-base`) | 400 sampai 700 |
-| Keterangan, label | Space Grotesk | 15px (`--t-sm`) | 400 dan 500 |
-| Catatan kecil | Space Grotesk | 14px (`--t-xs`) | 400 |
+| Judul halaman | Plus Jakarta Sans | 22 sampai 28px (`--t-lg`, `--t-xl`) | 700 |
+| Judul bagian | Plus Jakarta Sans | 18px (`--t-md`) | 700 |
+| Nominal di kolom isian | Plus Jakarta Sans | 28px (`--t-xl`) | 700 |
+| Teks biasa, tombol, harga | Plus Jakarta Sans | 16px (`--t-base`) | 400 sampai 700 |
+| Keterangan, label | Plus Jakarta Sans | 15px (`--t-sm`) | 400 dan 500 |
+| Catatan kecil | Plus Jakarta Sans | 14px (`--t-xs`) | 400 |
 
 - Semua `font-size` di `style.css` memakai token `var(--t-*)`.
 - Semua angka rupiah memakai `tabular-nums` supaya kolom harga sejajar.
