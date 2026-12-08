@@ -562,9 +562,10 @@ document.addEventListener('DOMContentLoaded', function () {
     var rail = document.querySelector('.scroll-rail');
     if (!rail) return;
     var ticking = false;
+    var mq = window.matchMedia('(min-width: 960px) and (min-height: 500px) and (prefers-reduced-motion: no-preference)');
     function update() {
         ticking = false;
-        if (getComputedStyle(rail).display === 'none') return;
+        if (!mq.matches) return;
         var max = document.documentElement.scrollHeight - window.innerHeight;
         var p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
         rail.style.setProperty('--p', p.toFixed(4));
