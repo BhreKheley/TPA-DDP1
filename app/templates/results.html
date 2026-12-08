@@ -1,46 +1,11 @@
 ﻿{% extends "base.html" %}
 {% from "macros/icons.html" import icon %}
+{% from "macros/nota.html" import nota %}
 
 {% block title %}Hasil untuk {{ budget | format_rupiah }}{% endblock %}
 
 {% set keep %}{% if selected_canteen_raw %}&canteen={{ selected_canteen_raw | urlencode }}{% endif %}{% for d in dietary %}&dietary={{ d | urlencode }}{% endfor %}{% endset %}
 
-{% macro cat_icon(item) -%}
-    {%- set cat = item.category.value if item.category.value is defined else item.category -%}
-    {%- if cat == 'food' %}{{ icon("food", 18) }}{% elif cat == 'beverage' %}{{ icon("beverage", 18) }}{% else %}{{ icon("snack", 18) }}{% endif -%}
-{%- endmacro %}
-
-{% macro nota(combo, label, lead=false, i=0) %}
-<article class="nota {% if lead %}nota-lead{% endif %}" style="--i: {{ i }}">
-    <header class="nota-head">
-        <span class="nota-label">{{ label }}</span>
-        <a class="nota-place" href="/merchants?canteen={{ combo.canteen_names[0] | urlencode }}">{{ icon("location", 16) }}<span>{{ combo.canteen_names | join(", ") }}</span>{{ icon("arrow-right", 16, "nota-place-arrow") }}</a>
-    </header>
-    <ul class="nota-items">
-        {% for item in combo.items %}
-        <li class="nota-item">
-            <span class="nota-icon">{{ cat_icon(item) }}</span>
-            <span class="nota-item-text">
-                <span class="nota-item-name">{{ item.name }}</span>
-                <span class="nota-item-sub">{{ item.merchant_name }}{% if item.dietary_tags %} · {{ item.dietary_tags | diet_labels }}{% endif %}</span>
-            </span>
-            <span class="nota-price tabular-nums">{{ item.price | format_rupiah }}</span>
-        </li>
-        {% endfor %}
-    </ul>
-    <dl class="nota-sum tabular-nums">
-        <div class="nota-row"><dt>Total</dt><dd>{{ combo.total_cost | format_rupiah }}</dd></div>
-        <div class="nota-row nota-sisa"><dt>Sisa</dt><dd>{{ combo.budget_remaining | format_rupiah }}</dd></div>
-    </dl>
-    {% if combo.budget_limit %}
-    {% set used = ((combo.total_cost / combo.budget_limit) * 100) | round | int %}
-    <div class="nota-meter" role="img" aria-label="Terpakai {{ used }} persen dari uangmu">
-        <span class="nota-meter-fill" style="width: {{ used if used <= 100 else 100 }}%"></span>
-    </div>
-    <p class="nota-foot muted tabular-nums">{% if combo.is_exact_match %}Pas, uangmu terpakai semua{% else %}Terpakai {{ used }}% dari uangmu{% endif %}</p>
-    {% endif %}
-</article>
-{% endmacro %}
 
 {% block content %}
 <section class="query" aria-label="Yang kamu cari">

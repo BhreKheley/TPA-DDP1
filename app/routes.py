@@ -138,6 +138,7 @@ def _compute_dataset_metrics(merchants) -> Dict[str, int]:
 
 
 MAX_BUDGET = 1_000_000
+ABOUT_EXAMPLE_BUDGET = 15_000
 _RUPIAH_PATTERN = re.compile(r"^(?:\d+|\d{1,3}(?:[.,]\d{3})+)$")
 
 
@@ -271,6 +272,19 @@ def merchants_catalog():
         canteens=canteens,
         selected_canteen=selected_canteen,
         active_canteen=active_canteen,
+    )
+
+
+@main_bp.route("/about", methods=["GET"])
+def about():
+    """Halaman Tentang: cara kerja dengan satu contoh nyata dari data, dan tim di balik MakSi."""
+    merchants = current_app.get_merchants()
+    example = recommend_meals(merchants_or_items=merchants, budget=ABOUT_EXAMPLE_BUDGET)
+    return render_template(
+        "about.html",
+        metrics=_compute_dataset_metrics(merchants),
+        example_budget=ABOUT_EXAMPLE_BUDGET,
+        example=example.recommendations[0] if example.recommendations else None,
     )
 
 

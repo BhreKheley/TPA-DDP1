@@ -742,33 +742,31 @@ a.nota-place { min-height: 44px; }
 
 /* Admin data kantin */
 .admin-narrow { max-width: 440px; }
-.admin-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 24px; }
-.admin-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .admin-flash, .admin-errors { margin-bottom: 16px; display: block; }
 .admin-errors ul { padding-left: 20px; list-style: disc; display: flex; flex-direction: column; gap: 4px; }
-.admin-canteen { margin-bottom: 32px; display: grid; gap: 16px; }
-.admin-merchant .menu-row { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
-.admin-toggle { min-height: 40px; padding: 0 12px; font-size: var(--t-sm); }
 .admin-grid { display: grid; gap: 12px; }
 .admin-textarea { min-height: 72px; padding: 10px 12px; resize: vertical; }
 .admin-item { border: var(--edge); border-radius: var(--r-lg); padding: 16px; display: grid; gap: 12px; background: var(--paper); }
 .admin-item legend { padding: 0 6px; }
-.admin-delete { margin-top: 16px; }
-.admin-history { margin-top: 40px; }
-.admin-versions { display: flex; flex-direction: column; border-top: var(--edge); margin-top: 12px; }
-.admin-versions li { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line-strong); font-size: var(--t-sm); }
 @media (min-width: 720px) {
     .admin-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .admin-wide { grid-column: 1 / -1; }
 }
 
-/* HP sangat sempit (di bawah 360px): header dan label kantin tetap muat */
-@media (max-width: 359px) {
+/* HP: logo, tiga menu, dan tombol tema muat dalam satu baris */
+@media (max-width: 419px) {
+    .topbar-inner { padding-left: 12px; padding-right: 12px; }
     .brand-word { font-size: var(--t-md); }
     .nav { gap: 0; }
     .nav-link { padding: 0 8px; }
     .nav-link[aria-current="page"]::after { left: 8px; right: 8px; }
     .theme-toggle { margin-left: 2px; width: 40px; }
+}
+/* HP sangat sempit: logo koin saja, label kantin dipendekkan */
+@media (max-width: 369px) {
+    .brand-word { display: none; }
+}
+@media (max-width: 359px) {
     .more-state { display: none; }
 }
 
@@ -830,10 +828,67 @@ html.is-loading .page-progress { opacity: 1; animation: maksi-progress 2.4s cubi
 .nota { animation: maksi-nota-in 0.32s var(--ease) both; animation-delay: calc(var(--i, 0) * 70ms); }
 @keyframes maksi-nota-in { from { opacity: 0; transform: translateY(8px); } }
 
+.steps-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+.footer-team-link { color: inherit; text-decoration: underline; text-underline-offset: 4px; }
+
+/* Koin MakSi saat paket dihitung: berputar patah-patah seperti koin di gim piksel */
+.maksi-loader {
+    position: fixed; inset: 0; z-index: 80; padding: 16px;
+    display: flex; align-items: center; justify-content: center;
+    background: color-mix(in srgb, var(--bg) 80%, transparent);
+    animation: maksi-fade-in var(--base) var(--ease);
+}
+.maksi-loader[hidden] { display: none; }
+.maksi-loader-card {
+    width: min(280px, 100%); padding: 24px 20px;
+    display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;
+    background: var(--paper); border: var(--edge); border-radius: var(--r-lg); box-shadow: var(--hard-lg);
+}
+.maksi-loader-coin { display: inline-flex; margin-bottom: 8px; animation: maksi-coin-spin 0.9s steps(6) infinite; }
+.maksi-loader-title { font-family: var(--font-pixel); font-weight: 700; font-size: var(--t-md); }
+.maksi-loader-sub { font-size: var(--t-sm); color: var(--ink-2); }
+@keyframes maksi-coin-spin {
+    0%, 100% { transform: scaleX(1); }
+    50% { transform: scaleX(0.15); }
+}
+@keyframes maksi-fade-in { from { opacity: 0; } }
+
+/* Halaman Tentang */
+.about-hero { max-width: 40rem; }
+.about-section { margin-top: 48px; }
+.about-split { display: grid; gap: 24px; margin-top: 16px; align-items: start; }
+.about-split .steps-list { grid-template-columns: minmax(0, 1fr); margin-top: 0; gap: 20px; }
+.about-example-label { font-size: var(--t-sm); color: var(--ink-3); margin-bottom: 8px; }
+.about-facts { display: grid; gap: 16px; margin-top: 16px; }
+.about-facts dt { font-weight: 600; }
+.about-facts dd { font-size: var(--t-sm); color: var(--ink-2); margin-top: 4px; line-height: 1.6; }
+.team-grid { display: grid; gap: 16px; margin-top: 16px; }
+.team-card {
+    display: flex; flex-direction: column; gap: 12px; padding: 20px;
+    background: var(--paper); border: var(--edge); border-radius: var(--r-lg); box-shadow: var(--hard);
+}
+.team-head { display: flex; align-items: center; gap: 12px; }
+.team-avatar {
+    width: 48px; height: 48px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
+    background: var(--yellow); color: #141414; border: var(--edge); border-radius: var(--r-sm);
+    font-family: var(--font-pixel); font-weight: 700; font-size: var(--t-base);
+}
+.team-name { font-size: var(--t-base); font-weight: 600; }
+.team-role { font-size: var(--t-sm); color: var(--ink-2); }
+.team-card p { font-size: var(--t-sm); color: var(--ink-2); line-height: 1.6; }
+.team-npm { margin-top: auto; font-size: var(--t-xs); color: var(--ink-3); }
+
+@media (min-width: 720px) {
+    .about-facts, .team-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 960px) {
+    .about-split { grid-template-columns: minmax(0, 1fr) minmax(0, 26rem); gap: 48px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; }
     .btn:hover, .preset:hover, .mode-switch .seg:hover { transform: none; }
-    .nota, html.is-loading .page-progress { animation: none; }
+    .nota, html.is-loading .page-progress, .maksi-loader, .maksi-loader-coin { animation: none; }
     html.is-loading .page-progress { transform: scaleX(0.6); }
     .btn[aria-busy="true"]::before { animation-duration: 1.6s; }
 }
