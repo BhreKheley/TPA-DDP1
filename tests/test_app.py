@@ -501,3 +501,57 @@ class TestOldCanteenName:
         for query in ("Balgebun", "balgebun"):
             html = real_client.get(f"/?canteen={query}").get_data(as_text=True)
             assert 'value="Kancil (Kantin Pacil) Fasilkom" selected' in html
+
+
+def test_404_shows_sleeping_pandu(client):
+    r = client.get("/nope")
+    assert r.status_code == 404
+    assert b"pandu--tidur" in r.data
+    assert b"Zzz... halaman ini nggak ada." in r.data
+
+
+def test_405_shows_sleeping_pandu(client):
+    r = client.post("/")
+    assert r.status_code == 405
+    assert b"pandu--tidur" in r.data
+
+
+def test_error_handlers_500_and_400_use_pusing(app):
+    from werkzeug.exceptions import BadRequest
+
+    @app.route("/boom400")
+    def boom400():
+        raise BadRequest()
+
+    app.config["PROPAGATE_EXCEPTIONS"] = False
+    r = app.test_client().get("/boom400")
+    assert r.status_code == 400
+    assert b"pandu--pusing" in r.data
+    assert b"Aduh, ada yang error. Coba lagi sebentar ya." in r.data
+
+
+def test_api_404_still_json(client):
+    assert client.get("/api/nope").is_json
+
+
+def test_results_insufficient_shows_sedih(client):
+    r = client.get("/recommend?budget=1000")
+    assert b"pandu--sedih" in r.data
+    assert b"Yah, masih kurang" in r.data
+
+
+def test_results_success_shows_pandu(client):
+    r = client.get("/recommend?budget=50000")
+    assert b"pandu--bangga" in r.data or b"pandu--kenyang" in r.data
+
+
+def test_results_no_match_shows_bingung(client):
+    r = client.get("/recommend?budget=50000&canteen=Kantin+Tidak+Ada")
+    assert b"pandu--bingung" in r.data
+    assert b"Nggak ada menu yang cocok. Coba hapus filter?" in r.data
+
+
+def test_home_has_lapar_pandu(client):
+    r = client.get("/")
+    assert b"pandu--lapar" in r.data
+    assert b"Laper nih. Uang makanmu hari ini berapa?" in r.data

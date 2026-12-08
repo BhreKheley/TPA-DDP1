@@ -926,3 +926,8 @@ html.is-loading .page-progress { opacity: 1; animation: maksi-progress 2.4s cubi
 }
 @keyframes pandu-frames { to { background-position-x: calc(var(--pandu-size) * var(--frames) * -1); } }
 @keyframes pandu-bob { 50% { transform: translateY(-2px); } }
+.hero-pandu { margin-bottom: 12px; }
+@media (max-width: 599px) {
+    .hero-pandu { --pandu-size: 64px !important; }
+    .hero-pandu .pandu-say { display: none; }
+}

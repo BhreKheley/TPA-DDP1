@@ -23,3 +23,28 @@ def test_every_mood_has_frame_and_sheet():
         if n > 1:
             sheet = ET.parse(d / f"pandu-{mood}-sheet.svg").getroot()
             assert sheet.get("viewBox") == f"0 0 {34 * n} 34"
+
+
+def make_result(status, left=0, deficit=0):
+    from core.budget import MealCombination, RecommendationResult
+
+    combo = MealCombination(
+        items=[], total_cost=10000, budget_limit=10000 + left, budget_remaining=left,
+        total_satisfaction=1.0, is_exact_match=left == 0, canteen_names=[], package_type="optimal",
+    )
+    recs = [combo] if status == "SUCCESS" else []
+    return RecommendationResult(
+        status=status, budget=10000 + left, recommendations=recs, cheapest_item_price=1, deficit=deficit
+    )
+
+
+def test_result_mood_branches():
+    from app.pandu import result_mood
+
+    assert result_mood(make_result("SUCCESS", left=3000))[0] == "bangga"
+    assert "Rp 3.000" in result_mood(make_result("SUCCESS", left=3000))[1]
+    assert result_mood(make_result("SUCCESS", left=2000))[0] == "bangga"
+    assert result_mood(make_result("SUCCESS", left=1999))[0] == "kenyang"
+    assert result_mood(make_result("INSUFFICIENT_BUDGET", deficit=2000)) == ("sedih", "Yah, masih kurang Rp 2.000.")
+    assert result_mood(make_result("NO_MATCHING_ITEMS"))[0] == "bingung"
+    assert result_mood(None)[0] == "lapar"
