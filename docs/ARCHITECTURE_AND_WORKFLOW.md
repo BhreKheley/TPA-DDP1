@@ -52,6 +52,8 @@ flowchart LR
 | Hasil | Ringkasan pencarian yang bisa diubah di tempat, nota per paket, penjelasan cara memilih paket | Memutuskan mau makan apa |
 | Uang kurang | Selisih yang kurang, tiga jalan keluar, menu yang tetap terbeli | Tidak pernah halaman kosong |
 | Kantin | Tab per kantin, pencarian langsung, saring kategori, daftar menu dengan harga | Melihat semua pilihan sebelum jalan |
+| Tentang | Cara MakSi menghitung dengan satu nota contoh yang dihitung dari data saat itu, tim Kelompok 5 | Menjelaskan cara kerja dan siapa pembuatnya |
+| Admin | Ringkasan angka, menu tersedia per kantin, tabel semua menu dengan saringan, stan, riwayat perubahan, unduh JSON dan CSV | Tim memperbarui data tanpa menyentuh kode |
 
 ## 3. Arsitektur sistem
 
