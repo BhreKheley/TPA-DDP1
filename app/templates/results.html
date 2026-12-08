@@ -60,17 +60,19 @@
 </section>
 
 
-<nav class="mode-switch" aria-label="Ganti cara makan">
-    {% for key, label in [("combo", "Makan dan minum"), ("tumbler", "Bawa tumbler"), ("flexible", "Jajan saja")] %}
-    <a class="seg" href="/recommend?budget={{ budget }}&mode={{ key }}{{ keep }}" {% if active_mode == key %}aria-current="page"{% endif %}>{{ label }}</a>
+<nav class="chips mode-switch" aria-label="Ganti cara makan">
+    {% for key, label in [("combo", "Makan + minum"), ("tumbler", "Bawa tumbler"), ("flexible", "Jajan saja")] %}
+    <a class="chip-opt" href="/recommend?budget={{ budget }}&mode={{ key }}{{ keep }}" {% if active_mode == key %}aria-current="page"{% endif %}>{{ label }}</a>
     {% endfor %}
 </nav>
 
 {% if result and result.status == "SUCCESS" %}
 <section aria-labelledby="rec-heading">
-    {{ pandu(pandu_mood, 56, pandu_say, "result-pandu") }}
-    <h1 class="page-title" id="rec-heading">{{ result.recommendations | length }} paket makan untuk {{ budget | rupiah_nowrap }}</h1>
-    <p class="page-sub muted">Semua menu dalam satu paket ada di kantin yang sama, jadi kamu tidak perlu pindah tempat.</p>
+    <header class="page-head">
+        <h1 class="display" id="rec-heading">{{ result.recommendations | length }} paket makan untuk {{ budget | rupiah_nowrap }}</h1>
+        <p class="page-sub muted">Semua menu dalam satu paket ada di kantin yang sama, jadi kamu tidak perlu pindah tempat.</p>
+        {{ pandu(pandu_mood, 56, pandu_say, "head-pandu") }}
+    </header>
 
     <div class="nota-grid">
         {% for combo in result.recommendations %}
@@ -92,13 +94,11 @@
 
 {% elif result and result.status == "INSUFFICIENT_BUDGET" %}
 <section class="short" aria-labelledby="deficit-heading">
-    <div class="notice">
-        {{ pandu(pandu_mood, 56, pandu_say, "result-pandu") }}
-        <div>
-            <h1 class="page-title" id="deficit-heading">Masih kurang {{ deficit | rupiah_nowrap }}</h1>
-            <p>Paket paling murah harganya {{ cheapest_item_price | rupiah_nowrap }}, sedangkan uangmu {{ budget | rupiah_nowrap }}.</p>
-        </div>
-    </div>
+    <header class="page-head">
+        <h1 class="display" id="deficit-heading">Masih kurang {{ deficit | rupiah_nowrap }}</h1>
+        <p class="page-sub muted">Paket paling murah harganya {{ cheapest_item_price | rupiah_nowrap }}, sedangkan uangmu {{ budget | rupiah_nowrap }}.</p>
+        {{ pandu(pandu_mood, 56, pandu_say, "head-pandu") }}
+    </header>
     <div class="actions">
         <a href="/recommend?budget={{ budget }}&mode=tumbler{{ keep }}" class="btn btn-primary">Coba bawa tumbler</a>
         <a href="/recommend?budget={{ budget }}&mode=flexible{{ keep }}" class="btn btn-secondary">Lihat jajanan yang cukup</a>
@@ -117,17 +117,15 @@
 
 {% elif result and result.status == "NO_MATCHING_ITEMS" %}
 <section class="short">
-    <div class="notice">
-        {{ pandu(pandu_mood, 56, pandu_say, "result-pandu") }}
-        <div>
-            <h1 class="page-title">Belum ada menu yang cocok</h1>
-            {% if "spicy" in dietary and "non-spicy" in dietary %}
-            <p>Kamu memilih pedas dan tidak pedas sekaligus. Pilih salah satu saja.</p>
-            {% else %}
-            <p>Belum ada menu di {{ canteen }}{% if dietary %} yang {{ dietary | diet_labels }}{% endif %} untuk cara makan ini.</p>
-            {% endif %}
-        </div>
-    </div>
+    <header class="page-head">
+        <h1 class="display">Belum ada menu yang cocok</h1>
+        {% if "spicy" in dietary and "non-spicy" in dietary %}
+        <p class="page-sub muted">Kamu memilih pedas dan tidak pedas sekaligus. Pilih salah satu saja.</p>
+        {% else %}
+        <p class="page-sub muted">Belum ada menu di {{ canteen }}{% if dietary %} yang {{ dietary | diet_labels }}{% endif %} untuk cara makan ini.</p>
+        {% endif %}
+        {{ pandu(pandu_mood, 56, pandu_say, "head-pandu") }}
+    </header>
     <div class="actions">
         <a href="/recommend?budget={{ budget }}&mode={{ active_mode }}" class="btn btn-primary">Tampilkan semua kantin dan menu</a>
         <a href="/merchants" class="btn btn-secondary">Lihat semua menu</a>
@@ -136,13 +134,11 @@
 
 {% else %}
 <section class="short">
-    <div class="notice">
-        {{ pandu(pandu_mood, 56, pandu_say, "result-pandu") }}
-        <div>
-            <h1 class="page-title">Isi uang makan dulu</h1>
-            <p>MakSi perlu tahu jumlah uangmu untuk mencarikan menu.</p>
-        </div>
-    </div>
+    <header class="page-head">
+        <h1 class="display">Isi uang makan dulu</h1>
+        <p class="page-sub muted">MakSi perlu tahu jumlah uangmu untuk mencarikan menu.</p>
+        {{ pandu(pandu_mood, 56, pandu_say, "head-pandu") }}
+    </header>
     <div class="actions"><a href="/" class="btn btn-primary">Ke beranda</a></div>
 </section>
 {% endif %}

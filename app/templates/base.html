@@ -84,9 +84,9 @@
             <div class="footer-team">
                 <h2><a href="/about#tim" class="footer-team-link">Kelompok 5</a></h2>
                 <ul>
-                    <li><span>Bhre Nabil Faeyza</span><span class="muted">Logika hitung dan pengujian</span></li>
-                    <li><span>Naisya Alikha Putri</span><span class="muted">Data kantin dan alur layar</span></li>
-                    <li><span>Johannes Praba Aji</span><span class="muted">Tampilan web dan rilis</span></li>
+                    {% for m in TEAM %}
+                    <li><span>{{ m.name }}</span><span class="muted">{{ m.role }}</span></li>
+                    {% endfor %}
                 </ul>
             </div>
         </div>

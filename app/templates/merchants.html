@@ -5,10 +5,15 @@
 {% block title %}Kantin dan stan{% endblock %}
 
 {% block content %}
-<section class="catalog-head">
-    <h1 class="page-title">Kantin dan stan</h1>
+<header class="page-head">
+    <h1 class="display">Kantin dan stan</h1>
     <p class="page-sub muted tabular-nums">{{ all_merchants | length }} stan di {{ canteens | length }} kantin. Harganya dicatat langsung dari papan menu di kantin.</p>
-</section>
+    {% if active_summary %}
+    {{ pandu("menunjuk", 56, "Kantinnya di bawah ini. Tekan Rute buat jalan ke sana.", "head-pandu") }}
+    {% else %}
+    {{ pandu("semangat", 56, "Pilih kantin, nanti Pandu tunjukin letaknya.", "head-pandu") }}
+    {% endif %}
+</header>
 
 {% if active_summary %}
 <section class="maps-block" aria-labelledby="maps-title">
@@ -17,17 +22,16 @@
         <p class="maps-note">{{ active_summary.lore }}</p>
         {% if active_summary.checked_at %}<p class="maps-checked tabular-nums">Dicek tim {{ active_summary.checked_at | tanggal }}</p>{% endif %}
         <a href="{{ active_summary.maps.route }}" class="btn btn-primary" target="_blank" rel="noopener">Rute</a>
-        {{ pandu("menunjuk", 96, "Kantinnya di sini. Tekan Rute buat jalan ke sana.") }}
     </div>
     <iframe class="maps-frame" src="{{ active_summary.maps.embed }}" title="Peta {{ active_summary.canteen_name }}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" height="240"></iframe>
 </section>
 {% endif %}
 
 <div class="catalog-sticky">
-    <nav class="tabs" aria-label="Pilih kantin">
-        <a href="/merchants" class="tab" {% if not selected_canteen %}aria-current="page"{% endif %}>Semua</a>
+    <nav class="chips tabs" aria-label="Pilih kantin">
+        <a href="/merchants" class="chip-opt" {% if not selected_canteen %}aria-current="page"{% endif %}>Semua</a>
         {% for c in canteens %}
-        <a href="/merchants?canteen={{ c | urlencode }}" class="tab" {% if c == active_canteen %}aria-current="page"{% endif %}>{{ c }}</a>
+        <a href="/merchants?canteen={{ c | urlencode }}" class="chip-opt" title="{{ c }}" {% if c == active_canteen %}aria-current="page"{% endif %}>{{ c }}</a>
         {% endfor %}
     </nav>
 
@@ -37,11 +41,11 @@
             {{ icon("search", 18, "search-icon") }}
             <input type="search" id="menu-search-input" class="input search-input" placeholder="Cari menu atau stan" autocomplete="off">
         </div>
-        <div class="segmented" role="group" aria-label="Jenis menu">
-            <button type="button" class="seg cat-pill is-active" data-category="all" aria-pressed="true">Semua</button>
-            <button type="button" class="seg cat-pill" data-category="food" aria-pressed="false">Makanan</button>
-            <button type="button" class="seg cat-pill" data-category="beverage" aria-pressed="false">Minuman</button>
-            <button type="button" class="seg cat-pill" data-category="snack" aria-pressed="false">Camilan</button>
+        <div class="chips segmented" role="group" aria-label="Jenis menu">
+            <button type="button" class="chip-opt cat-pill is-active" data-category="all" aria-pressed="true">Semua</button>
+            <button type="button" class="chip-opt cat-pill" data-category="food" aria-pressed="false">Makanan</button>
+            <button type="button" class="chip-opt cat-pill" data-category="beverage" aria-pressed="false">Minuman</button>
+            <button type="button" class="chip-opt cat-pill" data-category="snack" aria-pressed="false">Camilan</button>
         </div>
     </div>
 </div>
