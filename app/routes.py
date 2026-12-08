@@ -41,7 +41,7 @@ CANTEEN_NOTES: Dict[str, str] = {
     "kansas": "Kantin Sastra dengan atap kerucut khasnya di lingkungan FIB UI.",
     "takor": "Taman Korea di FISIP UI. Area ini dulunya akrab disapa Balsem (Balik Semak).",
     "texas": "Kantin Teknik (Kantek) di FT UI, bersebelahan dengan Jembatan Teksas.",
-    "fasilkom": "Balik Gedung Bundar (Balgebun), tempat makan harian anak Fasilkom UI.",
+    "fasilkom": "Kancil (Kantin Pacil), tempat makan harian anak Fasilkom UI.",
     "pusgiwa": "Kantin Pusat Kegiatan Mahasiswa UI, titik kumpul anak UKM dan kepanitiaan.",
 }
 

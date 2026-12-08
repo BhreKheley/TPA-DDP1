@@ -18,6 +18,7 @@ Kontributor:
 """
 
 from dataclasses import dataclass, field
+from datetime import date
 from enum import Enum
 import json
 import re
@@ -137,6 +138,7 @@ class Merchant:
         rating: Customer rating between 0.0 and 5.0.
         items: List of MenuItem objects offered by this merchant.
         description: Brief description of the merchant stall and specialties.
+        checked_at: Optional ISO date (YYYY-MM-DD) when the stall data was last checked.
     """
     id: str
     name: str
@@ -146,6 +148,7 @@ class Merchant:
     rating: float
     items: List[MenuItem] = field(default_factory=list)
     description: str = ""
+    checked_at: Optional[str] = None
 
 
 def load_merchants(filepath: Union[str, Path], strict: bool = True) -> List[Merchant]:
@@ -212,6 +215,7 @@ def parse_merchants(data: Any, strict: bool = True) -> List[Merchant]:
         items_raw = m_dict.get("items")
         canteen_id = m_dict.get("canteen_id")
         description = m_dict.get("description", "")
+        checked_at = m_dict.get("checked_at")
 
         if not m_id or not isinstance(m_id, str):
             raise DataValidationError(f"Merchant at index {m_idx} missing valid 'id'")
@@ -221,6 +225,14 @@ def parse_merchants(data: Any, strict: bool = True) -> List[Merchant]:
             raise DataValidationError(f"Merchant '{m_name}' missing valid 'canteen_name'")
         if not faculty or not isinstance(faculty, str):
             raise DataValidationError(f"Merchant '{m_name}' missing valid 'faculty'")
+
+        if checked_at is not None:
+            try:
+                if not isinstance(checked_at, str):
+                    raise ValueError
+                date.fromisoformat(checked_at)
+            except ValueError:
+                raise DataValidationError(f"Merchant '{m_name}' has invalid 'checked_at'")
 
         if not canteen_id:
             canteen_id = canteen_name.lower().replace(" ", "_")
@@ -320,6 +332,7 @@ def parse_merchants(data: Any, strict: bool = True) -> List[Merchant]:
             rating=rating,
             items=parsed_items,
             description=str(description),
+            checked_at=checked_at,
         )
         merchants.append(merchant)
 
@@ -358,6 +371,8 @@ def canteen_matches(query: str, canteen_name: str) -> bool:
     name = canteen_name.strip().lower()
     if not q:
         return True
+    if q == "balgebun":
+        q = "fasilkom"  # nama lama kantin Fasilkom
     if re.search(r"(?<!\w)" + re.escape(q) + r"(?!\w)", name):
         return True
     return bool(re.search(r"(?<!\w)" + re.escape(name) + r"(?!\w)", q))

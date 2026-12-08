@@ -8,6 +8,7 @@ import html as html_lib
 import json
 import re
 import shutil
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -185,6 +186,45 @@ def test_restock_merchant_marks_all_items_available(client, data_file):
     saved_after = json.loads(data_file.read_text(encoding="utf-8"))
     merchant_after = next(m for m in saved_after if m["id"] == "m_dallas_01")
     assert all(i["is_available"] is True for i in merchant_after["items"])
+
+
+def _saved(data_file):
+    return {m["id"]: m for m in json.loads(data_file.read_text(encoding="utf-8"))}
+
+
+def test_toggle_stamps_checked_at(client, data_file):
+    login(client)
+    token = csrf_from(client.get("/admin").get_data(as_text=True))
+    client.post("/admin/item/m_dallas_01/dallas_food_01/toggle", data={"csrf_token": token})
+    saved = _saved(data_file)
+    assert saved["m_dallas_01"]["checked_at"] == date.today().isoformat()
+    assert "checked_at" not in saved["m_fasilkom_01"]
+
+
+def test_form_save_and_restock_stamp_checked_at(client, data_file):
+    login(client)
+    form = form_fields(client.get("/admin/merchant/m_dallas_01").get_data(as_text=True))
+    client.post("/admin/merchant/m_dallas_01", data=form)
+    assert _saved(data_file)["m_dallas_01"]["checked_at"] == date.today().isoformat()
+
+    token = csrf_from(client.get("/admin").get_data(as_text=True))
+    client.post("/admin/merchant/m_fasilkom_01/restock", data={"csrf_token": token})
+    assert _saved(data_file)["m_fasilkom_01"]["checked_at"] == date.today().isoformat()
+
+
+def test_restore_keeps_old_dates(client, admin_app, data_file, monkeypatch):
+    # The file store keeps no history, so hand the restore route an old snapshot.
+    old = json.loads(data_file.read_text(encoding="utf-8"))
+    monkeypatch.setattr(admin_app.store, "version", lambda version_id: old)
+    login(client)
+    token = csrf_from(client.get("/admin").get_data(as_text=True))
+    client.post("/admin/item/m_dallas_01/dallas_food_01/toggle", data={"csrf_token": token})
+    assert "checked_at" in _saved(data_file)["m_dallas_01"]
+
+    token = csrf_from(client.get("/admin").get_data(as_text=True))
+    response = client.post("/admin/versions/1/restore", data={"csrf_token": token})
+    assert response.status_code == 302
+    assert "checked_at" not in _saved(data_file)["m_dallas_01"]
 
 
 def test_export_csv_returns_menu_rows(client):
