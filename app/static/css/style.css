@@ -956,7 +956,7 @@ html.is-loading .page-progress { opacity: 1; animation: maksi-progress 2.4s cubi
     text-align: left;
     color: #141414;
     background: #fff;
-    border: 2px solid var(--ink);
+    border: 2px solid #141414;
     box-shadow: var(--hard-sm);
 }
 .pandu-say::before {
@@ -966,7 +966,7 @@ html.is-loading .page-progress { opacity: 1; animation: maksi-progress 2.4s cubi
     left: calc(var(--pandu-size) / 2 - 6px);
     border: 6px solid transparent;
     border-top: 0;
-    border-bottom: 8px solid var(--ink);
+    border-bottom: 8px solid #141414;
 }
 @media (prefers-reduced-motion: no-preference) {
     .pandu-sprite { animation: pandu-frames calc(var(--frames) * .36s) steps(var(--frames)) infinite; }
@@ -983,7 +983,7 @@ html.is-loading .page-progress { opacity: 1; animation: maksi-progress 2.4s cubi
 }
 
 /* Peta per kantin */
-.maps-block { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 20px; align-items: start; margin: 0 0 24px; padding: 16px; background: #fff; border: 3px solid #141414; box-shadow: 6px 6px 0 #141414; }
+.maps-block { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 20px; align-items: start; margin: 0 0 24px; padding: 16px; background: #fff; color: #141414; border: 3px solid #141414; box-shadow: 6px 6px 0 #141414; }
 .maps-info { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
 .maps-title { margin: 0; font-weight: 800; }
 .maps-note { margin: 0; }
@@ -1029,21 +1029,22 @@ html.is-loading .page-progress { opacity: 1; animation: maksi-progress 2.4s cubi
 @media (max-width: 719px) {
     .tour { position: fixed; left: 8px; right: 8px; bottom: 8px; top: auto; width: auto; }
     .has-js .ask-pandu { bottom: 16px; }
+    .has-js body { padding-bottom: 88px; }
 }
 
 .hint {
     position: relative; display: flex; gap: 8px; align-items: flex-start; margin-top: 20px; margin-bottom: -8px;
     max-width: 340px; padding: 8px 10px 8px 12px;
     font-family: var(--font-pixel); font-size: 13px; line-height: 1.4;
-    color: #141414; background: #fff; border: 2px solid var(--ink); box-shadow: var(--hard-sm);
+    color: #141414; background: #fff; border: 2px solid #141414; box-shadow: var(--hard-sm);
 }
 .hint::after {
     content: ""; position: absolute; bottom: -9px; left: 24px;
-    border: 6px solid transparent; border-bottom: 0; border-top: 8px solid var(--ink);
+    border: 6px solid transparent; border-bottom: 0; border-top: 8px solid #141414;
 }
 .hint-close {
     flex: none; width: 28px; height: 28px; padding: 0; line-height: 1; font-size: 18px;
-    background: transparent; color: inherit; border: 2px solid var(--ink); cursor: pointer;
+    background: transparent; color: #141414; border: 2px solid #141414; cursor: pointer;
 }
 @media (prefers-reduced-motion: reduce) {
     .has-js .ask-pandu:hover { transform: none; }

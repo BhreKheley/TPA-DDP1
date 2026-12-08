@@ -599,6 +599,11 @@ def test_no_checked_text_when_dates_empty(real_client):
     assert "Dicek tim" not in real_client.get("/merchants?canteen=fasilkom").get_data(as_text=True)
 
 
+def test_home_canteen_card_shows_check_date(client_with_dated_data, real_client):
+    assert "Dicek tim 8 Des 2026" in client_with_dated_data.get("/").get_data(as_text=True)
+    assert "Dicek tim" not in real_client.get("/").get_data(as_text=True)
+
+
 def test_checked_text_when_dated(client_with_dated_data):
     assert "Dicek tim 8 Des 2026" in client_with_dated_data.get("/merchants?canteen=fasilkom").get_data(as_text=True)
 
