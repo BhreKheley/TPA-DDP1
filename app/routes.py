@@ -25,6 +25,7 @@ from flask import (
 
 from core.budget import recommend_meals
 from core.loader import canteen_matches
+from .pandu import result_mood
 
 # Inisialisasi Blueprint Flask untuk modularitas rute aplikasi
 main_bp = Blueprint("main", __name__)
@@ -229,8 +230,11 @@ def recommend():
         food_only=food_only,
     )
 
+    pandu_mood, pandu_say = result_mood(result)
     return render_template(
         "results.html",
+        pandu_mood=pandu_mood,
+        pandu_say=pandu_say,
         result=result,
         budget=budget_val,
         canteen=canteen or "Semua kantin",
