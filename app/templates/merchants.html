@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "macros/icons.html" import icon %}
+{% from "macros/pandu.html" import pandu %}
 
 {% block title %}Kantin dan stan{% endblock %}
 
@@ -8,6 +9,19 @@
     <h1 class="page-title">Kantin dan stan</h1>
     <p class="page-sub muted tabular-nums">{{ all_merchants | length }} stan di {{ canteens | length }} kantin. Harganya dicatat langsung dari papan menu di kantin.</p>
 </section>
+
+{% if active_summary %}
+<section class="maps-block" aria-labelledby="maps-title">
+    <div class="maps-info">
+        <h2 class="maps-title" id="maps-title">{{ active_summary.canteen_name }}</h2>
+        <p class="maps-note">{{ active_summary.lore }}</p>
+        {% if active_summary.checked_at %}<p class="maps-checked tabular-nums">Dicek tim {{ active_summary.checked_at | tanggal }}</p>{% endif %}
+        <a href="{{ active_summary.maps.route }}" class="btn btn-primary" target="_blank" rel="noopener">Rute</a>
+        {{ pandu("menunjuk", 96, "Kantinnya di sini. Tekan Rute buat jalan ke sana.") }}
+    </div>
+    <iframe class="maps-frame" src="{{ active_summary.maps.embed }}" title="Peta {{ active_summary.canteen_name }}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" height="240"></iframe>
+</section>
+{% endif %}
 
 <div class="catalog-sticky">
     <nav class="tabs" aria-label="Pilih kantin">
@@ -51,7 +65,7 @@
                 <h2 class="merchant-name">{{ m.name }}</h2>
                 <p class="merchant-place muted">{{ icon("location", 16) }}{{ m.canteen_name }} · {{ m.faculty }}</p>
             </div>
-            <span class="rating tabular-nums" aria-label="Rating {{ m.rating }} dari 5">{{ icon("star", 16) }}{{ m.rating }}</span>
+            <span class="rating tabular-nums" aria-label="Nilai dari tim {{ m.rating }} dari 5" title="Nilai dari tim {{ m.rating }} dari 5">{{ icon("star", 16) }}{{ m.rating }}</span>
         </header>
         {% if m.description %}<p class="merchant-desc">{{ m.description }}</p>{% endif %}
 
@@ -71,6 +85,7 @@
             {% endfor %}
         </ul>
 
+        {% if not active_summary %}<a href="{{ maps_open[m.canteen_id] }}" class="maps-link" target="_blank" rel="noopener">Buka di Maps</a>{% endif %}
         <a href="/?canteen={{ m.canteen_name | urlencode }}#recommend-form" class="btn btn-secondary btn-block" aria-label="Cari paket makan di {{ m.canteen_name }}">Cari paket di kantin ini</a>
     </article>
     {% endfor %}
