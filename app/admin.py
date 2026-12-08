@@ -14,7 +14,7 @@ import json
 import os
 import re
 import secrets
-from datetime import date
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
 from flask import (
@@ -324,8 +324,8 @@ def _save(change, note: str) -> Optional[str]:
 
 
 def _stamp(merchant_data: Dict[str, Any]) -> None:
-    """Record today as the date the stall's data was last checked."""
-    merchant_data["checked_at"] = date.today().isoformat()
+    """Record today (WIB, UTC+7) as the date the stall's data was last checked."""
+    merchant_data["checked_at"] = datetime.now(timezone(timedelta(hours=7))).date().isoformat()
 
 
 def _find(data: List[Dict[str, Any]], merchant_id: str) -> Optional[Dict[str, Any]]:

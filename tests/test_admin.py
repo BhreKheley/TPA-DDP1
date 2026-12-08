@@ -8,7 +8,7 @@ import html as html_lib
 import json
 import re
 import shutil
-from datetime import date
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -192,12 +192,16 @@ def _saved(data_file):
     return {m["id"]: m for m in json.loads(data_file.read_text(encoding="utf-8"))}
 
 
+def _wib_today():
+    return datetime.now(timezone(timedelta(hours=7))).date().isoformat()
+
+
 def test_toggle_stamps_checked_at(client, data_file):
     login(client)
     token = csrf_from(client.get("/admin").get_data(as_text=True))
     client.post("/admin/item/m_dallas_01/dallas_food_01/toggle", data={"csrf_token": token})
     saved = _saved(data_file)
-    assert saved["m_dallas_01"]["checked_at"] == date.today().isoformat()
+    assert saved["m_dallas_01"]["checked_at"] == _wib_today()
     assert "checked_at" not in saved["m_fasilkom_01"]
 
 
@@ -205,11 +209,11 @@ def test_form_save_and_restock_stamp_checked_at(client, data_file):
     login(client)
     form = form_fields(client.get("/admin/merchant/m_dallas_01").get_data(as_text=True))
     client.post("/admin/merchant/m_dallas_01", data=form)
-    assert _saved(data_file)["m_dallas_01"]["checked_at"] == date.today().isoformat()
+    assert _saved(data_file)["m_dallas_01"]["checked_at"] == _wib_today()
 
     token = csrf_from(client.get("/admin").get_data(as_text=True))
     client.post("/admin/merchant/m_fasilkom_01/restock", data={"csrf_token": token})
-    assert _saved(data_file)["m_fasilkom_01"]["checked_at"] == date.today().isoformat()
+    assert _saved(data_file)["m_fasilkom_01"]["checked_at"] == _wib_today()
 
 
 def test_restore_keeps_old_dates(client, admin_app, data_file, monkeypatch):

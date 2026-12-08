@@ -59,7 +59,7 @@ flowchart LR
 | Beranda | Hero dengan Pandu, kolom nominal, empat nominal cepat, tiga cara makan, kantin dan preferensi (opsional), tombol Cari makan, Cara Kerja, Kenapa MakSi, daftar kantin (Lihat menu, Buka di Maps) | Sampai ke hasil secepat mungkin |
 | Hasil | Ringkasan pencarian yang bisa diubah di tempat, nota per paket, penjelasan cara memilih paket | Memutuskan mau makan apa |
 | Uang kurang | Selisih yang kurang, tiga jalan keluar, menu yang tetap terbeli | Tidak pernah halaman kosong |
-| Kantin | Tab per kantin, pencarian langsung, saring kategori, daftar menu dengan harga. Saat satu kantin dipilih: catatan, tanggal "dicek tim" (kalau ada), pratinjau peta Google Maps, tombol Rute. Di tab Semua: tautan "Buka di Maps" per kantin | Melihat semua pilihan dan tahu jalan ke kantin |
+| Kantin | Tab per kantin, pencarian langsung, saring kategori, daftar menu dengan harga. Saat satu kantin dipilih: catatan, tanggal "Dicek tim" (kalau ada), pratinjau peta Google Maps, tombol Rute. Di tab Semua: tautan "Buka di Maps" per kantin | Melihat semua pilihan dan tahu jalan ke kantin |
 | Tentang | Kenapa MakSi ada, Cara Kerja (alur lima langkah dan satu nota contoh dari data saat itu), dari mana datanya, Tim Kami (Kelompok 5), penutup Coba cari makan | Menjelaskan cara kerja dan siapa pembuatnya |
 | Admin | Ringkasan angka, menu tersedia per kantin, tabel semua menu dengan saringan, stan, riwayat perubahan, unduh JSON dan CSV | Tim memperbarui data tanpa menyentuh kode |
 
@@ -180,7 +180,7 @@ Pandu juga jadi pemandu: tur empat langkah di beranda (sekali saja, `localStorag
 ## 7. Dari mana data dan seberapa segar
 
 - Harga dan porsi dicatat tim langsung di kantin dan disimpan di `data/merchants.json` (atau di Supabase, lihat bagian 8). MakSi tidak punya data stok langsung: menu bisa habis, jadi pengunjung diminta mengecek di stan.
-- Tiap stan punya kolom opsional `checked_at` (`YYYY-MM-DD`), divalidasi di `parse_merchants` di `core/loader.py`. Halaman Kantin menampilkan tanggal terbaru dari stan di kantin itu sebagai "dicek tim". Kalau kosong, kalimatnya tidak tampil. Saat rilis kolom ini kosong untuk semua stan; tanggal tidak dikarang.
+- Tiap stan punya kolom opsional `checked_at` (`YYYY-MM-DD`), divalidasi di `parse_merchants` di `core/loader.py`. Halaman Kantin menampilkan tanggal terbaru dari stan di kantin itu sebagai "Dicek tim". Kalau kosong, kalimatnya tidak tampil. Saat rilis kolom ini kosong untuk semua stan; tanggal tidak dikarang.
 - Admin mengisi `checked_at` dengan tanggal hari itu setiap kali stan disimpan dari formulir, saat satu menu ditandai habis atau tersedia, dan saat "Tandai semua tersedia". Memulihkan versi lama memakai tanggal yang ada di versi itu.
 - Nilai stan (bintang) di kartu diberi label "Nilai dari tim".
 - Kantin Fasilkom bernama "Kancil (Kantin Pacil) Fasilkom" dengan ID `fasilkom`. Tautan lama dengan `balgebun` tetap terbuka.
@@ -194,7 +194,7 @@ Rancangan memilih file JSON dan menyebut akan ditinjau ulang "jika data melewati
 - **Yang tetap:** bentuk data, validasi (`parse_merchants`), dan seluruh logika rekomendasi. Pengunjung tetap tanpa login; hanya `/admin` yang butuh login.
 - **Dua admin menyimpan bersamaan:** penyimpanan memakai kunci di Postgres, jadi perubahan diterapkan bergantian di atas data terbaru dan tidak saling menghapus. Kalau dua orang mengedit stan yang sama di waktu yang sama, simpanan terakhir yang berlaku.
 - **Data baru terlihat:** setiap instance Vercel membaca ulang data paling lama 30 detik sekali.
-- **Catatan rilis (ganti nama di database live):** database Supabase hanya menyalin `data/merchants.json` sekali, sebagai versi 1. Perubahan nama kantin di file JSON (misalnya Balgebun menjadi Kancil (Kantin Pacil) Fasilkom) tidak ikut masuk ke database yang sudah terisi. Setelah rilis, ganti nama kantin Fasilkom lewat `/admin`; tanggal "dicek tim" juga baru terisi setelah stan disimpan dari sana.
+- **Catatan rilis (ganti nama di database live):** database Supabase hanya menyalin `data/merchants.json` sekali, sebagai versi 1. Perubahan nama kantin di file JSON (misalnya Balgebun menjadi Kancil (Kantin Pacil) Fasilkom) tidak ikut masuk ke database yang sudah terisi. Setelah rilis, ganti nama kantin Fasilkom lewat `/admin`; tanggal "Dicek tim" juga baru terisi setelah stan disimpan dari sana.
 
 ```mermaid
 flowchart LR

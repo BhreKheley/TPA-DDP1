@@ -230,6 +230,8 @@ def parse_merchants(data: Any, strict: bool = True) -> List[Merchant]:
             try:
                 if not isinstance(checked_at, str):
                     raise ValueError
+                if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", checked_at):
+                    raise ValueError
                 date.fromisoformat(checked_at)
             except ValueError:
                 raise DataValidationError(f"Merchant '{m_name}' has invalid 'checked_at'")

@@ -186,9 +186,10 @@
                 <span class="canteen-meta tabular-nums">
                     <span class="canteen-price">{% if c.min_price is not none %}mulai {{ c.min_price | format_rupiah }}{% else %}semua menu habis{% endif %}</span>
                     <span class="muted">{{ c.merchant_count }} stan · {{ c.available_count }} menu</span>
+                    {% if c.checked_at %}<span class="muted">Dicek tim {{ c.checked_at | tanggal }}</span>{% endif %}
                 </span>
             </a>
-            <a href="{{ c.maps.open }}" class="maps-link" target="_blank" rel="noopener" aria-label="Buka {{ c.canteen_name }} di Maps">Buka di Maps</a>
+            <a href="{{ c.maps.open }}" class="maps-link" target="_blank" rel="noopener">Buka di Maps<span class="sr-only"> {{ c.canteen_name }}</span></a>
         </li>
         {% endfor %}
     </ul>

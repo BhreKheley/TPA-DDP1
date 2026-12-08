@@ -98,7 +98,7 @@
         <span class="ask-pandu-face" style="background-image:url({{ url_for('static', filename='brand/pandu/pandu-lapar-sheet.svg') }})" aria-hidden="true"></span>
     </button>
     <template id="tour-tpl">
-        <div class="tour" role="dialog" aria-modal="false" aria-labelledby="tour-title" tabindex="-1">
+        <div class="tour" role="dialog" aria-modal="false" aria-labelledby="tour-title" aria-describedby="tour-line" tabindex="-1">
             <figure class="pandu pandu--lapar tour-pandu" style="--pandu-size:64px;--frames:3"
                 data-sheet-lapar="{{ url_for('static', filename='brand/pandu/pandu-lapar-sheet.svg') }}" data-frames-lapar="{{ PANDU_MOODS['lapar'] }}"
                 data-sheet-melambai="{{ url_for('static', filename='brand/pandu/pandu-melambai-sheet.svg') }}" data-frames-melambai="{{ PANDU_MOODS['melambai'] }}">
@@ -107,7 +107,7 @@
             <div class="tour-body">
                 <p class="tour-count tabular-nums" data-tour-count></p>
                 <h2 class="tour-title" id="tour-title" data-tour-title></h2>
-                <p class="tour-line" data-tour-line></p>
+                <p class="tour-line" id="tour-line" data-tour-line></p>
                 <div class="tour-actions">
                     <button type="button" class="btn tour-skip" data-tour-skip>Lewati</button>
                     <button type="button" class="btn btn-primary tour-next" data-tour-next>Lanjut</button>

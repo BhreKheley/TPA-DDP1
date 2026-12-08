@@ -254,7 +254,7 @@ class TestCheckedAtAndKancil:
         assert parse_merchants([dict(base, checked_at="2026-12-08")])[0].checked_at == "2026-12-08"
         assert parse_merchants([base])[0].checked_at is None
         assert parse_merchants([dict(base, checked_at=None)])[0].checked_at is None
-        for bad in ["2026-13-40", "kemarin", 20261208]:
+        for bad in ["2026-13-40", "kemarin", 20261208, "20261208", "2026-W50-1"]:
             with pytest.raises(DataValidationError):
                 parse_merchants([dict(base, checked_at=bad)])
 
