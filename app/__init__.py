@@ -13,6 +13,7 @@ from flask import Flask, jsonify, render_template, request
 
 from core.loader import Merchant, parse_merchants
 from core.store import FileStore, PostgresStore
+from .pandu import MOODS as PANDU_MOODS
 
 
 DIET_LABELS = {
@@ -72,6 +73,7 @@ def create_app(test_config: Optional[Dict[str, Any]] = None) -> Flask:
     app.jinja_env.filters["format_rupiah"] = format_rupiah
     app.jinja_env.filters["rupiah"] = format_rupiah
     app.jinja_env.filters["diet_labels"] = diet_labels
+    app.jinja_env.globals["PANDU_MOODS"] = PANDU_MOODS
     app.jinja_env.filters["rupiah_nowrap"] = lambda value: Markup(
         '<span class="nowrap">{}</span>'.format(escape(format_rupiah(value)))
     )
