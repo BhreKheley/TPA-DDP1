@@ -1,13 +1,15 @@
 {% extends "base.html" %}
 {% from "macros/icons.html" import icon %}
 {% from "macros/pandu.html" import pandu %}
+{% from "macros/fx.html" import food_field %}
 
 {% block title %}Makan siang sesuai uang saku{% endblock %}
 
 {% block content %}
-<section class="home" aria-labelledby="hero-heading">
-    <div class="home-intro">
-        {{ pandu("lapar", 72, "Laper nih. Uang makanmu hari ini berapa?", "hero-pandu", true) }}
+<section class="home" aria-labelledby="hero-heading" data-scene>
+    {{ food_field() }}
+    <div class="home-intro" data-reveal>
+        <p class="eyebrow">Kantin UI, Depok</p>
         <h1 class="display" id="hero-heading">Makan siang pas di kantong</h1>
         <p class="lead">Ketik berapa uang yang kamu punya. MakSi carikan menu di kantin UI yang cukup, dan kasih tahu sisa uangmu.</p>
         <p class="coverage tabular-nums">
@@ -15,7 +17,10 @@
         </p>
     </div>
 
-    <div class="planner">
+    <div class="planner" data-reveal style="--i:1">
+        <div class="planner-peek" data-depth="-0.4">
+            {{ pandu("lapar", 80, "Laper nih. Uang makanmu hari ini berapa?", "hero-pandu", true) }}
+        </div>
         <form action="/recommend" method="GET" class="planner-form" id="recommend-form" novalidate>
             {% set f_budget = form.budget if form.budget is defined else "15.000" %}
             {% set f_mode = form.mode if form.mode in ["combo", "tumbler", "flexible"] else "combo" %}
@@ -136,14 +141,15 @@
         <a href="/about#cara-kerja" class="link-arrow">Lihat cara kerja lengkap{{ icon("arrow-right", 16) }}</a>
     </div>
     <ol class="howto-list">
-        {% for title, line in [
-            ("Ketik uang makan", "Boleh 15000 atau 15.000. Tidak perlu daftar akun."),
-            ("Pilih cara makan", "Makan dan minum, bawa tumbler, atau sekadar jajan."),
-            ("Pandu menghitung", "Pandu mencari menu yang muat di uangmu."),
-            ("Jalan ke kantin", "Hasilnya seperti nota: menu, harga, dan sisa uangmu."),
+        {% for title, line, mood in [
+            ("Ketik uang makan", "Boleh 15000 atau 15.000. Tidak perlu daftar akun.", "semangat"),
+            ("Pilih cara makan", "Makan dan minum, bawa tumbler, atau sekadar jajan.", "bingung"),
+            ("Pandu menghitung", "Pandu mencari menu yang muat di uangmu.", "menghitung"),
+            ("Jalan ke kantin", "Hasilnya seperti nota: menu, harga, dan sisa uangmu.", "kenyang"),
         ] %}
-        <li class="howto-card">
+        <li class="howto-card" data-reveal style="--i:{{ loop.index0 }}">
             <span class="howto-num" aria-hidden="true">{{ loop.index }}</span>
+            {{ pandu(mood, 56, None, "howto-pandu") }}
             <h3>{{ title }}</h3>
             <p>{{ line }}</p>
         </li>
@@ -154,19 +160,28 @@
 <section class="why" aria-labelledby="why-heading">
     <h2 class="section-title" id="why-heading">Kenapa MakSi</h2>
     <ul class="why-list">
-        <li class="why-item">
+        <li class="why-item" data-reveal>
             <h3>Harga dicatat langsung dari kantin</h3>
             <p>Tim mencatat harga di stan, jadi angkanya bukan tebakan.</p>
         </li>
-        <li class="why-item">
+        <li class="why-item" data-reveal>
             <h3>Satu paket, satu kantin</h3>
             <p>Makanan dan minuman dalam satu paket dijual di tempat yang sama, jadi kamu tidak bolak-balik.</p>
         </li>
-        <li class="why-item">
+        <li class="why-item" data-reveal>
             <h3>Tanpa daftar, tanpa login</h3>
             <p>Ketik uangmu, langsung dapat hasil.</p>
         </li>
     </ul>
+</section>
+
+<section class="teaser" aria-labelledby="teaser-heading" data-scene data-reveal>
+    {{ pandu("bangga", 96, None, "teaser-pandu") }}
+    <div>
+        <h2 class="section-title" id="teaser-heading">Kenalan sama MakSi</h2>
+        <p>Siapa yang bikin, dari mana datanya, dan kenapa Pandu selalu lapar.</p>
+    </div>
+    <a href="/about" class="btn btn-primary">Lihat profil MakSi{{ icon("arrow-right", 18) }}</a>
 </section>
 
 <section class="canteens" aria-labelledby="canteen-dir-heading">

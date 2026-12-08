@@ -13,6 +13,7 @@ Kontributor:
 - Bhre Nabil Faeyza (NPM: 2606887563) - Reviewer PR #3 & Integrasi Logika
 """
 
+import os
 import re
 from urllib.parse import quote_plus
 from typing import Any, Dict, List, Optional, Set, Tuple
@@ -315,28 +316,28 @@ def merchants_catalog():
     )
 
 
-# Foto tim hanya dipasang dari file di app/static/img/team/ yang diserahkan tim; kosong = kartu memakai inisial.
+# Foto tim: taruh bhre/naisya/johannes(.webp/.jpg/.png) di app/static/img/team/. Tanpa file, kartu memakai inisial.
 TEAM: List[Dict[str, str]] = [
     {
         "name": "Bhre Nabil Faeyza",
         "role": "Logika hitung dan pengujian",
         "line": "Menulis cara MakSi menyusun paket dan menghitung sisa uang, beserta tes otomatisnya.",
         "npm": "2606887563",
-        "photo": "",
+        "photo": "img/team/bhre",
     },
     {
         "name": "Naisya Alikha Putri",
         "role": "Data kantin dan alur layar",
         "line": "Mendata stan, menu, dan harga di kantin UI, lalu memastikan datanya valid sebelum dipakai.",
         "npm": "2606888276",
-        "photo": "",
+        "photo": "img/team/naisya",
     },
     {
         "name": "Johannes Praba Aji",
         "role": "Tampilan web dan rilis",
         "line": "Membangun halaman web dan tampilannya di HP, serta pengecekan otomatis di setiap perubahan kode.",
         "npm": "2606748465",
-        "photo": "",
+        "photo": "img/team/johannes",
     },
 ]
 
@@ -351,8 +352,21 @@ def about():
         metrics=_compute_dataset_metrics(merchants),
         example_budget=ABOUT_EXAMPLE_BUDGET,
         example=example.recommendations[0] if example.recommendations else None,
-        team=TEAM,
+        team=_team_with_photos(),
     )
+
+
+def _team_with_photos() -> List[Dict[str, str]]:
+    """Pakai foto anggota kalau filenya ada di static/img/team (jpg, webp, atau png)."""
+    team = []
+    for member in TEAM:
+        photo = ""
+        for ext in (".webp", ".jpg", ".jpeg", ".png"):
+            if os.path.exists(os.path.join(current_app.static_folder, member["photo"] + ext)):
+                photo = member["photo"] + ext
+                break
+        team.append({**member, "photo": photo})
+    return team
 
 
 @main_bp.route("/api/recommend", methods=["GET"])

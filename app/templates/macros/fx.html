@@ -1,0 +1,19 @@
+{# Hiasan hidup: stiker ikon yang mengambang dan bergeser mengikuti kursor (lihat fx.js). #}
+{% from "macros/icons.html" import icon %}
+{% macro sticker(name, depth, x, y, rot=0, tone="yellow", size=28) -%}
+<span class="sticker sticker--{{ tone }}" data-depth="{{ depth }}" style="--x:{{ x }};--y:{{ y }};--r:{{ rot }}deg" aria-hidden="true">{{ icon(name, size) }}</span>
+{%- endmacro %}
+{% macro food_field(set="home") -%}
+<div class="sticker-field" aria-hidden="true">
+    {{ sticker("food", 0.6, "4%", "8%", -8) }}
+    {{ sticker("beverage", 1.2, "70%", "4%", 10, "paper") }}
+    {{ sticker("coin", 0.9, "86%", "46%", 0, "yellow", 22) }}
+    {{ sticker("snack", 1.5, "10%", "72%", 12, "paper") }}
+    {{ sticker("receipt", 0.4, "52%", "80%", -6, "ink", 22) }}
+    {{ sticker("star", 1.8, "36%", "2%", 14, "yellow", 18) }}
+    {% if set == "about" %}
+    {{ sticker("tumbler", 1.0, "92%", "84%", -12, "paper", 24) }}
+    {{ sticker("location", 0.7, "24%", "44%", 6, "ink", 20) }}
+    {% endif %}
+</div>
+{%- endmacro %}
