@@ -892,3 +892,37 @@ html.is-loading .page-progress { opacity: 1; animation: maksi-progress 2.4s cubi
     html.is-loading .page-progress { transform: scaleX(0.6); }
     .btn[aria-busy="true"]::before { animation-duration: 1.6s; }
 }
+
+/* Pandu */
+.pandu { width: var(--pandu-size); margin: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.pandu-sprite { display: block; width: var(--pandu-size); aspect-ratio: 1; background-size: calc(var(--pandu-size) * var(--frames)) 100%; image-rendering: pixelated; }
+.pandu-say {
+    position: relative;
+    max-width: 260px;
+    padding: 8px 12px;
+    font-family: var(--font-pixel);
+    font-size: 13px;
+    line-height: 1.4;
+    text-align: center;
+    color: #141414;
+    background: #fff;
+    border: 2px solid var(--ink);
+    box-shadow: var(--hard-sm);
+}
+.pandu-say::before {
+    content: "";
+    position: absolute;
+    top: -8px;
+    left: 50%;
+    margin-left: -6px;
+    border: 6px solid transparent;
+    border-top: 0;
+    border-bottom: 8px solid var(--ink);
+}
+@media (prefers-reduced-motion: no-preference) {
+    .pandu-sprite { animation: pandu-frames calc(var(--frames) * .36s) steps(var(--frames)) infinite; }
+    .pandu { animation: pandu-bob .9s steps(2) infinite; }
+    .pandu--tidur { animation: none; }
+}
+@keyframes pandu-frames { to { background-position-x: calc(var(--pandu-size) * var(--frames) * -1); } }
+@keyframes pandu-bob { 50% { transform: translateY(-2px); } }
