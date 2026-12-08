@@ -6,6 +6,7 @@ Johannes Praba Aji (NPM 2606748465)
 
 import os
 import time
+from datetime import date
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 from markupsafe import Markup, escape
@@ -48,6 +49,18 @@ def format_rupiah(value: Any) -> str:
         return f"Rp {value}"
 
 
+_BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"]
+
+
+def tanggal(value: Any) -> str:
+    """Jinja filter: tanggal ISO (YYYY-MM-DD) menjadi bentuk Indonesia, misalnya "8 Des 2026"."""
+    try:
+        d = date.fromisoformat(str(value))
+    except ValueError:
+        return str(value)
+    return f"{d.day} {_BULAN[d.month - 1]} {d.year}"
+
+
 def create_app(test_config: Optional[Dict[str, Any]] = None) -> Flask:
     """Creates and configures the Flask application instance."""
     app = Flask(__name__)
@@ -72,6 +85,7 @@ def create_app(test_config: Optional[Dict[str, Any]] = None) -> Flask:
     # Register custom Jinja filters
     app.jinja_env.filters["format_rupiah"] = format_rupiah
     app.jinja_env.filters["rupiah"] = format_rupiah
+    app.jinja_env.filters["tanggal"] = tanggal
     app.jinja_env.filters["diet_labels"] = diet_labels
     app.jinja_env.globals["PANDU_MOODS"] = PANDU_MOODS
     app.jinja_env.filters["rupiah_nowrap"] = lambda value: Markup(

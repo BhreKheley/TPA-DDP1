@@ -14,6 +14,7 @@ Kontributor:
 """
 
 import re
+from urllib.parse import quote_plus
 from typing import Any, Dict, List, Optional, Set, Tuple
 from flask import (
     Blueprint,
@@ -46,6 +47,28 @@ CANTEEN_NOTES: Dict[str, str] = {
     "pusgiwa": "Kantin Pusat Kegiatan Mahasiswa UI, titik kumpul anak UKM dan kepanitiaan.",
 }
 
+# Teks pencarian Google Maps per kantin. Kantin tanpa entri di sini (misalnya baru
+# ditambah dari admin) memakai nama kantin + "Universitas Indonesia, Depok".
+CANTEEN_PLACES: Dict[str, str] = {
+    "dallas": "Kantin Dallas FMIPA UI, Depok",
+    "kansas": "Kantin Sastra FIB UI, Depok",
+    "takor": "Taman Korea FISIP UI, Depok",
+    "texas": "Kantin Teknik FT UI, Depok",
+    "fasilkom": "Kantin Fasilkom UI, Depok",
+    "pusgiwa": "Pusgiwa UI, Depok",
+}
+
+
+def maps_urls(canteen_id: str, canteen_name: str) -> Dict[str, str]:
+    """Tautan Google Maps (tanpa API key): peta tersemat, rute, dan buka di Maps."""
+    place = CANTEEN_PLACES.get(canteen_id) or f"{canteen_name}, Universitas Indonesia, Depok"
+    q = quote_plus(place)
+    return {
+        "embed": f"https://maps.google.com/maps?q={q}&z=17&output=embed",
+        "route": f"https://www.google.com/maps/dir/?api=1&destination={q}",
+        "open": f"https://www.google.com/maps/search/?api=1&query={q}",
+    }
+
 
 def _extract_canteen_list(merchants) -> List[str]:
     """Mengekstrak daftar nama kantin UI unik dan terurut dari dataset merchant."""
@@ -67,9 +90,13 @@ def _build_canteen_summaries(merchants) -> List[Dict[str, Any]]:
                 "merchant_count": 0,
                 "available_count": 0,
                 "min_price": None,
+                "checked_at": None,
+                "maps": maps_urls(m.canteen_id, m.canteen_name),
             },
         )
         entry["merchant_count"] += 1
+        if m.checked_at and (entry["checked_at"] is None or m.checked_at > entry["checked_at"]):
+            entry["checked_at"] = m.checked_at
         for it in m.items:
             if it.is_available:
                 entry["available_count"] += 1
@@ -271,8 +298,15 @@ def merchants_catalog():
     shown_canteens = {m.canteen_name for m in filtered_merchants}
     active_canteen = shown_canteens.pop() if selected_canteen and len(shown_canteens) == 1 else ""
 
+    active_summary = next(
+        (c for c in _build_canteen_summaries(merchants) if c["canteen_name"] == active_canteen),
+        None,
+    ) if active_canteen else None
+
     return render_template(
         "merchants.html",
+        active_summary=active_summary,
+        maps_open={m.canteen_id: maps_urls(m.canteen_id, m.canteen_name)["open"] for m in filtered_merchants},
         merchants=filtered_merchants,
         all_merchants=merchants,
         canteens=canteens,

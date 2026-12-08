@@ -555,3 +555,59 @@ def test_home_has_lapar_pandu(client):
     r = client.get("/")
     assert b"pandu--lapar" in r.data
     assert b"Laper nih. Uang makanmu hari ini berapa?" in r.data
+
+
+# --- Peta per kantin dan tanggal "Dicek tim" ---
+import json
+from pathlib import Path
+
+from app.routes import maps_urls
+
+_REAL_DATA = Path(__file__).resolve().parent.parent / "data" / "merchants.json"
+
+
+@pytest.fixture
+def real_client():
+    return create_app({"TESTING": True, "DATA_PATH": str(_REAL_DATA)}).test_client()
+
+
+@pytest.fixture
+def client_with_dated_data(tmp_path):
+    data = json.loads(_REAL_DATA.read_text(encoding="utf-8"))
+    for m in (data["merchants"] if isinstance(data, dict) else data):
+        if m["canteen_id"] == "fasilkom":
+            m["checked_at"] = "2026-12-08"
+    path = tmp_path / "merchants.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    return create_app({"TESTING": True, "DATA_PATH": str(path)}).test_client()
+
+
+def test_kancil_page_has_map_and_route(real_client):
+    html = real_client.get("/merchants?canteen=fasilkom").get_data(as_text=True)
+    assert "Kancil (Kantin Pacil) Fasilkom" in html
+    assert "output=embed" in html and "maps/dir/?api=1&amp;destination=" in html
+    assert "pandu--menunjuk" in html
+
+
+def test_maps_urls_fallback_encodes_name():
+    u = maps_urls("baru", "Kantin Baru & Jaya")
+    assert "Kantin+Baru+%26+Jaya%2C+Universitas+Indonesia%2C+Depok" in u["route"]
+    assert "Kantin+Baru+%26+Jaya" in u["embed"] and "Kantin+Baru+%26+Jaya" in u["open"]
+
+
+def test_no_checked_text_when_dates_empty(real_client):
+    assert "Dicek tim" not in real_client.get("/merchants?canteen=fasilkom").get_data(as_text=True)
+
+
+def test_checked_text_when_dated(client_with_dated_data):
+    assert "Dicek tim 8 Des 2026" in client_with_dated_data.get("/merchants?canteen=fasilkom").get_data(as_text=True)
+
+
+def test_all_tab_has_no_iframe(real_client):
+    html = real_client.get("/merchants").get_data(as_text=True)
+    assert "<iframe" not in html
+    assert "Buka di Maps" in html
+
+
+def test_home_canteen_cards_link_to_maps(real_client):
+    assert "Buka di Maps" in real_client.get("/").get_data(as_text=True)
