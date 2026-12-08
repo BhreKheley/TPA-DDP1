@@ -119,8 +119,9 @@ def create_app(test_config: Optional[Dict[str, Any]] = None) -> Flask:
     app.clear_data_cache = lambda: cache.pop("merchants", None)
 
     # Register routes blueprint
-    from app.routes import main_bp
+    from app.routes import TEAM, main_bp
     app.register_blueprint(main_bp)
+    app.jinja_env.globals["TEAM"] = TEAM  # footer dan halaman Tentang memakai data tim yang sama
     from app.admin import admin_bp
     app.register_blueprint(admin_bp)
 

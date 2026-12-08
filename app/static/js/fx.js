@@ -186,4 +186,17 @@
         window.addEventListener('resize', railKick, { passive: true });
         railUpdate();
     }
+
+    // ===== Tanya Pandu minggir saat digulir ke bawah supaya tidak menutupi nota =====
+    var ask = document.getElementById('ask-pandu');
+    var peek = document.getElementById('ask-peek');
+    if (ask) {
+        var lastY = window.scrollY;
+        window.addEventListener('scroll', function () {
+            var y = window.scrollY;
+            if (Math.abs(y - lastY) < 8) return;
+            ask.classList.toggle('is-tucked', y > lastY && y > 160 && (!peek || peek.hidden));
+            lastY = y;
+        }, { passive: true });
+    }
 })();
