@@ -11,6 +11,7 @@ inti (core/budget.py). Bertanggung jawab atas:
 Kontributor:
 - Johannes Praba Aji (NPM: 2606748465) - Pengembang Utama Web App & CI/CD
 - Bhre Nabil Faeyza (NPM: 2606887563) - Reviewer PR #3 & Integrasi Logika
+- Naisya Alikha Putri (NPM: 2606888276) - Data Kantin 
 """
 
 import re
