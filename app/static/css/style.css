@@ -424,6 +424,8 @@ details[open] > summary .more-chevron { transform: rotate(180deg); }
     background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 16px;
 }
 .notice p { color: var(--ink-2); margin-top: 6px; }
+.notice { flex-wrap: wrap; }
+.notice > div { flex: 1 1 200px; min-width: 0; }
 .notice-icon {
     display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
     width: 40px; height: 40px; border-radius: 50%; background: var(--yellow-soft); color: var(--ink);
@@ -894,16 +896,17 @@ html.is-loading .page-progress { opacity: 1; animation: maksi-progress 2.4s cubi
 }
 
 /* Pandu */
-.pandu { width: var(--pandu-size); margin: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.pandu { width: fit-content; min-width: var(--pandu-size); max-width: 100%; margin: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .pandu-sprite { display: block; width: var(--pandu-size); aspect-ratio: 1; background-size: calc(var(--pandu-size) * var(--frames)) 100%; image-rendering: pixelated; }
 .pandu-say {
     position: relative;
-    max-width: 260px;
+    width: max-content;
+    max-width: min(260px, calc(100vw - 48px));
     padding: 8px 12px;
     font-family: var(--font-pixel);
     font-size: 13px;
     line-height: 1.4;
-    text-align: center;
+    text-align: left;
     color: #141414;
     background: #fff;
     border: 2px solid var(--ink);
@@ -913,8 +916,7 @@ html.is-loading .page-progress { opacity: 1; animation: maksi-progress 2.4s cubi
     content: "";
     position: absolute;
     top: -8px;
-    left: 50%;
-    margin-left: -6px;
+    left: calc(var(--pandu-size) / 2 - 6px);
     border: 6px solid transparent;
     border-top: 0;
     border-bottom: 8px solid var(--ink);
@@ -927,6 +929,7 @@ html.is-loading .page-progress { opacity: 1; animation: maksi-progress 2.4s cubi
 @keyframes pandu-frames { to { background-position-x: calc(var(--pandu-size) * var(--frames) * -1); } }
 @keyframes pandu-bob { 50% { transform: translateY(-2px); } }
 .hero-pandu { margin-bottom: 12px; }
+/* !important: the macro sets --pandu-size inline, which would otherwise win over this media rule */
 @media (max-width: 599px) {
     .hero-pandu { --pandu-size: 64px !important; }
     .hero-pandu .pandu-say { display: none; }
