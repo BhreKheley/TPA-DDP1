@@ -559,5 +559,218 @@
         "is_available": false
       }
     ]
+  },
+  {
+    "id": "m_pacil_01",
+    "name": "Ayam Tulang Lunak Rajawali 48",
+    "canteen_id": "fasilkom baru",
+    "canteen_name": "Kancil (Kantin Fasilkom Baru)",
+    "faculty": "Fasilkom UI",
+    "rating": 4.9,
+    "description": "Spesialis ayam goreng tulang lunak yang empuk sampai ke tulang. Pilih nasi liwet, rempah, atau putih—lengkap dengan tempe dan tahu..",
+    "items": [
+      {
+        "id": "pacil_food_01",
+        "name": "Ayam Goreng Tulang Lunak Nasi Liwet",
+        "category": "food",
+        "price": 22000,
+        "satisfaction_score": 95.0,
+        "dietary_tags": [
+          "halal",
+          "high-protein",
+          "dairy-free"
+        ],
+        "calories": 650,
+        "description": "Ayam goreng dengan kombinasi nasi liwet gurih beraroma rempah dan santan.",
+        "is_available": true
+      },
+      {
+        "id": "pacil_food_02",
+        "name": "Ayam Goreng Tulang Lunak Nasi Rempah",
+        "category": "food",
+        "price": 22000,
+        "satisfaction_score": 92.0,
+        "dietary_tags": [
+          "halal",
+          "high-protein",
+          "dairy-free"
+        ],
+        "calories": 600,
+        "description": "Ayam goreng dengan nasi yang berempah.",
+        "is_available": true
+      },
+      {
+        "id": "pacil_food_03",
+        "name": "Ayam Goreng Tulang Lunak Nasi Putih",
+        "category": "beverage",
+        "price": 22000,
+        "satisfaction_score": 94.0,
+        "dietary_tags": [
+          "halal",
+          "high-protein",
+          "dairy-free"
+        ],
+        "calories": 550,
+        "description": "Ayam goreng yang disajikan dengan nasi biasa yang hangat.",
+        "is_available": true
+      },
+      {
+        "id": "pacil_food_04",
+        "name": "Tempe",
+        "category": "snack",
+        "price": 5000,
+        "satisfaction_score": 80.0,
+        "dietary_tags": [
+          "halal",
+          "vegetarian",
+          "gluten-free"
+        ],
+        "calories": 150,
+        "description": "Tempe goreng renyah di luar, lembut di dalam.",
+        "is_available": true
+      },
+      {
+        "id": "pacil_food_05",
+        "name": "Tahu",
+        "category": "beverage",
+        "price": 5000,
+        "satisfaction_score": 86.0,
+        "dietary_tags": [
+          "halal",
+          "vegetarian",
+          "gluten-free"
+        ],
+        "calories": 120,
+        "description": "Tahu goreng dengan tekstur lembut yang menyerap pada bumbu.",
+        "is_available": true
+      }
+    ]
+  },
+  {
+    "id": "m_pacil_02",
+    "name": "Kebab Putra",
+    "canteen_id": "fasilkom baru",
+    "canteen_name": "Kancil (Kantin Fasilkom Baru)",
+    "faculty": "Fasilkom UI",
+    "rating": 4.9,
+    "description": "Aneka makanan cepat saji! Satu tempat, dengan banyak pilihan..",
+    "items": [
+      {
+        "id": "pacil_snack_01",
+        "name": "Chicken burger",
+        "category": "food",
+        "price": 10000,
+        "satisfaction_score": 95.0,
+        "dietary_tags": [
+          "halal",
+          "high-protein"
+        ],
+        "calories": 550,
+        "description": "Burger dengan patty ayam gurih.",
+        "is_available": true
+      },
+      {
+        "id": "pacil_food_02",
+        "name": "Beef burger",
+        "category": "food",
+        "price": 13000,
+        "satisfaction_score": 92.0,
+        "dietary_tags": [
+          "halal",
+          "high-protein"
+        ],
+        "calories": 600,
+        "description": "Burger dengan patty daging sapi juicy.",
+        "is_available": true
+      },
+      {
+        "id": "pacil_snack_03",
+        "name": "Kebab Original",
+        "category": "beverage",
+        "price": 13000,
+        "satisfaction_score": 94.0,
+        "dietary_tags": [
+          "halal",
+          "high-protein"
+        ],
+        "calories": 600,
+        "description": "Kebab klasik berisi daging panggang, sayuran, dan saus.",
+        "is_available": true
+      },
+      {
+        "id": "pacil_snack_04",
+        "name": "Kentang goreng / jamur crispy / otak - otak crispy",
+        "category": "beverage",
+        "price": 8000,
+        "satisfaction_score": 86.0,
+        "dietary_tags": [
+          "halal",
+          "non-spicy",
+          "vegetarian"
+        ],
+        "calories": 350,
+        "description": "Aneka gorengan yang gurih dan renyah.",
+        "is_available": true
+      },
+      {
+        "id": "pacil_snack_05",
+        "name": "Spaghetti / aneka pasta",
+        "category": "beverage",
+        "price": 13000,
+        "satisfaction_score": 86.0,
+        "dietary_tags": [
+          "halal",
+          "contains-gluten"
+        ],
+        "calories": 350,
+        "description": "Pasta dengan beraneka ragam.",
+        "is_available": true
+      },
+      {
+        "id": "pacil_snack_06",
+        "name": "Pizza",
+        "category": "beverage",
+        "price": 10000,
+        "satisfaction_score": 86.0,
+        "dietary_tags": [
+          "halal",
+          "non-spicy",
+          "vegetarian"
+        ],
+        "calories": 600,
+        "description": "Pizza dengan roti lembut, saus, keju, dan topping pilihan.",
+        "is_available": true
+      },
+      {
+        "id": "pacil_snack_07",
+        "name": "Dimsum Mentai",
+        "category": "beverage",
+        "price": 16000,
+        "satisfaction_score": 86.0,
+        "dietary_tags": [
+          "halal",
+          "non-spicy",
+          "vegetarian"
+        ],
+        "calories": 400,
+        "description": "Dimsum lembut disiram saus mentai creamy yang gurih.",
+        "is_available": true
+      },
+      {
+        "id": "pacil_snack_08",
+        "name": "Roti Maryam",
+        "category": "beverage",
+        "price": 7000,
+        "satisfaction_score": 86.0,
+        "dietary_tags": [
+          "halal",
+          "contains-gluten",
+          "vegetarian"
+        ],
+        "calories": 400,
+        "description": "Roti maryam berlapis, lembut dan gurih.",
+        "is_available": true
+      }
+    ]
   }
 ]
