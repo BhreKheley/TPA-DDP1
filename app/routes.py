@@ -14,6 +14,7 @@ Kontributor:
 """
 
 import re
+from urllib.parse import quote_plus
 from typing import Any, Dict, List, Optional, Set, Tuple
 from flask import (
     Blueprint,
@@ -25,6 +26,7 @@ from flask import (
 
 from core.budget import recommend_meals
 from core.loader import canteen_matches
+from .pandu import result_mood
 
 # Inisialisasi Blueprint Flask untuk modularitas rute aplikasi
 main_bp = Blueprint("main", __name__)
@@ -41,9 +43,31 @@ CANTEEN_NOTES: Dict[str, str] = {
     "kansas": "Kantin Sastra dengan atap kerucut khasnya di lingkungan FIB UI.",
     "takor": "Taman Korea di FISIP UI. Area ini dulunya akrab disapa Balsem (Balik Semak).",
     "texas": "Kantin Teknik (Kantek) di FT UI, bersebelahan dengan Jembatan Teksas.",
-    "fasilkom": "Balik Gedung Bundar (Balgebun), tempat makan harian anak Fasilkom UI.",
+    "fasilkom": "Kancil (Kantin Pacil), tempat makan harian anak Fasilkom UI.",
     "pusgiwa": "Kantin Pusat Kegiatan Mahasiswa UI, titik kumpul anak UKM dan kepanitiaan.",
 }
+
+# Teks pencarian Google Maps per kantin. Kantin tanpa entri di sini (misalnya baru
+# ditambah dari admin) memakai nama kantin + "Universitas Indonesia, Depok".
+CANTEEN_PLACES: Dict[str, str] = {
+    "dallas": "Kantin Dallas FMIPA UI, Depok",
+    "kansas": "Kantin Sastra Universitas Indonesia",
+    "takor": "Taman Korea FISIP UI, Depok",
+    "texas": "Kantin Teknik FT UI, Depok",
+    "fasilkom": "Kantin Fasilkom UI, Depok",
+    "pusgiwa": "Pusat Kegiatan Mahasiswa (Pusgiwa) Universitas Indonesia",
+}
+
+
+def maps_urls(canteen_id: str, canteen_name: str) -> Dict[str, str]:
+    """Tautan Google Maps (tanpa API key): peta tersemat, rute, dan buka di Maps."""
+    place = CANTEEN_PLACES.get(canteen_id) or f"{canteen_name}, Universitas Indonesia, Depok"
+    q = quote_plus(place)
+    return {
+        "embed": f"https://maps.google.com/maps?q={q}&z=17&output=embed",
+        "route": f"https://www.google.com/maps/dir/?api=1&destination={q}",
+        "open": f"https://www.google.com/maps/search/?api=1&query={q}",
+    }
 
 
 def _extract_canteen_list(merchants) -> List[str]:
@@ -66,9 +90,13 @@ def _build_canteen_summaries(merchants) -> List[Dict[str, Any]]:
                 "merchant_count": 0,
                 "available_count": 0,
                 "min_price": None,
+                "checked_at": None,
+                "maps": maps_urls(m.canteen_id, m.canteen_name),
             },
         )
         entry["merchant_count"] += 1
+        if m.checked_at and (entry["checked_at"] is None or m.checked_at > entry["checked_at"]):
+            entry["checked_at"] = m.checked_at
         for it in m.items:
             if it.is_available:
                 entry["available_count"] += 1
@@ -138,6 +166,7 @@ def _compute_dataset_metrics(merchants) -> Dict[str, int]:
 
 
 MAX_BUDGET = 1_000_000
+ABOUT_EXAMPLE_BUDGET = 15_000
 _RUPIAH_PATTERN = re.compile(r"^(?:\d+|\d{1,3}(?:[.,]\d{3})+)$")
 
 
@@ -186,7 +215,9 @@ def index():
     """
     merchants = current_app.get_merchants()
     canteen = request.args.get("canteen", "").strip()
-    form = {"canteen": canteen} if canteen in _extract_canteen_list(merchants) else {}
+    names = _extract_canteen_list(merchants)
+    match = canteen if canteen in names else next((n for n in names if canteen and canteen_matches(canteen, n)), "")
+    form = {"canteen": match} if match else {}
     return _render_home(merchants, form=form)
 
 
@@ -226,8 +257,11 @@ def recommend():
         food_only=food_only,
     )
 
+    pandu_mood, pandu_say = result_mood(result)
     return render_template(
         "results.html",
+        pandu_mood=pandu_mood,
+        pandu_say=pandu_say,
         result=result,
         budget=budget_val,
         canteen=canteen or "Semua kantin",
@@ -264,13 +298,60 @@ def merchants_catalog():
     shown_canteens = {m.canteen_name for m in filtered_merchants}
     active_canteen = shown_canteens.pop() if selected_canteen and len(shown_canteens) == 1 else ""
 
+    active_summary = next(
+        (c for c in _build_canteen_summaries(merchants) if c["canteen_name"] == active_canteen),
+        None,
+    ) if active_canteen else None
+
     return render_template(
         "merchants.html",
+        active_summary=active_summary,
+        maps_open={m.canteen_id: maps_urls(m.canteen_id, m.canteen_name)["open"] for m in filtered_merchants},
         merchants=filtered_merchants,
         all_merchants=merchants,
         canteens=canteens,
         selected_canteen=selected_canteen,
         active_canteen=active_canteen,
+    )
+
+
+# Foto tim hanya dipasang dari file di app/static/img/team/ yang diserahkan tim; kosong = kartu memakai inisial.
+TEAM: List[Dict[str, str]] = [
+    {
+        "name": "Bhre Nabil Faeyza",
+        "role": "Logika hitung dan pengujian",
+        "line": "Menulis cara MakSi menyusun paket dan menghitung sisa uang, beserta tes otomatisnya.",
+        "npm": "2606887563",
+        "photo": "",
+    },
+    {
+        "name": "Naisya Alikha Putri",
+        "role": "Data kantin dan alur layar",
+        "line": "Mendata stan, menu, dan harga di kantin UI, lalu memastikan datanya valid sebelum dipakai.",
+        "npm": "2606888276",
+        "photo": "",
+    },
+    {
+        "name": "Johannes Praba Aji",
+        "role": "Tampilan web dan rilis",
+        "line": "Membangun halaman web dan tampilannya di HP, serta pengecekan otomatis di setiap perubahan kode.",
+        "npm": "2606748465",
+        "photo": "",
+    },
+]
+
+
+@main_bp.route("/about", methods=["GET"])
+def about():
+    """Halaman Tentang: cara kerja dengan satu contoh nyata dari data, dan tim di balik MakSi."""
+    merchants = current_app.get_merchants()
+    example = recommend_meals(merchants_or_items=merchants, budget=ABOUT_EXAMPLE_BUDGET)
+    return render_template(
+        "about.html",
+        metrics=_compute_dataset_metrics(merchants),
+        example_budget=ABOUT_EXAMPLE_BUDGET,
+        example=example.recommendations[0] if example.recommendations else None,
+        team=TEAM,
     )
 
 

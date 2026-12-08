@@ -148,15 +148,77 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
+    // ===== Pemuatan: Pandu ngitung sebentar sebelum halaman hasil dibuka =====
+    var LOADER_MS = 1200;
+    var LOADER_MS_REDUCED = 600;
+    var LINE_MS = 400;
+    var loader = document.getElementById('maksi-loader');
+    var loaderSub = document.getElementById('maksi-loader-sub');
+    var loaderLine = document.getElementById('maksi-loader-line');
+    var MODE_LABELS = { combo: 'makan dan minum', tumbler: 'bawa tumbler', flexible: 'jajan saja' };
+    var busy = false;
+    var delayTimer = null;
+    var lineTimer = null;
+    var progressTimer = null;
+
+    function reducedMotion() {
+        return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    }
+
     // Garis kuning di atas layar selama halaman berikutnya dimuat
     function startLoading() {
         document.documentElement.classList.add('is-loading');
         // Kalau pindah halaman dibatalkan atau koneksi putus, garisnya hilang sendiri
-        setTimeout(function () { document.documentElement.classList.remove('is-loading'); }, 10000);
+        clearTimeout(progressTimer);
+        progressTimer = setTimeout(function () { document.documentElement.classList.remove('is-loading'); }, 10000);
+    }
+
+    function showLoader(params, delay) {
+        if (!loader) return;
+        var amount = digits(params.get('budget') || '');
+        if (loaderSub) {
+            loaderSub.textContent = (amount ? 'Rp ' + grouped(amount) + ' · ' : '') + (MODE_LABELS[params.get('mode')] || MODE_LABELS.combo);
+        }
+        var canteen = String(params.get('canteen') || '').trim() || 'semua kantin';
+        var lines = ['Ngitung receh dulu...', 'Ngintip menu ' + canteen + '...', 'Nyari yang paling kenyang...'];
+        var step = 0;
+        if (loaderLine) loaderLine.textContent = lines[0];
+        clearInterval(lineTimer);
+        lineTimer = setInterval(function () {
+            step = Math.min(step + 1, lines.length - 1);
+            if (loaderLine) loaderLine.textContent = lines[step];
+        }, LINE_MS);
+        loader.style.setProperty('--loader-ms', delay + 'ms');
+        loader.hidden = false;
+    }
+
+    function hideLoader() {
+        clearTimeout(delayTimer);
+        clearInterval(lineTimer);
+        delayTimer = null;
+        lineTimer = null;
+        if (loader) loader.hidden = true;
+    }
+
+    // Tahan navigasi ke /recommend sebentar; hanya satu navigasi yang boleh antre
+    function holdThen(params, go) {
+        busy = true;
+        var delay = reducedMotion() ? LOADER_MS_REDUCED : LOADER_MS;
+        startLoading();
+        showLoader(params, delay);
+        delayTimer = setTimeout(go, delay);
     }
 
     document.addEventListener('submit', function (event) {
-        if (!event.defaultPrevented) startLoading();
+        if (event.defaultPrevented) return;
+        var target = event.target;
+        if (new URL(target.action, location.href).pathname !== '/recommend') {
+            startLoading();
+            return;
+        }
+        event.preventDefault();
+        if (busy) return;
+        holdThen(new FormData(target), function () { target.submit(); });  // submit() asli tidak memicu handler ini lagi
     });
 
     document.addEventListener('click', function (event) {
@@ -166,18 +228,279 @@ document.addEventListener('DOMContentLoaded', function () {
         var url = new URL(link.href, location.href);
         if (url.origin !== location.origin) return;
         if (url.pathname === location.pathname && url.search === location.search) return;
-        startLoading();
+        if (url.pathname !== '/recommend') {
+            startLoading();
+            return;
+        }
+        event.preventDefault();
+        if (busy) return;
+        holdThen(url.searchParams, function () { location.assign(url.href); });
     });
 
-    // Tombol kembali ke halaman ini dari cache: pulihkan tombol Cari dan garis muat
+    // Tombol kembali ke halaman ini dari cache: pulihkan tombol Cari, garis muat, dan loader
     window.addEventListener('pageshow', function () {
+        busy = false;
+        clearTimeout(progressTimer);
         document.documentElement.classList.remove('is-loading');
+        hideLoader();
         if (submitBtn) {
             submitBtn.removeAttribute('aria-busy');
             var label = submitBtn.querySelector('span');
             if (label) label.textContent = 'Cari makan';
         }
     });
+
+    // ===== Pandu di beranda ikut bereaksi pada angka yang diketik =====
+    var KAGET_MIN = 50000;
+    var hero = document.querySelector('.hero-pandu');
+    var heroSprite = hero ? hero.querySelector('span.pandu-sprite') : null;
+    var heroSay = hero ? hero.querySelector('.pandu-say') : null;
+    var heroMood = 'lapar';
+    var heroSayDefault = heroSay ? heroSay.textContent : '';
+
+    function setHeroMood(mood, say) {
+        if (!hero || !heroSprite || mood === heroMood) {
+            if (heroSay && say !== null) heroSay.textContent = say;
+            return;
+        }
+        var sheet = hero.getAttribute('data-sheet-' + mood);
+        var frames = hero.getAttribute('data-frames-' + mood);
+        if (!sheet || !frames) return;
+        hero.classList.remove('pandu--' + heroMood);
+        hero.classList.add('pandu--' + mood);
+        heroSprite.style.backgroundImage = 'url(' + sheet + ')';
+        hero.style.setProperty('--frames', frames);
+        heroMood = mood;
+        if (heroSay && say !== null) heroSay.textContent = say;
+    }
+
+    function reactHero() {
+        if (!input) return;
+        if (budgetError(input.value)) {
+            setHeroMood('lapar', heroSayDefault);
+            return;
+        }
+        var amount = parseInt(digits(input.value), 10);
+        if (amount >= KAGET_MIN) setHeroMood('kaget', 'Wih, sultan! Semua kantin bisa nih.');
+        else setHeroMood('semangat', 'Rp ' + grouped(String(amount)) + '? Siap, Pandu cariin!');
+    }
+
+    if (input && hero) {
+        input.addEventListener('input', reactHero);
+        presets.forEach(function (btn) { btn.addEventListener('click', reactHero); });
+    }
+
+    // ===== Pemandu Pandu: tur kunjungan pertama, Tanya Pandu, dan petunjuk hasil pertama =====
+    // Seluruh blok ini hanya tambahan: tanpa JavaScript halaman tetap utuh.
+    (function () {
+        var TOUR_KEY = 'maksi-tour';
+        var HINT_KEY = 'maksi-hint-result';
+        var path = location.pathname;
+        var STEPS = [
+            { n: '1', mood: 'melambai', title: 'Ketik uang makanmu', line: 'Boleh 15000, 15.000, atau Rp 15.000.' },
+            { n: '2', mood: 'lapar', title: 'Pilih cara makan', line: 'Makan dan minum, bawa tumbler, atau jajan saja.' },
+            { n: '3', mood: 'lapar', title: 'Atur kantin kalau perlu', line: 'Pilih kantin terdekat, halal, atau tidak pedas.' },
+            { n: '4', mood: 'lapar', title: 'Tekan Cari makan', line: 'Pandu langsung hitungin paket yang pas.' }
+        ];
+        var TIPS = {
+            '/recommend': 'Nota paling atas yang paling pas. Sisa uangmu di baris paling bawah.',
+            '/merchants': 'Pilih tab kantin buat lihat peta dan rutenya.',
+            '/about': 'Mau langsung coba? Tekan Coba cari makan di bawah.'
+        };
+        var TIP_DEFAULT = 'Ketik uang makanmu di beranda, nanti Pandu carikan paketnya.';
+
+        function store(key, value) {
+            try {
+                if (value === undefined) return localStorage.getItem(key);
+                localStorage.setItem(key, value);
+            } catch (e) {}
+            return null;
+        }
+
+        // Target ada di halaman dan benar-benar terlihat (bukan hidden / display:none)
+        function usable(el) {
+            return !!el && !el.hidden && (el.offsetWidth > 0 || el.offsetHeight > 0 || el.getClientRects().length > 0);
+        }
+
+        var tpl = document.getElementById('tour-tpl');
+        var askBtn = document.getElementById('ask-pandu');
+        var dialog = null;
+        var returnFocus = null;
+        var onHome = !!document.querySelector('[data-tour="1"]');
+        var tourOpenedDetails = null;
+        var active = null; // { steps: [{target, data}], i, isTour }
+        var currentTarget = null;
+
+        function clearTarget() {
+            if (currentTarget) currentTarget.classList.remove('is-tour-target');
+            currentTarget = null;
+        }
+
+        function setFace(mood) {
+            var face = dialog.querySelector('.tour-pandu');
+            var sprite = face.querySelector('.pandu-sprite');
+            var sheet = face.getAttribute('data-sheet-' + mood);
+            var frames = face.getAttribute('data-frames-' + mood);
+            if (!sheet || !frames) return;
+            face.className = 'pandu pandu--' + mood + ' tour-pandu';
+            face.style.setProperty('--frames', frames);
+            sprite.style.backgroundImage = 'url(' + sheet + ')';
+        }
+
+        function place() {
+            if (!dialog) return;
+            // Tanpa target (tips halaman lain) dialog duduk di dekat tombol Tanya Pandu
+            dialog.classList.toggle('tour--free', !currentTarget);
+            if (window.innerWidth < 720 || !currentTarget) {
+                dialog.style.top = dialog.style.left = '';
+                return;
+            }
+            var rect = currentTarget.getBoundingClientRect();
+            var h = dialog.offsetHeight;
+            var w = dialog.offsetWidth;
+            var top = rect.bottom + 12;
+            if (top + h > window.innerHeight && rect.top - h - 12 > 0) top = rect.top - h - 12;
+            var left = Math.min(Math.max(rect.left, 12), Math.max(12, window.innerWidth - w - 12));
+            dialog.style.top = (top + window.scrollY) + 'px';
+            dialog.style.left = (left + window.scrollX) + 'px';
+        }
+
+        function showStep() {
+            var step = active.steps[active.i];
+            var last = active.i === active.steps.length - 1;
+            clearTarget();
+            if (step.target) {
+                // Panel kantin dan menu tertutup: buka dulu supaya isinya terlihat
+                if (step.target.tagName === 'DETAILS' && !step.target.open) {
+                    tourOpenedDetails = step.target;
+                    step.target.open = true;
+                }
+                currentTarget = step.target;
+                currentTarget.classList.add('is-tour-target');
+                currentTarget.scrollIntoView({ block: 'center' });
+            }
+            setFace(step.data.mood);
+            dialog.querySelector('[data-tour-title]').textContent = step.data.title;
+            dialog.querySelector('[data-tour-line]').textContent = step.data.line;
+            var count = dialog.querySelector('[data-tour-count]');
+            count.textContent = active.isTour ? (active.i + 1) + '/' + active.steps.length : '';
+            count.hidden = !active.isTour;
+            var skip = dialog.querySelector('[data-tour-skip]');
+            skip.hidden = !active.isTour || last;
+            dialog.querySelector('[data-tour-next]').textContent = !active.isTour ? 'Oke' : (last ? 'Mulai cari' : 'Lanjut');
+            place();
+            dialog.querySelector('[data-tour-next]').focus({ preventScroll: true });
+        }
+
+        function closeDialog(focusBudget) {
+            if (!dialog) return;
+            var wasTour = active && active.isTour;
+            clearTarget();
+            if (tourOpenedDetails) {
+                tourOpenedDetails.open = false;
+                tourOpenedDetails = null;
+            }
+            document.removeEventListener('keydown', onKey, true);
+            window.removeEventListener('resize', place);
+            dialog.remove();
+            dialog = null;
+            active = null;
+            if (wasTour) store(TOUR_KEY, 'done');
+            var back = focusBudget && input ? input : returnFocus;
+            returnFocus = null;
+            if (back && document.contains(back) && back.focus) back.focus();
+        }
+
+        function onKey(event) {
+            if (event.key === 'Escape' && dialog) {
+                event.preventDefault();
+                closeDialog(false);
+            }
+        }
+
+        function advance() {
+            if (!active) return;
+            if (active.i >= active.steps.length - 1) {
+                closeDialog(active.isTour);
+                return;
+            }
+            active.i++;
+            showStep();
+        }
+
+        function open(steps, isTour) {
+            if (!tpl || !steps.length) return;
+            if (dialog) closeDialog(false);
+            returnFocus = document.activeElement;
+            dialog = tpl.content.firstElementChild.cloneNode(true);
+            document.body.appendChild(dialog);
+            active = { steps: steps, i: 0, isTour: isTour };
+            dialog.querySelector('[data-tour-skip]').addEventListener('click', function () { closeDialog(false); });
+            dialog.querySelector('[data-tour-next]').addEventListener('click', advance);
+            document.addEventListener('keydown', onKey, true);
+            window.addEventListener('resize', place);
+            showStep();
+        }
+
+        // Langkah yang targetnya tidak ada atau tersembunyi dilewati, tidak pernah melempar galat
+        function tourSteps() {
+            var steps = [];
+            STEPS.forEach(function (data) {
+                var target = document.querySelector('[data-tour="' + data.n + '"]');
+                if (usable(target)) steps.push({ target: target, data: data });
+            });
+            return steps;
+        }
+
+        function startTour() {
+            var steps = tourSteps();
+            if (steps.length) open(steps, true);
+            return steps.length > 0;
+        }
+
+        function openTip() {
+            open([{ target: null, data: { mood: 'lapar', title: 'Kata Pandu', line: TIPS[path] || TIP_DEFAULT } }], false);
+        }
+
+        if (tpl && askBtn) {
+            document.documentElement.classList.add('has-js');
+            askBtn.addEventListener('click', function () {
+                if (dialog) { closeDialog(false); return; }
+                if (!onHome || !startTour()) openTip();
+            });
+        }
+
+        // Mulai sendiri hanya di beranda, kunjungan pertama, dan tidak saat pemuatan sedang tampil
+        if (tpl && askBtn && path === '/' && onHome && store(TOUR_KEY) !== 'done') {
+            setTimeout(function () {
+                if (busy || (loader && !loader.hidden) || dialog) return;
+                startTour();
+            }, 600);
+        }
+
+        // Petunjuk hasil pertama: gelembung kecil di atas nota teratas, sekali saja
+        var lead = document.querySelector('.nota-lead');
+        if (path === '/recommend' && lead && lead.parentNode && store(HINT_KEY) !== 'done') {
+            var hint = document.createElement('div');
+            hint.className = 'hint';
+            hint.setAttribute('role', 'note');
+            var text = document.createElement('span');
+            text.textContent = 'Ini notanya. Totalnya di bawah, sisa uangmu di paling bawah.';
+            var close = document.createElement('button');
+            close.type = 'button';
+            close.className = 'hint-close';
+            close.setAttribute('aria-label', 'Tutup petunjuk');
+            close.textContent = '\u00d7';
+            close.addEventListener('click', function () {
+                store(HINT_KEY, 'done');
+                hint.remove();
+            });
+            hint.appendChild(text);
+            hint.appendChild(close);
+            lead.parentNode.parentNode.insertBefore(hint, lead.parentNode);
+            store(HINT_KEY, 'done');  // muncul sekali saja, juga kalau tidak ditutup
+        }
+    })();
 
     // Direktori kantin: cari dan saring kategori langsung di halaman
     var search = document.getElementById('menu-search-input');
@@ -233,3 +556,27 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 });
+
+/* Scroll rail: Pandu follows page scroll (desktop, motion allowed) */
+(function () {
+    var rail = document.querySelector('.scroll-rail');
+    if (!rail) return;
+    var ticking = false;
+    var mq = window.matchMedia('(min-width: 960px) and (min-height: 500px) and (prefers-reduced-motion: no-preference)');
+    function update() {
+        ticking = false;
+        if (!mq.matches) return;
+        var max = document.documentElement.scrollHeight - window.innerHeight;
+        var p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+        rail.style.setProperty('--p', p.toFixed(4));
+        rail.classList.toggle('is-end', p >= 0.98);
+    }
+    function onScroll() {
+        if (ticking) return;
+        ticking = true;
+        window.requestAnimationFrame(update);
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    update();
+})();

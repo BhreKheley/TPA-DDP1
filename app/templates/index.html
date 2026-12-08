@@ -1,11 +1,13 @@
 {% extends "base.html" %}
 {% from "macros/icons.html" import icon %}
+{% from "macros/pandu.html" import pandu %}
 
 {% block title %}Makan siang sesuai uang saku{% endblock %}
 
 {% block content %}
 <section class="home" aria-labelledby="hero-heading">
     <div class="home-intro">
+        {{ pandu("lapar", 120, "Laper nih. Uang makanmu hari ini berapa?", "hero-pandu", true) }}
         <h1 class="display" id="hero-heading">Makan siang pas di kantong</h1>
         <p class="lead">Ketik berapa uang yang kamu punya. MakSi carikan menu di kantin UI yang cukup, dan kasih tahu sisa uangmu.</p>
         <p class="coverage tabular-nums">
@@ -17,7 +19,7 @@
         <form action="/recommend" method="GET" class="planner-form" id="recommend-form" novalidate>
             {% set f_budget = form.budget if form.budget is defined else "15.000" %}
             {% set f_mode = form.mode if form.mode in ["combo", "tumbler", "flexible"] else "combo" %}
-            <div class="field">
+            <div class="field" data-tour="1">
                 <div class="field-label-row">
                     <label for="budget-input" class="field-label">Uang makanmu</label>
                     <span class="field-hint" id="budget-hint">boleh 15000 atau 15.000</span>
@@ -42,6 +44,7 @@
                 <p class="field-error" id="budget-error" role="alert" {% if not budget_error %}hidden{% endif %}>{{ icon("alert", 16) }}<span>{{ budget_error or "" }}</span></p>
             </div>
 
+            <div class="tour-group" data-tour="2">
             <div class="presets" role="group" aria-label="Pilih jumlah uang">
                 {% for amount, mode in [(10000, 'tumbler'), (15000, 'combo'), (20000, 'combo'), (25000, 'combo')] %}
                 {% set on = f_budget | replace(".", "") == amount | string %}
@@ -86,8 +89,9 @@
                     </label>
                 </div>
             </fieldset>
+            </div>
 
-            <details class="more" {% if form.canteen or form.dietary %}open{% endif %}>
+            <details class="more" data-tour="3" {% if form.canteen or form.dietary %}open{% endif %}>
                 <summary class="more-toggle">
                     {{ icon("sliders", 18) }}
                     <span class="more-label">Kantin dan menu</span>
@@ -118,7 +122,7 @@
                 </div>
             </details>
 
-            <button type="submit" class="btn btn-primary btn-lg btn-block" id="submit-search-btn">
+            <button type="submit" class="btn btn-primary btn-lg btn-block" id="submit-search-btn" data-tour="4">
                 {{ icon("search", 20) }}
                 <span>Cari makan</span>
             </button>
@@ -126,31 +130,44 @@
     </div>
 </section>
 
-<section class="steps" aria-labelledby="steps-heading">
-    <h2 class="section-title" id="steps-heading">Cara pakainya</h2>
-    <ol class="steps-list">
-        <li class="step">
-            <span class="step-num tabular-nums" aria-hidden="true">1</span>
-            <div>
-                <h3>Ketik uangmu</h3>
-                <p>Atau tekan salah satu angka di bawahnya. Tidak perlu daftar akun.</p>
-            </div>
+<section class="howto" aria-labelledby="howto-heading">
+    <div class="steps-head">
+        <h2 class="section-title" id="howto-heading">Cara Kerja</h2>
+        <a href="/about#cara-kerja" class="link-arrow">Lihat cara kerja lengkap{{ icon("arrow-right", 16) }}</a>
+    </div>
+    <ol class="howto-list">
+        {% for mood, title, line in [
+            ("semangat", "Ketik uang makan", "Boleh 15000 atau 15.000. Tidak perlu daftar akun."),
+            ("lapar", "Pilih cara makan", "Makan dan minum, bawa tumbler, atau sekadar jajan."),
+            ("menghitung", "Pandu menghitung", "Pandu mencari menu yang muat di uangmu."),
+            ("menunjuk", "Jalan ke kantin", "Hasilnya seperti nota: menu, harga, dan sisa uangmu."),
+        ] %}
+        <li class="howto-card">
+            <span class="howto-num" aria-hidden="true">{{ loop.index }}</span>
+            {{ pandu(mood, 72) }}
+            <h3>{{ title }}</h3>
+            <p>{{ line }}</p>
         </li>
-        <li class="step">
-            <span class="step-num tabular-nums" aria-hidden="true">2</span>
-            <div>
-                <h3>Pilih cara makan</h3>
-                <p>Makan lengkap, makan saja karena sudah bawa minum, atau sekadar jajan.</p>
-            </div>
-        </li>
-        <li class="step">
-            <span class="step-num tabular-nums" aria-hidden="true">3</span>
-            <div>
-                <h3>Lihat hasilnya</h3>
-                <p>Setiap pilihan tampil seperti nota: menu, harga, dan sisa uangmu.</p>
-            </div>
-        </li>
+        {% endfor %}
     </ol>
+</section>
+
+<section class="why" aria-labelledby="why-heading">
+    <h2 class="section-title" id="why-heading">Kenapa MakSi</h2>
+    <ul class="why-list">
+        <li class="why-item">
+            <h3>Harga dicatat langsung dari kantin</h3>
+            <p>Tim mencatat harga di stan, jadi angkanya bukan tebakan.</p>
+        </li>
+        <li class="why-item">
+            <h3>Satu paket, satu kantin</h3>
+            <p>Makanan dan minuman dalam satu paket dijual di tempat yang sama, jadi kamu tidak bolak-balik.</p>
+        </li>
+        <li class="why-item">
+            <h3>Tanpa daftar, tanpa login</h3>
+            <p>Ketik uangmu, langsung dapat hasil.</p>
+        </li>
+    </ul>
 </section>
 
 <section class="canteens" aria-labelledby="canteen-dir-heading">
@@ -169,10 +186,13 @@
                 <span class="canteen-meta tabular-nums">
                     <span class="canteen-price">{% if c.min_price is not none %}mulai {{ c.min_price | format_rupiah }}{% else %}semua menu habis{% endif %}</span>
                     <span class="muted">{{ c.merchant_count }} stan · {{ c.available_count }} menu</span>
+                    {% if c.checked_at %}<span class="muted">Dicek tim {{ c.checked_at | tanggal }}</span>{% endif %}
                 </span>
             </a>
+            <a href="{{ c.maps.open }}" class="maps-link" target="_blank" rel="noopener">Buka di Maps<span class="sr-only"> {{ c.canteen_name }}</span></a>
         </li>
         {% endfor %}
     </ul>
 </section>
+<div class="scroll-rail" aria-hidden="true"><span class="scroll-rail-pandu"></span></div>
 {% endblock %}

@@ -27,7 +27,19 @@
 </head>
 <body>
     {% from "macros/icons.html" import mark, icon %}
+    {% from "macros/pandu.html" import pandu %}
     <div class="page-progress" aria-hidden="true"></div>
+
+    <div class="maksi-loader" id="maksi-loader" role="status" aria-live="polite" hidden>
+        <div class="maksi-loader-card">
+            {{ pandu("menghitung", 112) }}
+            <p class="maksi-loader-title">Pandu lagi ngitung</p>
+            <p class="maksi-loader-line" id="maksi-loader-line"></p>
+            <p class="maksi-loader-sub tabular-nums" id="maksi-loader-sub"></p>
+            <div class="maksi-loader-bar" aria-hidden="true"><span></span></div>
+        </div>
+    </div>
+
     <a href="#main-content" class="skip-link">Langsung ke konten</a>
 
     <header class="topbar">
@@ -42,6 +54,9 @@
                 </li>
                 <li>
                     <a href="/merchants" class="nav-link" {% if request.path == '/merchants' %}aria-current="page"{% endif %}>Kantin</a>
+                </li>
+                <li>
+                    <a href="/about" class="nav-link" {% if request.path == '/about' %}aria-current="page"{% endif %}>Tentang</a>
                 </li>
                 <li>
                     <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Ganti tema" hidden>
@@ -67,15 +82,40 @@
                 <p>Makan siang sesuai uang saku. Proyek DDP1 Gasal 2026/2027, Fasilkom Universitas Indonesia. Bukan aplikasi resmi UI.</p>
             </div>
             <div class="footer-team">
-                <h2>Kelompok 5</h2>
+                <h2><a href="/about#tim" class="footer-team-link">Kelompok 5</a></h2>
                 <ul>
-                    <li><span>Bhre Nabil Faeyza</span><span class="muted">Logika inti dan pengujian</span></li>
-                    <li><span>Naisya Alikha Putri</span><span class="muted">Data kantin dan alur pengguna</span></li>
-                    <li><span>Johannes Praba Aji</span><span class="muted">Aplikasi web dan CI</span></li>
+                    <li><span>Bhre Nabil Faeyza</span><span class="muted">Logika hitung dan pengujian</span></li>
+                    <li><span>Naisya Alikha Putri</span><span class="muted">Data kantin dan alur layar</span></li>
+                    <li><span>Johannes Praba Aji</span><span class="muted">Tampilan web dan rilis</span></li>
                 </ul>
             </div>
         </div>
     </footer>
+
+    {% if not request.path.startswith('/admin') %}
+    {# Tanya Pandu dan dialog tur: tersembunyi sampai JS menambahkan .has-js, jadi tanpa JS tidak ada tombol mati #}
+    <button type="button" class="ask-pandu" id="ask-pandu" aria-label="Tanya Pandu" title="Tanya Pandu">
+        <span class="ask-pandu-face" style="background-image:url({{ url_for('static', filename='brand/pandu/pandu-lapar-sheet.svg') }})" aria-hidden="true"></span>
+    </button>
+    <template id="tour-tpl">
+        <div class="tour" role="dialog" aria-modal="false" aria-labelledby="tour-title" aria-describedby="tour-line" tabindex="-1">
+            <figure class="pandu pandu--lapar tour-pandu" style="--pandu-size:64px;--frames:3"
+                data-sheet-lapar="{{ url_for('static', filename='brand/pandu/pandu-lapar-sheet.svg') }}" data-frames-lapar="{{ PANDU_MOODS['lapar'] }}"
+                data-sheet-melambai="{{ url_for('static', filename='brand/pandu/pandu-melambai-sheet.svg') }}" data-frames-melambai="{{ PANDU_MOODS['melambai'] }}">
+                <span class="pandu-sprite" style="background-image:url({{ url_for('static', filename='brand/pandu/pandu-lapar-sheet.svg') }})" aria-hidden="true"></span>
+            </figure>
+            <div class="tour-body">
+                <p class="tour-count tabular-nums" data-tour-count></p>
+                <h2 class="tour-title" id="tour-title" data-tour-title></h2>
+                <p class="tour-line" id="tour-line" data-tour-line></p>
+                <div class="tour-actions">
+                    <button type="button" class="btn tour-skip" data-tour-skip>Lewati</button>
+                    <button type="button" class="btn btn-primary tour-next" data-tour-next>Lanjut</button>
+                </div>
+            </div>
+        </div>
+    </template>
+    {% endif %}
 
     <script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
 </body>

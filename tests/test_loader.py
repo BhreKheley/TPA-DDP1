@@ -9,6 +9,7 @@ Tests:
 6. Helper functions: extract_all_items and filter_items
 """
 
+import json
 from dataclasses import FrozenInstanceError
 from pathlib import Path
 from typing import Any, Callable, Dict, List
@@ -22,9 +23,11 @@ from core.loader import (
     MealFinderDataError,
     MenuItem,
     Merchant,
+    canteen_matches,
     extract_all_items,
     filter_items,
     load_merchants,
+    parse_merchants,
 )
 
 
@@ -41,7 +44,7 @@ class TestRealDatasetLoading:
     def test_real_merchants_canteen_coverage(self):
         merchants = load_merchants("data/merchants.json", strict=True)
         canteen_names = {m.canteen_name for m in merchants}
-        expected_canteens = {"Dallas", "Takor", "Kansas", "Pusgiwa", "Kantek", "Balgebun"}
+        expected_canteens = {"Dallas", "Takor", "Kansas", "Pusgiwa", "Kantek", "Kancil"}
         for expected in expected_canteens:
             assert any(expected.lower() in c.lower() for c in canteen_names), f"Missing canteen {expected}"
 
@@ -241,3 +244,26 @@ class TestHelperFunctions:
             assert it.price <= 12000
             assert "dallas" in it.canteen_name.lower()
             assert "vegetarian" in it.dietary_tags
+
+
+class TestCheckedAtAndKancil:
+    """checked_at is an optional ISO date; the old Balgebun name still finds Kancil."""
+
+    def test_checked_at_optional_and_validated(self, sample_merchants_raw_dict: Dict[str, Any]):
+        base = sample_merchants_raw_dict["merchants"][0]
+        assert parse_merchants([dict(base, checked_at="2026-12-08")])[0].checked_at == "2026-12-08"
+        assert parse_merchants([base])[0].checked_at is None
+        assert parse_merchants([dict(base, checked_at=None)])[0].checked_at is None
+        for bad in ["2026-13-40", "kemarin", 20261208, "20261208", "2026-W50-1"]:
+            with pytest.raises(DataValidationError):
+                parse_merchants([dict(base, checked_at=bad)])
+
+    def test_balgebun_alias_matches_kancil(self):
+        assert canteen_matches("balgebun", "Kancil (Kantin Pacil) Fasilkom")
+        assert canteen_matches("kancil", "Kancil (Kantin Pacil) Fasilkom")
+        assert not canteen_matches("balgebun", "Kansas (Kantin Sastra)")
+
+    def test_real_data_has_no_balgebun_and_no_dates(self):
+        raw = json.loads(Path("data/merchants.json").read_text(encoding="utf-8"))
+        assert "Balgebun" not in json.dumps(raw)
+        assert all("checked_at" not in m for m in raw)

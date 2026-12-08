@@ -485,12 +485,12 @@
   },
   {
     "id": "m_fasilkom_01",
-    "name": "Warung Mbak Yanti Balgebun",
+    "name": "Warung Mbak Yanti",
     "canteen_id": "fasilkom",
-    "canteen_name": "Balgebun (Kantin Fasilkom)",
+    "canteen_name": "Kancil (Kantin Pacil) Fasilkom",
     "faculty": "Fasilkom UI",
     "rating": 4.9,
-    "description": "Warung makan andalan mahasiswa Ilmu Komputer di area Balik Gedung Bundar (Balgebun) Fasilkom UI.",
+    "description": "Warung makan andalan mahasiswa Ilmu Komputer di Kancil (Kantin Pacil) Fasilkom UI.",
     "items": [
       {
         "id": "fasilkom_food_01",
@@ -533,7 +533,7 @@
         "satisfaction_score": 84.0,
         "dietary_tags": ["halal", "non-spicy", "vegetarian"],
         "calories": 190,
-        "description": "Jamur tiram goreng tepung gurih renyah untuk teman belajar di Balgebun.",
+        "description": "Jamur tiram goreng tepung gurih renyah untuk teman belajar di Kancil.",
         "is_available": true
       },
       {

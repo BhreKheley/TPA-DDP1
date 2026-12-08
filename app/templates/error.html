@@ -1,12 +1,13 @@
 {% extends "base.html" %}
 {% from "macros/icons.html" import icon %}
+{% from "macros/pandu.html" import pandu %}
 
 {% block title %}{{ title }}{% endblock %}
 
 {% block content %}
 <section class="short">
     <div class="notice">
-        <span class="notice-icon">{{ icon("alert", 20) }}</span>
+        {{ pandu(mood, 96, say) }}
         <div>
             <h1 class="page-title">{{ title }}</h1>
             <p>{{ message }}</p>

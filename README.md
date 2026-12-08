@@ -52,7 +52,7 @@ Sistem dibangun menggunakan prinsip pemisahan tanggung jawab (*separation of con
    - Dibangun dengan Flask menggunakan *application factory pattern* (`create_app`).
    - Menyediakan antarmuka web responsif (`/`, `/recommend`, `/merchants`) serta endpoint JSON (`/api/recommend`, `/api/merchants`).
 4. **Pengujian Otomatis & CI/CD (`tests/`, `.github/workflows/ci.yml`):**
-   - Pengujian unit, rute web, dan harness 4-tier E2E (163 kasus uji pytest + 69 skenario E2E).
+   - Pengujian unit, rute web, dan harness 4-tier E2E (250 kasus uji pytest).
    - Pipeline GitHub Actions menjalankan linting `flake8` dan pengujian `pytest` pada Python 3.10, 3.11, dan 3.12.
 
 ---
@@ -65,7 +65,7 @@ Dataset `data/merchants.json` memuat **10 stan makanan dengan 41 menu (40 tersed
 2. **Takor (Taman Korea)** - FISIP UI (area yang dulunya dikenal sebagai Balsem / Balik Semak)
 3. **Kansas (Kantin Sastra)** - FIB UI (bangunan beratap kerucut khas Fakultas Ilmu Pengetahuan Budaya)
 4. **Kantek (Kantin Teknik)** - FT UI (area Fakultas Teknik dekat Jembatan Teksas)
-5. **Balgebun (Kantin Fasilkom)** - Fasilkom UI (kantin area Balik Gedung Bundar)
+5. **Kancil (Kantin Pacil) Fasilkom** - Fasilkom UI (ID `fasilkom`; tautan lama dengan nama `balgebun` tetap terbuka)
 6. **Pusgiwa (Pusat Kegiatan Mahasiswa)** - Gedung Pusgiwa UI
 
 ---
@@ -135,7 +135,14 @@ python run.py
 ```
 Atau klik dua kali `start.bat` pada Windows. Buka `http://127.0.0.1:5000` di peramban.
 
-### 4. Menjalankan Pengujian & Linting
+### 4. Membuat ulang gambar maskot Pandu
+Gambar Pandu (`app/static/brand/pandu/*.svg`) dibuat oleh skrip Python standar dan sudah ada di repo, jadi tidak perlu dijalankan untuk memakai aplikasi. Jalankan hanya setelah mengubah desain Pandu:
+```bash
+python scripts/build_pandu.py          # tulis ulang SVG
+python scripts/build_pandu.py --check  # pastikan SVG di repo sama dengan skrip (keluar 0 kalau sama)
+```
+
+### 5. Menjalankan Pengujian & Linting
 ```bash
 pytest -v
 python tests/e2e/run_e2e.py

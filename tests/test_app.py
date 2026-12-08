@@ -15,8 +15,12 @@ Tests cover:
 9. Custom 404 error page and API JSON error handling.
 """
 
+import json
+from pathlib import Path
+
 import pytest
 from app import create_app
+from app.routes import CANTEEN_NOTES, CANTEEN_PLACES, maps_urls
 
 
 @pytest.fixture
@@ -107,6 +111,21 @@ class TestWebRoutesStatusAndContent:
         assert response.status_code == 200
         html = response.get_data(as_text=True)
         assert "Dallas" in html
+
+    def test_get_about_page_200(self, client):
+        """GET /about shows the team and a real example receipt computed from the data."""
+        response = client.get("/about")
+        assert response.status_code == 200
+        html = response.get_data(as_text=True)
+        assert "Bhre Nabil Faeyza" in html
+        assert "Naisya Alikha Putri" in html
+        assert "Johannes Praba Aji" in html
+
+    def test_about_page_shows_a_real_example_receipt(self):
+        """With the real canteen data, /about computes one example package for Rp 15.000."""
+        html = create_app({"TESTING": True}).test_client().get("/about").get_data(as_text=True)
+        assert 'class="nota nota-lead"' in html
+        assert "Rp 15.000" in html
 
     def test_get_recommend_without_params_200(self, client):
         """GET /recommend without query params returns 200 and renders initial/empty state cleanly."""
@@ -475,3 +494,173 @@ class TestErrorHandlers:
         """Sending unsupported HTTP method returns 405 Method Not Allowed cleanly."""
         response = client.delete("/")
         assert response.status_code == 405
+
+
+class TestOldCanteenName:
+    """The old name Balgebun still prefills the Kancil canteen on the home page."""
+
+    def test_balgebun_query_prefills_kancil(self):
+        real_app = create_app({"TESTING": True, "DATA_PATH": "data/merchants.json"})
+        real_client = real_app.test_client()
+        for query in ("Balgebun", "balgebun"):
+            html = real_client.get(f"/?canteen={query}").get_data(as_text=True)
+            assert 'value="Kancil (Kantin Pacil) Fasilkom" selected' in html
+
+
+def test_404_shows_sleeping_pandu(client):
+    r = client.get("/nope")
+    assert r.status_code == 404
+    assert b"pandu--tidur" in r.data
+    assert b"Zzz... halaman ini nggak ada." in r.data
+
+
+def test_405_shows_sleeping_pandu(client):
+    r = client.post("/")
+    assert r.status_code == 405
+    assert b"pandu--tidur" in r.data
+
+
+def test_error_handlers_500_and_400_use_pusing(app):
+    from werkzeug.exceptions import BadRequest
+
+    @app.route("/boom400")
+    def boom400():
+        raise BadRequest()
+
+    app.config["PROPAGATE_EXCEPTIONS"] = False
+    r = app.test_client().get("/boom400")
+    assert r.status_code == 400
+    assert b"pandu--pusing" in r.data
+    assert b"Aduh, ada yang error. Coba lagi sebentar ya." in r.data
+
+
+def test_api_404_still_json(client):
+    assert client.get("/api/nope").is_json
+
+
+def test_results_insufficient_shows_sedih(client):
+    r = client.get("/recommend?budget=1000")
+    assert b"pandu--sedih" in r.data
+    assert b"Yah, masih kurang" in r.data
+
+
+def test_results_success_shows_pandu(client):
+    r = client.get("/recommend?budget=50000")
+    assert b"pandu--bangga" in r.data or b"pandu--kenyang" in r.data
+
+
+def test_results_no_match_shows_bingung(client):
+    r = client.get("/recommend?budget=50000&canteen=Kantin+Tidak+Ada")
+    assert b"pandu--bingung" in r.data
+    assert b"Nggak ada menu yang cocok. Coba hapus filter?" in r.data
+
+
+def test_home_has_lapar_pandu(client):
+    r = client.get("/")
+    assert b"pandu--lapar" in r.data
+    assert b"Laper nih. Uang makanmu hari ini berapa?" in r.data
+
+
+# --- Peta per kantin dan tanggal "Dicek tim" ---
+
+_REAL_DATA = Path(__file__).resolve().parent.parent / "data" / "merchants.json"
+
+
+@pytest.fixture
+def real_client():
+    return create_app({"TESTING": True, "DATA_PATH": str(_REAL_DATA)}).test_client()
+
+
+@pytest.fixture
+def client_with_dated_data(tmp_path):
+    data = json.loads(_REAL_DATA.read_text(encoding="utf-8"))
+    for m in (data["merchants"] if isinstance(data, dict) else data):
+        if m["canteen_id"] == "fasilkom":
+            m["checked_at"] = "2026-12-08"
+    path = tmp_path / "merchants.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    return create_app({"TESTING": True, "DATA_PATH": str(path)}).test_client()
+
+
+def test_kancil_page_has_map_and_route(real_client):
+    html = real_client.get("/merchants?canteen=fasilkom").get_data(as_text=True)
+    assert "Kancil (Kantin Pacil) Fasilkom" in html
+    assert "output=embed" in html and "maps/dir/?api=1&amp;destination=" in html
+    assert "pandu--menunjuk" in html
+
+
+def test_maps_urls_fallback_encodes_name():
+    u = maps_urls("baru", "Kantin Baru & Jaya")
+    assert "Kantin+Baru+%26+Jaya%2C+Universitas+Indonesia%2C+Depok" in u["route"]
+    assert "Kantin+Baru+%26+Jaya" in u["embed"] and "Kantin+Baru+%26+Jaya" in u["open"]
+
+
+def test_no_checked_text_when_dates_empty(real_client):
+    assert "Dicek tim" not in real_client.get("/merchants?canteen=fasilkom").get_data(as_text=True)
+
+
+def test_home_canteen_card_shows_check_date(client_with_dated_data, real_client):
+    assert "Dicek tim 8 Des 2026" in client_with_dated_data.get("/").get_data(as_text=True)
+    assert "Dicek tim" not in real_client.get("/").get_data(as_text=True)
+
+
+def test_checked_text_when_dated(client_with_dated_data):
+    assert "Dicek tim 8 Des 2026" in client_with_dated_data.get("/merchants?canteen=fasilkom").get_data(as_text=True)
+
+
+def test_all_tab_has_no_iframe(real_client):
+    html = real_client.get("/merchants").get_data(as_text=True)
+    assert "<iframe" not in html
+    assert "Buka di Maps" in html
+
+
+def test_home_canteen_cards_link_to_maps(real_client):
+    assert "Buka di Maps" in real_client.get("/").get_data(as_text=True)
+
+
+def test_every_canteen_note_has_a_place():
+    assert set(CANTEEN_NOTES) <= set(CANTEEN_PLACES)
+
+
+def test_map_block_attributes(real_client):
+    html = real_client.get("/merchants?canteen=fasilkom").get_data(as_text=True)
+    assert 'target="_blank" rel="noopener">Rute<' in html
+    assert 'title="Peta Kancil (Kantin Pacil) Fasilkom"' in html
+    assert 'loading="lazy"' in html and 'referrerpolicy="no-referrer-when-downgrade"' in html
+
+
+def test_home_has_maps_link_href(real_client):
+    html = real_client.get("/").get_data(as_text=True)
+    assert 'class="maps-link" target="_blank" rel="noopener"' in html
+    assert "https://www.google.com/maps/search/?api=1&amp;query=" in html
+
+
+JARGON = ["knapsack", "skor", "kepuasan", "algoritma", "dynamic programming"]
+
+
+@pytest.mark.parametrize("path", ["/", "/about", "/merchants", "/recommend?budget=15000"])
+def test_no_jargon_for_visitors(client, path):
+    html = client.get(path).get_data(as_text=True).lower()
+    assert not [w for w in JARGON if w in html]
+
+
+def test_about_sections_and_team(client):
+    html = client.get("/about").get_data(as_text=True)
+    for h in ["Kenapa MakSi Ada", "Cara Kerja", "Dari Mana Datanya", "Tim Kami"]:
+        assert h in html
+    for n in ["Bhre Nabil Faeyza", "Naisya Alikha Putri", "Johannes Praba Aji"]:
+        assert n in html
+    assert "pandu--melambai" in html
+    assert 'id="cara-kerja"' in html and 'id="tim"' in html
+
+
+def test_home_has_howto_and_why(client):
+    html = client.get("/").get_data(as_text=True)
+    assert "Cara Kerja" in html and "Kenapa MakSi" in html
+
+
+def test_home_has_four_tour_targets(client):
+    html = client.get("/").get_data(as_text=True)
+    assert all(f'data-tour="{i}"' in html for i in "1234")
+    assert 'id="tour-tpl"' in html
+    assert 'aria-label="Tanya Pandu"' in html

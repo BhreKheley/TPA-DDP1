@@ -7,11 +7,14 @@ ADMIN_USERS is a JSON object of name -> password hash, for example
 """
 
 import copy
+import csv
 import hmac
+import io
 import json
 import os
 import re
 import secrets
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
 from flask import (
@@ -97,17 +100,73 @@ def logout():
     return redirect(url_for("main.index"))
 
 
+def _dashboard_context(data: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Numbers for the summary cards, availability per canteen, the menu table, and data to check."""
+    groups: Dict[str, List[Dict[str, Any]]] = {}
+    canteens: Dict[str, Dict[str, Any]] = {}
+    rows: List[Dict[str, Any]] = []
+    warnings: List[Dict[str, str]] = []
+    labels = dict(CATEGORIES)
+
+    for merchant in sorted(data, key=lambda m: (m["canteen_name"], m["name"])):
+        groups.setdefault(merchant["canteen_name"], []).append(merchant)
+        canteen = canteens.setdefault(merchant["canteen_id"], {
+            "canteen_id": merchant["canteen_id"], "canteen_name": merchant["canteen_name"],
+            "merchant_count": 0, "total_items": 0, "available_items": 0, "min_price": None,
+        })
+        canteen["merchant_count"] += 1
+        available_here = 0
+        for item in merchant["items"]:
+            available = item.get("is_available", True)
+            canteen["total_items"] += 1
+            if available:
+                available_here += 1
+                canteen["available_items"] += 1
+                if canteen["min_price"] is None or item["price"] < canteen["min_price"]:
+                    canteen["min_price"] = item["price"]
+            rows.append({
+                "merchant_id": merchant["id"], "merchant_name": merchant["name"],
+                "canteen_id": merchant["canteen_id"], "canteen_name": merchant["canteen_name"],
+                "item_id": item["id"], "name": item["name"], "price": item["price"],
+                "category": item["category"], "category_label": labels.get(item["category"], item["category"]),
+                "is_available": available,
+            })
+        if merchant["items"] and not available_here:
+            warnings.append({"target": merchant["id"],
+                             "text": f"Semua menu {merchant['name']} ({merchant['canteen_name']}) ditandai habis."})
+
+    canteen_stats = sorted(canteens.values(), key=lambda c: c["canteen_name"])
+    for canteen in canteen_stats:
+        total = canteen["total_items"]
+        canteen["pct"] = round(100 * canteen["available_items"] / total) if total else 0
+        if canteen["merchant_count"] > 1 and canteen["total_items"] and not canteen["available_items"]:
+            warnings.append({"target": "", "text": f"Tidak ada menu tersedia di {canteen['canteen_name']}."})
+
+    prices = [row["price"] for row in rows]
+    available_count = sum(row["is_available"] for row in rows)
+    kpi = {
+        "total_canteens": len(canteen_stats),
+        "total_merchants": len(data),
+        "total_items": len(rows),
+        "available_items": available_count,
+        "soldout_items": len(rows) - available_count,
+        "availability_pct": round(100 * available_count / len(rows)) if rows else 0,
+        "min_price": min(prices, default=0),
+        "avg_price": round(sum(prices) / len(prices)) if prices else 0,
+    }
+    return {"groups": groups, "canteen_stats": canteen_stats, "flat_items": rows,
+            "kpi": kpi, "health_warnings": warnings, "categories": CATEGORIES}
+
+
 @admin_bp.route("")
 def dashboard():
     data = current_app.store.latest()
-    groups: Dict[str, List[Dict[str, Any]]] = {}
-    for merchant in sorted(data, key=lambda m: (m["canteen_name"], m["name"])):
-        groups.setdefault(merchant["canteen_name"], []).append(merchant)
+    ctx = _dashboard_context(data)
     return render_template(
         "admin/dashboard.html",
-        groups=groups,
         versions=current_app.store.versions(15),
         keeps_history=current_app.store.keeps_history,
+        **ctx,
     )
 
 
@@ -127,6 +186,7 @@ def merchant(merchant_id: str):
         return _render_merchant(edited, canteens, errors), 400
 
     def change(current):
+        _stamp(edited)
         current = [m for m in current if m["id"] != edited["id"]]
         position = next((i for i, m in enumerate(data) if m["id"] == edited["id"]), len(current))
         current.insert(position, edited)
@@ -162,11 +222,30 @@ def toggle_item(merchant_id: str, item_id: str):
         merchant_data = _find(current, merchant_id) or abort(404)
         item = next((i for i in merchant_data["items"] if i["id"] == item_id), None) or abort(404)
         item["is_available"] = not item.get("is_available", True)
+        _stamp(merchant_data)
         return current
 
     error = _save(change, f"Ubah status menu {item_id}")
     if error:
         flash(error)
+    return redirect(url_for("admin.dashboard") + f"#{merchant_id}")
+
+
+@admin_bp.route("/merchant/<merchant_id>/restock", methods=["POST"])
+def restock_merchant(merchant_id: str):
+    """Mark every item in one merchant available again in a single click."""
+    target = _find(current_app.store.latest(), merchant_id) or abort(404)
+
+    def change(current):
+        current = copy.deepcopy(current)
+        merchant_data = _find(current, merchant_id) or abort(404)
+        for item in merchant_data["items"]:
+            item["is_available"] = True
+        _stamp(merchant_data)
+        return current
+
+    error = _save(change, f"Pulihkan stok semua menu {target['name']}")
+    flash(error or f"Semua menu {target['name']} ditandai tersedia.")
     return redirect(url_for("admin.dashboard") + f"#{merchant_id}")
 
 
@@ -192,6 +271,48 @@ def export():
                     headers={"Content-Disposition": "attachment; filename=merchants.json"})
 
 
+def _csv_cell(value: Any) -> str:
+    text = "" if value is None else str(value)
+    if text.startswith(("=", "+", "-", "@", "\t", "\r")):
+        return "'" + text
+    return text
+
+
+@admin_bp.route("/export.csv")
+def export_csv():
+    """Export flattened menu catalog as UTF-8 CSV for spreadsheet review."""
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow([
+        "canteen_id", "canteen_name", "faculty", "merchant_id", "merchant_name",
+        "rating", "item_id", "item_name", "category", "price",
+        "satisfaction_score", "calories", "is_available", "dietary_tags",
+    ])
+    for m in current_app.store.latest():
+        for item in m.get("items", []):
+            writer.writerow([
+                _csv_cell(m.get("canteen_id")),
+                _csv_cell(m.get("canteen_name")),
+                _csv_cell(m.get("faculty")),
+                _csv_cell(m.get("id")),
+                _csv_cell(m.get("name")),
+                _csv_cell(m.get("rating")),
+                _csv_cell(item.get("id")),
+                _csv_cell(item.get("name")),
+                _csv_cell(item.get("category")),
+                _csv_cell(item.get("price")),
+                _csv_cell(item.get("satisfaction_score")),
+                _csv_cell(item.get("calories")),
+                _csv_cell(item.get("is_available", True)),
+                _csv_cell(", ".join(item.get("dietary_tags", []))),
+            ])
+    return Response(
+        buf.getvalue(),
+        mimetype="text/csv; charset=utf-8",
+        headers={"Content-Disposition": "attachment; filename=maksi_menus.csv"},
+    )
+
+
 def _save(change, note: str) -> Optional[str]:
     """Apply change to the newest data and store it. Returns an error message, or None."""
     try:
@@ -200,6 +321,11 @@ def _save(change, note: str) -> Optional[str]:
         return f"Data tidak disimpan: {err}"
     current_app.clear_data_cache()
     return None
+
+
+def _stamp(merchant_data: Dict[str, Any]) -> None:
+    """Record today (WIB, UTC+7) as the date the stall's data was last checked."""
+    merchant_data["checked_at"] = datetime.now(timezone(timedelta(hours=7))).date().isoformat()
 
 
 def _find(data: List[Dict[str, Any]], merchant_id: str) -> Optional[Dict[str, Any]]:
