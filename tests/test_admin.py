@@ -261,3 +261,9 @@ def form_fields(html):
             value = re.search(r'value="([^"]*)"', tag)
             fields[name] = html_lib.unescape(value.group(1)) if value else ""
     return fields
+
+
+def test_admin_has_no_ask_pandu(client):
+    login(client)
+    assert "ask-pandu" not in client.get("/admin").get_data(as_text=True)
+    assert "ask-pandu" not in client.get("/admin/login").get_data(as_text=True)

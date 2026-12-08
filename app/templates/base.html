@@ -92,6 +92,31 @@
         </div>
     </footer>
 
+    {% if not request.path.startswith('/admin') %}
+    {# Tanya Pandu dan dialog tur: tersembunyi sampai JS menambahkan .has-js, jadi tanpa JS tidak ada tombol mati #}
+    <button type="button" class="ask-pandu" id="ask-pandu" aria-label="Tanya Pandu" title="Tanya Pandu">
+        <span class="ask-pandu-face" style="background-image:url({{ url_for('static', filename='brand/pandu/pandu-lapar-sheet.svg') }})" aria-hidden="true"></span>
+    </button>
+    <template id="tour-tpl">
+        <div class="tour" role="dialog" aria-modal="false" aria-labelledby="tour-title" tabindex="-1">
+            <figure class="pandu pandu--lapar tour-pandu" style="--pandu-size:64px;--frames:3"
+                data-sheet-lapar="{{ url_for('static', filename='brand/pandu/pandu-lapar-sheet.svg') }}" data-frames-lapar="{{ PANDU_MOODS['lapar'] }}"
+                data-sheet-melambai="{{ url_for('static', filename='brand/pandu/pandu-melambai-sheet.svg') }}" data-frames-melambai="{{ PANDU_MOODS['melambai'] }}">
+                <span class="pandu-sprite" style="background-image:url({{ url_for('static', filename='brand/pandu/pandu-lapar-sheet.svg') }})" aria-hidden="true"></span>
+            </figure>
+            <div class="tour-body">
+                <p class="tour-count tabular-nums" data-tour-count></p>
+                <h2 class="tour-title" id="tour-title" data-tour-title></h2>
+                <p class="tour-line" data-tour-line></p>
+                <div class="tour-actions">
+                    <button type="button" class="btn tour-skip" data-tour-skip>Lewati</button>
+                    <button type="button" class="btn btn-primary tour-next" data-tour-next>Lanjut</button>
+                </div>
+            </div>
+        </div>
+    </template>
+    {% endif %}
+
     <script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
 </body>
 </html>

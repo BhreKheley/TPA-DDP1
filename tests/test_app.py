@@ -652,3 +652,10 @@ def test_about_sections_and_team(client):
 def test_home_has_howto_and_why(client):
     html = client.get("/").get_data(as_text=True)
     assert "Cara Kerja" in html and "Kenapa MakSi" in html
+
+
+def test_home_has_four_tour_targets(client):
+    html = client.get("/").get_data(as_text=True)
+    assert all(f'data-tour="{i}"' in html for i in "1234")
+    assert 'id="tour-tpl"' in html
+    assert 'aria-label="Tanya Pandu"' in html

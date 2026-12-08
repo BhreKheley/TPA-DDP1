@@ -290,6 +290,218 @@ document.addEventListener('DOMContentLoaded', function () {
         presets.forEach(function (btn) { btn.addEventListener('click', reactHero); });
     }
 
+    // ===== Pemandu Pandu: tur kunjungan pertama, Tanya Pandu, dan petunjuk hasil pertama =====
+    // Seluruh blok ini hanya tambahan: tanpa JavaScript halaman tetap utuh.
+    (function () {
+        var TOUR_KEY = 'maksi-tour';
+        var HINT_KEY = 'maksi-hint-result';
+        var path = location.pathname;
+        var STEPS = [
+            { n: '1', mood: 'melambai', title: 'Ketik uang makanmu', line: 'Boleh 15000, 15.000, atau Rp 15.000.' },
+            { n: '2', mood: 'lapar', title: 'Pilih cara makan', line: 'Makan dan minum, bawa tumbler, atau jajan saja.' },
+            { n: '3', mood: 'lapar', title: 'Atur kantin kalau perlu', line: 'Pilih kantin terdekat, halal, atau tidak pedas.' },
+            { n: '4', mood: 'lapar', title: 'Tekan Cari makan', line: 'Pandu langsung hitungin paket yang pas.' }
+        ];
+        var TIPS = {
+            '/recommend': 'Nota paling atas yang paling pas. Sisa uangmu di baris paling bawah.',
+            '/merchants': 'Pilih tab kantin buat lihat peta dan rutenya.',
+            '/about': 'Mau langsung coba? Tekan Coba cari makan di bawah.'
+        };
+        var TIP_DEFAULT = 'Ketik uang makanmu di beranda, nanti Pandu carikan paketnya.';
+
+        function store(key, value) {
+            try {
+                if (value === undefined) return localStorage.getItem(key);
+                localStorage.setItem(key, value);
+            } catch (e) {}
+            return null;
+        }
+
+        // Target ada di halaman dan benar-benar terlihat (bukan hidden / display:none)
+        function usable(el) {
+            return !!el && !el.hidden && (el.offsetWidth > 0 || el.offsetHeight > 0 || el.getClientRects().length > 0);
+        }
+
+        var tpl = document.getElementById('tour-tpl');
+        var askBtn = document.getElementById('ask-pandu');
+        var dialog = null;
+        var returnFocus = null;
+        var onHome = !!document.querySelector('[data-tour="1"]');
+        var tourOpenedDetails = null;
+        var active = null; // { steps: [{target, data}], i, isTour }
+        var currentTarget = null;
+
+        function clearTarget() {
+            if (currentTarget) currentTarget.classList.remove('is-tour-target');
+            currentTarget = null;
+        }
+
+        function setFace(mood) {
+            var face = dialog.querySelector('.tour-pandu');
+            var sprite = face.querySelector('.pandu-sprite');
+            var sheet = face.getAttribute('data-sheet-' + mood);
+            var frames = face.getAttribute('data-frames-' + mood);
+            if (!sheet || !frames) return;
+            face.className = 'pandu pandu--' + mood + ' tour-pandu';
+            face.style.setProperty('--frames', frames);
+            sprite.style.backgroundImage = 'url(' + sheet + ')';
+        }
+
+        function place() {
+            if (!dialog) return;
+            // Tanpa target (tips halaman lain) dialog duduk di dekat tombol Tanya Pandu
+            dialog.classList.toggle('tour--free', !currentTarget);
+            if (window.innerWidth < 720 || !currentTarget) {
+                dialog.style.top = dialog.style.left = '';
+                return;
+            }
+            var rect = currentTarget.getBoundingClientRect();
+            var h = dialog.offsetHeight;
+            var w = dialog.offsetWidth;
+            var top = rect.bottom + 12;
+            if (top + h > window.innerHeight && rect.top - h - 12 > 0) top = rect.top - h - 12;
+            var left = Math.min(Math.max(rect.left, 12), Math.max(12, window.innerWidth - w - 12));
+            dialog.style.top = (top + window.scrollY) + 'px';
+            dialog.style.left = (left + window.scrollX) + 'px';
+        }
+
+        function showStep() {
+            var step = active.steps[active.i];
+            var last = active.i === active.steps.length - 1;
+            clearTarget();
+            if (step.target) {
+                // Panel kantin dan menu tertutup: buka dulu supaya isinya terlihat
+                if (step.target.tagName === 'DETAILS' && !step.target.open) {
+                    tourOpenedDetails = step.target;
+                    step.target.open = true;
+                }
+                currentTarget = step.target;
+                currentTarget.classList.add('is-tour-target');
+                currentTarget.scrollIntoView({ block: 'center' });
+            }
+            setFace(step.data.mood);
+            dialog.querySelector('[data-tour-title]').textContent = step.data.title;
+            dialog.querySelector('[data-tour-line]').textContent = step.data.line;
+            var count = dialog.querySelector('[data-tour-count]');
+            count.textContent = active.isTour ? (active.i + 1) + '/' + active.steps.length : '';
+            count.hidden = !active.isTour;
+            var skip = dialog.querySelector('[data-tour-skip]');
+            skip.hidden = !active.isTour || last;
+            dialog.querySelector('[data-tour-next]').textContent = !active.isTour ? 'Oke' : (last ? 'Mulai cari' : 'Lanjut');
+            place();
+            dialog.querySelector('[data-tour-next]').focus({ preventScroll: true });
+        }
+
+        function closeDialog(focusBudget) {
+            if (!dialog) return;
+            var wasTour = active && active.isTour;
+            clearTarget();
+            if (tourOpenedDetails) {
+                tourOpenedDetails.open = false;
+                tourOpenedDetails = null;
+            }
+            document.removeEventListener('keydown', onKey, true);
+            window.removeEventListener('resize', place);
+            dialog.remove();
+            dialog = null;
+            active = null;
+            if (wasTour) store(TOUR_KEY, 'done');
+            var back = focusBudget && input ? input : returnFocus;
+            returnFocus = null;
+            if (back && document.contains(back) && back.focus) back.focus();
+        }
+
+        function onKey(event) {
+            if (event.key === 'Escape' && dialog) {
+                event.preventDefault();
+                closeDialog(false);
+            }
+        }
+
+        function advance() {
+            if (!active) return;
+            if (active.i >= active.steps.length - 1) {
+                closeDialog(active.isTour);
+                return;
+            }
+            active.i++;
+            showStep();
+        }
+
+        function open(steps, isTour) {
+            if (!tpl || !steps.length) return;
+            if (dialog) closeDialog(false);
+            returnFocus = document.activeElement;
+            dialog = tpl.content.firstElementChild.cloneNode(true);
+            document.body.appendChild(dialog);
+            active = { steps: steps, i: 0, isTour: isTour };
+            dialog.querySelector('[data-tour-skip]').addEventListener('click', function () { closeDialog(false); });
+            dialog.querySelector('[data-tour-next]').addEventListener('click', advance);
+            document.addEventListener('keydown', onKey, true);
+            window.addEventListener('resize', place);
+            showStep();
+        }
+
+        // Langkah yang targetnya tidak ada atau tersembunyi dilewati, tidak pernah melempar galat
+        function tourSteps() {
+            var steps = [];
+            STEPS.forEach(function (data) {
+                var target = document.querySelector('[data-tour="' + data.n + '"]');
+                if (usable(target)) steps.push({ target: target, data: data });
+            });
+            return steps;
+        }
+
+        function startTour() {
+            var steps = tourSteps();
+            if (steps.length) open(steps, true);
+            return steps.length > 0;
+        }
+
+        function openTip() {
+            open([{ target: null, data: { mood: 'lapar', title: 'Kata Pandu', line: TIPS[path] || TIP_DEFAULT } }], false);
+        }
+
+        if (tpl && askBtn) {
+            document.documentElement.classList.add('has-js');
+            askBtn.addEventListener('click', function () {
+                if (dialog) { closeDialog(false); return; }
+                if (!onHome || !startTour()) openTip();
+            });
+        }
+
+        // Mulai sendiri hanya di beranda, kunjungan pertama, dan tidak saat pemuatan sedang tampil
+        if (tpl && askBtn && path === '/' && onHome && store(TOUR_KEY) !== 'done') {
+            setTimeout(function () {
+                if (busy || (loader && !loader.hidden) || dialog) return;
+                startTour();
+            }, 600);
+        }
+
+        // Petunjuk hasil pertama: gelembung kecil di atas nota teratas, sekali saja
+        var lead = document.querySelector('.nota-lead');
+        if (path === '/recommend' && lead && lead.parentNode && store(HINT_KEY) !== 'done') {
+            var hint = document.createElement('div');
+            hint.className = 'hint';
+            hint.setAttribute('role', 'note');
+            var text = document.createElement('span');
+            text.textContent = 'Ini notanya. Totalnya di bawah, sisa uangmu di paling bawah.';
+            var close = document.createElement('button');
+            close.type = 'button';
+            close.className = 'hint-close';
+            close.setAttribute('aria-label', 'Tutup petunjuk');
+            close.textContent = '\u00d7';
+            close.addEventListener('click', function () {
+                store(HINT_KEY, 'done');
+                hint.remove();
+            });
+            hint.appendChild(text);
+            hint.appendChild(close);
+            lead.parentNode.parentNode.insertBefore(hint, lead.parentNode);
+            store(HINT_KEY, 'done');  // muncul sekali saja, juga kalau tidak ditutup
+        }
+    })();
+
     // Direktori kantin: cari dan saring kategori langsung di halaman
     var search = document.getElementById('menu-search-input');
     var pills = document.querySelectorAll('.cat-pill');

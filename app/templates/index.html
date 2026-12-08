@@ -19,7 +19,7 @@
         <form action="/recommend" method="GET" class="planner-form" id="recommend-form" novalidate>
             {% set f_budget = form.budget if form.budget is defined else "15.000" %}
             {% set f_mode = form.mode if form.mode in ["combo", "tumbler", "flexible"] else "combo" %}
-            <div class="field">
+            <div class="field" data-tour="1">
                 <div class="field-label-row">
                     <label for="budget-input" class="field-label">Uang makanmu</label>
                     <span class="field-hint" id="budget-hint">boleh 15000 atau 15.000</span>
@@ -44,6 +44,7 @@
                 <p class="field-error" id="budget-error" role="alert" {% if not budget_error %}hidden{% endif %}>{{ icon("alert", 16) }}<span>{{ budget_error or "" }}</span></p>
             </div>
 
+            <div class="tour-group" data-tour="2">
             <div class="presets" role="group" aria-label="Pilih jumlah uang">
                 {% for amount, mode in [(10000, 'tumbler'), (15000, 'combo'), (20000, 'combo'), (25000, 'combo')] %}
                 {% set on = f_budget | replace(".", "") == amount | string %}
@@ -88,8 +89,9 @@
                     </label>
                 </div>
             </fieldset>
+            </div>
 
-            <details class="more" {% if form.canteen or form.dietary %}open{% endif %}>
+            <details class="more" data-tour="3" {% if form.canteen or form.dietary %}open{% endif %}>
                 <summary class="more-toggle">
                     {{ icon("sliders", 18) }}
                     <span class="more-label">Kantin dan menu</span>
@@ -120,7 +122,7 @@
                 </div>
             </details>
 
-            <button type="submit" class="btn btn-primary btn-lg btn-block" id="submit-search-btn">
+            <button type="submit" class="btn btn-primary btn-lg btn-block" id="submit-search-btn" data-tour="4">
                 {{ icon("search", 20) }}
                 <span>Cari makan</span>
             </button>
