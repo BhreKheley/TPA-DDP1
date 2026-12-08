@@ -315,6 +315,32 @@ def merchants_catalog():
     )
 
 
+# Foto tim hanya dipasang dari file di app/static/img/team/ yang diserahkan tim; kosong = kartu memakai inisial.
+TEAM: List[Dict[str, str]] = [
+    {
+        "name": "Bhre Nabil Faeyza",
+        "role": "Logika hitung dan pengujian",
+        "line": "Menulis cara MakSi menyusun paket dan menghitung sisa uang, beserta tes otomatisnya.",
+        "npm": "2606887563",
+        "photo": "",
+    },
+    {
+        "name": "Naisya Alikha Putri",
+        "role": "Data kantin dan alur layar",
+        "line": "Mendata stan, menu, dan harga di kantin UI, lalu memastikan datanya valid sebelum dipakai.",
+        "npm": "2606888276",
+        "photo": "",
+    },
+    {
+        "name": "Johannes Praba Aji",
+        "role": "Tampilan web dan rilis",
+        "line": "Membangun halaman web dan tampilannya di HP, serta pengecekan otomatis di setiap perubahan kode.",
+        "npm": "2606748465",
+        "photo": "",
+    },
+]
+
+
 @main_bp.route("/about", methods=["GET"])
 def about():
     """Halaman Tentang: cara kerja dengan satu contoh nyata dari data, dan tim di balik MakSi."""
@@ -325,6 +351,7 @@ def about():
         metrics=_compute_dataset_metrics(merchants),
         example_budget=ABOUT_EXAMPLE_BUDGET,
         example=example.recommendations[0] if example.recommendations else None,
+        team=TEAM,
     )
 
 

@@ -628,3 +628,27 @@ def test_home_has_maps_link_href(real_client):
     html = real_client.get("/").get_data(as_text=True)
     assert 'class="maps-link" target="_blank" rel="noopener"' in html
     assert "https://www.google.com/maps/search/?api=1&amp;query=" in html
+
+
+JARGON = ["knapsack", "skor", "kepuasan", "algoritma", "dynamic programming"]
+
+
+@pytest.mark.parametrize("path", ["/", "/about", "/merchants", "/recommend?budget=15000"])
+def test_no_jargon_for_visitors(client, path):
+    html = client.get(path).get_data(as_text=True).lower()
+    assert not [w for w in JARGON if w in html]
+
+
+def test_about_sections_and_team(client):
+    html = client.get("/about").get_data(as_text=True)
+    for h in ["Kenapa MakSi Ada", "Cara Kerja", "Dari Mana Datanya", "Tim Kami"]:
+        assert h in html
+    for n in ["Bhre Nabil Faeyza", "Naisya Alikha Putri", "Johannes Praba Aji"]:
+        assert n in html
+    assert "pandu--melambai" in html
+    assert 'id="cara-kerja"' in html and 'id="tim"' in html
+
+
+def test_home_has_howto_and_why(client):
+    html = client.get("/").get_data(as_text=True)
+    assert "Cara Kerja" in html and "Kenapa MakSi" in html

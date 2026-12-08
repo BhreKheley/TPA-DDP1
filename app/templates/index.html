@@ -128,34 +128,44 @@
     </div>
 </section>
 
-<section class="steps" aria-labelledby="steps-heading">
+<section class="howto" aria-labelledby="howto-heading">
     <div class="steps-head">
-        <h2 class="section-title" id="steps-heading">Cara pakainya</h2>
-        <a href="/about#cara-kerja" class="link-arrow">Cara MakSi menghitung{{ icon("arrow-right", 16) }}</a>
+        <h2 class="section-title" id="howto-heading">Cara Kerja</h2>
+        <a href="/about#cara-kerja" class="link-arrow">Lihat cara kerja lengkap{{ icon("arrow-right", 16) }}</a>
     </div>
-    <ol class="steps-list">
-        <li class="step">
-            <span class="step-num tabular-nums" aria-hidden="true">1</span>
-            <div>
-                <h3>Ketik uangmu</h3>
-                <p>Atau tekan salah satu angka di bawahnya. Tidak perlu daftar akun.</p>
-            </div>
+    <ol class="howto-list">
+        {% for mood, title, line in [
+            ("semangat", "Ketik uang makan", "Boleh 15000 atau 15.000. Tidak perlu daftar akun."),
+            ("lapar", "Pilih cara makan", "Makan dan minum, bawa tumbler, atau sekadar jajan."),
+            ("menghitung", "Pandu menghitung", "Pandu mencari menu yang muat di uangmu."),
+            ("menunjuk", "Jalan ke kantin", "Hasilnya seperti nota: menu, harga, dan sisa uangmu."),
+        ] %}
+        <li class="howto-card">
+            <span class="howto-num" aria-hidden="true">{{ loop.index }}</span>
+            {{ pandu(mood, 72) }}
+            <h3>{{ title }}</h3>
+            <p>{{ line }}</p>
         </li>
-        <li class="step">
-            <span class="step-num tabular-nums" aria-hidden="true">2</span>
-            <div>
-                <h3>Pilih cara makan</h3>
-                <p>Makan lengkap, makan saja karena sudah bawa minum, atau sekadar jajan.</p>
-            </div>
-        </li>
-        <li class="step">
-            <span class="step-num tabular-nums" aria-hidden="true">3</span>
-            <div>
-                <h3>Lihat hasilnya</h3>
-                <p>Setiap pilihan tampil seperti nota: menu, harga, dan sisa uangmu.</p>
-            </div>
-        </li>
+        {% endfor %}
     </ol>
+</section>
+
+<section class="why" aria-labelledby="why-heading">
+    <h2 class="section-title" id="why-heading">Kenapa MakSi</h2>
+    <ul class="why-list">
+        <li class="why-item">
+            <h3>Harga dicatat langsung dari kantin</h3>
+            <p>Tim mencatat harga di stan, jadi angkanya bukan tebakan.</p>
+        </li>
+        <li class="why-item">
+            <h3>Satu paket, satu kantin</h3>
+            <p>Makanan dan minuman dalam satu paket dijual di tempat yang sama, jadi kamu tidak bolak-balik.</p>
+        </li>
+        <li class="why-item">
+            <h3>Tanpa daftar, tanpa login</h3>
+            <p>Ketik uangmu, langsung dapat hasil.</p>
+        </li>
+    </ul>
 </section>
 
 <section class="canteens" aria-labelledby="canteen-dir-heading">
