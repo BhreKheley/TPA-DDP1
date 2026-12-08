@@ -51,11 +51,11 @@ CANTEEN_NOTES: Dict[str, str] = {
 # ditambah dari admin) memakai nama kantin + "Universitas Indonesia, Depok".
 CANTEEN_PLACES: Dict[str, str] = {
     "dallas": "Kantin Dallas FMIPA UI, Depok",
-    "kansas": "Kantin Sastra FIB UI, Depok",
+    "kansas": "Kantin Sastra Universitas Indonesia",
     "takor": "Taman Korea FISIP UI, Depok",
     "texas": "Kantin Teknik FT UI, Depok",
     "fasilkom": "Kantin Fasilkom UI, Depok",
-    "pusgiwa": "Pusgiwa UI, Depok",
+    "pusgiwa": "Pusat Kegiatan Mahasiswa (Pusgiwa) Universitas Indonesia",
 }
 
 

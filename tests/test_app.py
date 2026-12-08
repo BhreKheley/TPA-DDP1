@@ -15,8 +15,12 @@ Tests cover:
 9. Custom 404 error page and API JSON error handling.
 """
 
+import json
+from pathlib import Path
+
 import pytest
 from app import create_app
+from app.routes import CANTEEN_NOTES, CANTEEN_PLACES, maps_urls
 
 
 @pytest.fixture
@@ -558,10 +562,6 @@ def test_home_has_lapar_pandu(client):
 
 
 # --- Peta per kantin dan tanggal "Dicek tim" ---
-import json
-from pathlib import Path
-
-from app.routes import maps_urls
 
 _REAL_DATA = Path(__file__).resolve().parent.parent / "data" / "merchants.json"
 
@@ -611,3 +611,20 @@ def test_all_tab_has_no_iframe(real_client):
 
 def test_home_canteen_cards_link_to_maps(real_client):
     assert "Buka di Maps" in real_client.get("/").get_data(as_text=True)
+
+
+def test_every_canteen_note_has_a_place():
+    assert set(CANTEEN_NOTES) <= set(CANTEEN_PLACES)
+
+
+def test_map_block_attributes(real_client):
+    html = real_client.get("/merchants?canteen=fasilkom").get_data(as_text=True)
+    assert 'target="_blank" rel="noopener">Rute<' in html
+    assert 'title="Peta Kancil (Kantin Pacil) Fasilkom"' in html
+    assert 'loading="lazy"' in html and 'referrerpolicy="no-referrer-when-downgrade"' in html
+
+
+def test_home_has_maps_link_href(real_client):
+    html = real_client.get("/").get_data(as_text=True)
+    assert 'class="maps-link" target="_blank" rel="noopener"' in html
+    assert "https://www.google.com/maps/search/?api=1&amp;query=" in html
