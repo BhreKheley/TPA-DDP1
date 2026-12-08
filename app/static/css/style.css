@@ -1052,14 +1052,14 @@ html.is-loading .page-progress { opacity: 1; animation: maksi-progress 2.4s cubi
 
 /* Scroll rail: desktop only, off for reduced motion */
 .scroll-rail { display: none; }
-@media (min-width: 960px) and (prefers-reduced-motion: no-preference) {
-    .scroll-rail {
+@media (min-width: 960px) and (min-height: 500px) and (prefers-reduced-motion: no-preference) {
+    .has-js .scroll-rail {
         display: block; position: fixed; right: 16px; top: 20vh; height: 60vh; width: 4px; z-index: 30;
         background: var(--ink); pointer-events: none; --p: 0;
     }
-    .scroll-rail-pandu {
+    .has-js .scroll-rail-pandu {
         position: absolute; left: 50%; top: calc(var(--p) * (60vh - 40px)); width: 40px; height: 40px;
         margin-left: -20px; background: url("../brand/pandu/pandu-lapar.svg") center / contain no-repeat;
     }
-    .scroll-rail.is-end .scroll-rail-pandu { background-image: url("../brand/pandu/pandu-kenyang.svg"); }
+    .has-js .scroll-rail.is-end .scroll-rail-pandu { background-image: url("../brand/pandu/pandu-kenyang.svg"); }
 }
