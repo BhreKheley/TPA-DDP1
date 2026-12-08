@@ -490,3 +490,14 @@ class TestErrorHandlers:
         """Sending unsupported HTTP method returns 405 Method Not Allowed cleanly."""
         response = client.delete("/")
         assert response.status_code == 405
+
+
+class TestOldCanteenName:
+    """The old name Balgebun still prefills the Kancil canteen on the home page."""
+
+    def test_balgebun_query_prefills_kancil(self):
+        real_app = create_app({"TESTING": True, "DATA_PATH": "data/merchants.json"})
+        real_client = real_app.test_client()
+        for query in ("Balgebun", "balgebun"):
+            html = real_client.get(f"/?canteen={query}").get_data(as_text=True)
+            assert 'value="Kancil (Kantin Pacil) Fasilkom" selected' in html

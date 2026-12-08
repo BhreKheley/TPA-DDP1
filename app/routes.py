@@ -187,7 +187,9 @@ def index():
     """
     merchants = current_app.get_merchants()
     canteen = request.args.get("canteen", "").strip()
-    form = {"canteen": canteen} if canteen in _extract_canteen_list(merchants) else {}
+    names = _extract_canteen_list(merchants)
+    match = canteen if canteen in names else next((n for n in names if canteen and canteen_matches(canteen, n)), "")
+    form = {"canteen": match} if match else {}
     return _render_home(merchants, form=form)
 
 
