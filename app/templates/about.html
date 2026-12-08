@@ -2,45 +2,87 @@
 {% from "macros/icons.html" import icon %}
 {% from "macros/nota.html" import nota %}
 {% from "macros/pandu.html" import pandu %}
+{% from "macros/fx.html" import food_field %}
 
 {% block title %}Tentang MakSi{% endblock %}
 
 {% block content %}
-<section class="about-hero" aria-labelledby="about-heading">
-    <h1 class="page-title" id="about-heading">Kenapa MakSi Ada</h1>
-    <p class="lead">Uang makan siang mahasiswa sering pas-pasan, dan harga menu tiap kantin UI berbeda. MakSi mencarikan menu yang muat di uangmu sebelum kamu jalan ke kantin.</p>
-    <p class="coverage tabular-nums">Sekarang ada {{ metrics.available_item_count }} menu dari {{ metrics.merchant_count }} stan di {{ metrics.canteen_count }} kantin</p>
-    <p class="about-note">Tidak perlu akun. Nominal yang kamu ketik hanya dipakai untuk mencari menu, tidak disimpan.</p>
+<section class="profile-hero" aria-labelledby="about-heading" data-scene>
+    {{ food_field("about") }}
+    <div class="profile-hero-text" data-reveal>
+        <p class="eyebrow">Profil proyek · Kelompok 5 DDP1</p>
+        <h1 class="display" id="about-heading">Kenapa MakSi Ada</h1>
+        <p class="lead">Uang makan siang mahasiswa sering pas-pasan, dan harga menu tiap kantin UI berbeda. MakSi mencarikan menu yang muat di uangmu sebelum kamu jalan ke kantin.</p>
+        <div class="profile-cta">
+            <a href="/" class="btn btn-primary">{{ icon("search", 20) }}<span>Coba cari makan</span></a>
+            <a href="#tim" class="btn">Kenalan sama tim</a>
+        </div>
+        <p class="about-note">Tidak perlu akun. Nominal yang kamu ketik hanya dipakai untuk mencari menu, tidak disimpan.</p>
+    </div>
+    <div class="profile-hero-art" data-depth="0.5" data-reveal style="--i:1">
+        <span class="hero-disc" aria-hidden="true"></span>
+        {{ pandu("melambai", 168, None, "profile-pandu") }}
+    </div>
+</section>
+
+<dl class="stats" aria-label="MakSi dalam angka">
+    {% for value, label in [
+        (metrics.available_item_count, "menu siap dipilih"),
+        (metrics.merchant_count, "stan tercatat"),
+        (metrics.canteen_count, "kantin di kampus Depok"),
+        (team | length, "mahasiswa di balik layar"),
+    ] %}
+    <div class="stat" data-reveal style="--i:{{ loop.index0 }}">
+        <dt class="stat-label">{{ label }}</dt>
+        <dd class="stat-value tabular-nums" data-count="{{ value }}">{{ value }}</dd>
+    </div>
+    {% endfor %}
+</dl>
+
+<section class="about-section" id="masalah" aria-labelledby="problem-heading">
+    <h2 class="section-title" id="problem-heading">Masalahnya, dan Jawaban Kami</h2>
+    <div class="ps-grid">
+        <div class="ps-col ps-col--problem" data-reveal>
+            {{ pandu("pusing", 72, None, "ps-pandu") }}
+            <h3>Yang sering terjadi</h3>
+            <ul>
+                <li>Bolak-balik antar kantin cuma buat cek harga.</li>
+                <li>Uang tinggal Rp 12.000, bingung bisa makan apa.</li>
+                <li>Sudah antre, ternyata minumnya beda kantin.</li>
+            </ul>
+        </div>
+        <div class="ps-col ps-col--answer" data-reveal style="--i:1">
+            {{ pandu("semangat", 72, None, "ps-pandu") }}
+            <h3>Yang MakSi lakukan</h3>
+            <ul>
+                <li>Harga semua stan ada di satu tempat.</li>
+                <li>Ketik uangmu, langsung dapat paket yang muat.</li>
+                <li>Makanan dan minuman satu paket selalu satu kantin.</li>
+            </ul>
+        </div>
+    </div>
 </section>
 
 <section class="about-section" id="cara-kerja" aria-labelledby="how-heading">
     <h2 class="section-title" id="how-heading">Cara Kerja</h2>
     <div class="about-split">
         <ol class="flow">
-            <li class="flow-step">
-                <span class="flow-num" aria-hidden="true">1</span>
-                <span class="flow-text">Kamu ketik uang</span>
+            {% for text in [
+                "Kamu ketik uang",
+                "Pandu menyaring menu yang ada",
+                "Pandu mencoba pasangan makanan dan minuman di tiap kantin",
+                "Pandu menaruh yang paling kenyang dan paling hemat di atas",
+                "Kamu jalan ke kantin",
+            ] %}
+            <li class="flow-step" data-reveal style="--i:{{ loop.index0 }}">
+                <span class="flow-num" aria-hidden="true">{{ loop.index }}</span>
+                <span class="flow-text">{{ text }}</span>
             </li>
-            <li class="flow-step">
-                <span class="flow-num" aria-hidden="true">2</span>
-                <span class="flow-text">Pandu menyaring menu yang ada</span>
-            </li>
-            <li class="flow-step">
-                <span class="flow-num" aria-hidden="true">3</span>
-                <span class="flow-text">Pandu mencoba pasangan makanan dan minuman di tiap kantin</span>
-            </li>
-            <li class="flow-step">
-                <span class="flow-num" aria-hidden="true">4</span>
-                <span class="flow-text">Pandu menaruh yang paling kenyang dan paling hemat di atas</span>
-            </li>
-            <li class="flow-step">
-                <span class="flow-num" aria-hidden="true">5</span>
-                <span class="flow-text">Kamu jalan ke kantin</span>
-            </li>
+            {% endfor %}
         </ol>
 
         {% if example %}
-        <figure class="about-example">
+        <figure class="about-example" data-reveal style="--i:2">
             <figcaption class="about-example-label tabular-nums">Contoh dari data sekarang, untuk {{ example_budget | rupiah_nowrap }}</figcaption>
             {{ nota(example, "Paling kenyang" if example.package_type == "optimal" else "Pilihan teratas", true) }}
         </figure>
@@ -48,9 +90,64 @@
     </div>
 </section>
 
+<section class="about-section" id="pandu" aria-labelledby="pandu-heading">
+    <div class="section-head">
+        <h2 class="section-title" id="pandu-heading">Kenalan sama Pandu</h2>
+        <p class="muted">Tekan Pandu, dia suka diajak main.</p>
+    </div>
+    <p class="about-prose">Pandu itu teman makan siangmu. Dia selalu lapar, jago berhitung, dan ekspresinya ikut berubah sesuai uang yang kamu ketik.</p>
+    <ul class="mood-grid">
+        {% for mood, caption in [
+            ("lapar", "Belum makan"), ("semangat", "Siap cari"), ("menghitung", "Lagi ngitung"),
+            ("kenyang", "Pas di kantong"), ("bangga", "Masih ada sisa"), ("kaget", "Uangnya banyak"),
+            ("bingung", "Kurang jelas"), ("sedih", "Belum cukup"), ("pusing", "Kebanyakan pilihan"),
+            ("menunjuk", "Lewat sini"), ("melambai", "Halo"), ("ngemil", "Jajan dulu"), ("tidur", "Kantin tutup"),
+        ] %}
+        <li class="mood-card" data-reveal style="--i:{{ loop.index0 % 4 }}">
+            {{ pandu(mood, 72, None, "mood-pandu") }}
+            <span class="mood-name">{{ caption }}</span>
+        </li>
+        {% endfor %}
+    </ul>
+</section>
+
 <section class="about-section" id="data" aria-labelledby="data-heading">
     <h2 class="section-title" id="data-heading">Dari Mana Datanya</h2>
     <p class="about-prose">Tim mencatat harga dan menilai porsi langsung di kantin. Tanggal pengecekan tampil di tiap kantin setelah tim mengeceknya. Stok bisa habis, jadi cek lagi di stan sebelum antre.</p>
+    <ul class="values">
+        {% for ic, title, line in [
+            ("receipt", "Harga asli", "Dicatat di stan, bukan perkiraan."),
+            ("location", "Satu kantin", "Satu paket tidak bikin kamu pindah tempat."),
+            ("coin", "Hemat dulu", "Sisa uangmu selalu ditampilkan."),
+        ] %}
+        <li class="value" data-reveal style="--i:{{ loop.index0 }}">
+            <span class="value-ic" aria-hidden="true">{{ icon(ic, 22) }}</span>
+            <h3>{{ title }}</h3>
+            <p>{{ line }}</p>
+        </li>
+        {% endfor %}
+    </ul>
+</section>
+
+<section class="about-section" id="perjalanan" aria-labelledby="journey-heading">
+    <h2 class="section-title" id="journey-heading">Perjalanan Proyek</h2>
+    <ol class="journey">
+        {% for mood, title, line in [
+            ("lapar", "Ide", "Berawal dari uang makan yang sering pas-pasan di akhir bulan."),
+            ("menunjuk", "Turun ke kantin", "Tim mendatangi stan dan mencatat menu beserta harganya."),
+            ("menghitung", "Menyusun paket", "Pandu diajari mencari pasangan menu yang paling pas dengan uangmu."),
+            ("bangga", "Dipakai teman-teman", "MakSi dibuka untuk mahasiswa UI dan terus diperbarui."),
+        ] %}
+        <li class="journey-step" data-reveal style="--i:{{ loop.index0 }}">
+            {{ pandu(mood, 56, None, "journey-pandu") }}
+            <div>
+                <p class="journey-n">Tahap {{ loop.index }}</p>
+                <h3>{{ title }}</h3>
+                <p>{{ line }}</p>
+            </div>
+        </li>
+        {% endfor %}
+    </ol>
 </section>
 
 <section class="about-section" id="tim" aria-labelledby="team-heading">
@@ -58,28 +155,51 @@
     <p class="page-sub muted">Kelompok 5, Dasar-Dasar Pemrograman 1, Fasilkom Universitas Indonesia</p>
     <div class="team-grid">
         {% for m in team %}
-        <article class="team-card">
-            {% if m.photo %}
-            <img class="team-photo" src="{{ url_for('static', filename=m.photo) }}" width="160" height="160" loading="lazy" alt="Foto {{ m.name }}">
-            {% else %}
-            <span class="team-avatar team-avatar--lg" aria-hidden="true">{{ m.name.split() | map("first") | list | join("") | upper | truncate(2, True, "") }}</span>
-            {% endif %}
-            <div>
+        <article class="team-card" data-tilt data-reveal style="--i:{{ loop.index0 }}">
+            <div class="team-photo-wrap">
+                {% if m.photo %}
+                <img class="team-photo" src="{{ url_for('static', filename=m.photo) }}" width="320" height="320" loading="lazy" alt="Foto {{ m.name }}">
+                {% else %}
+                <span class="team-photo team-photo--empty" aria-hidden="true">
+                    <span class="team-initials">{{ m.name.split() | map("first") | list | join("") | upper | truncate(2, True, "") }}</span>
+                </span>
+                {% endif %}
+                {{ pandu(["melambai", "ngemil", "semangat"][loop.index0 % 3], 48, None, "team-pandu") }}
+            </div>
+            <div class="team-body">
                 <h3 class="team-name">{{ m.name }}</h3>
                 <p class="team-role">{{ m.role }}</p>
+                <p>{{ m.line }}</p>
+                <p class="team-npm tabular-nums">NPM {{ m.npm }}</p>
             </div>
-            <p>{{ m.line }}</p>
-            <p class="team-npm tabular-nums">NPM {{ m.npm }}</p>
         </article>
         {% endfor %}
     </div>
-    {{ pandu("melambai", 96, "Halo! Ini tim di balik MakSi.", "about-pandu") }}
 </section>
 
-<section class="about-section about-cta" aria-labelledby="cta-heading">
-    <h2 class="section-title" id="cta-heading">Coba Cari Makan</h2>
-    {{ pandu("ngemil", 96, "Yuk cari makan.", "about-pandu") }}
-    <a href="/" class="btn btn-primary">{{ icon("search", 20) }}<span>Coba cari makan</span></a>
+<section class="about-section" id="tanya" aria-labelledby="faq-heading">
+    <h2 class="section-title" id="faq-heading">Yang Sering Ditanya</h2>
+    <div class="faq">
+        {% for q, a in [
+            ("Apakah MakSi gratis?", "Gratis, dan tidak perlu daftar akun."),
+            ("Harganya bisa beda dengan di stan?", "Bisa, kalau stan menaikkan harga. Tanggal pengecekan terakhir tampil di tiap kantin."),
+            ("Kantin mana saja yang ada?", "Kantin di kampus UI Depok yang sudah didata tim. Daftarnya ada di halaman Kantin."),
+            ("Apakah MakSi aplikasi resmi UI?", "Bukan. MakSi adalah proyek mata kuliah DDP1 di Fasilkom UI."),
+        ] %}
+        <details class="faq-item" data-reveal style="--i:{{ loop.index0 }}">
+            <summary>{{ q }}{{ icon("chevron-down", 18, "faq-chevron") }}</summary>
+            <p>{{ a }}</p>
+        </details>
+        {% endfor %}
+    </div>
 </section>
-<div class="scroll-rail" aria-hidden="true"><span class="scroll-rail-pandu"></span></div>
+
+<section class="about-section about-cta" aria-labelledby="cta-heading" data-scene data-reveal>
+    {{ pandu("ngemil", 112, "Yuk cari makan.", "about-pandu") }}
+    <div>
+        <h2 class="section-title" id="cta-heading">Coba Cari Makan</h2>
+        <p>Ketik uangmu, Pandu yang hitung.</p>
+    </div>
+    <a href="/" class="btn btn-primary btn-lg">{{ icon("search", 20) }}<span>Coba cari makan</span></a>
+</section>
 {% endblock %}
