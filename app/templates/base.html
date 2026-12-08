@@ -27,13 +27,16 @@
 </head>
 <body>
     {% from "macros/icons.html" import mark, icon %}
+    {% from "macros/pandu.html" import pandu %}
     <div class="page-progress" aria-hidden="true"></div>
 
     <div class="maksi-loader" id="maksi-loader" role="status" aria-live="polite" hidden>
         <div class="maksi-loader-card">
-            <span class="maksi-loader-coin">{{ mark(56) }}</span>
-            <p class="maksi-loader-title">Menghitung paket</p>
+            {{ pandu("menghitung", 112) }}
+            <p class="maksi-loader-title">Pandu lagi ngitung</p>
+            <p class="maksi-loader-line" id="maksi-loader-line"></p>
             <p class="maksi-loader-sub tabular-nums" id="maksi-loader-sub"></p>
+            <div class="maksi-loader-bar" aria-hidden="true"><span></span></div>
         </div>
     </div>
 

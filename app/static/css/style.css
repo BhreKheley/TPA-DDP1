@@ -847,13 +847,14 @@ html.is-loading .page-progress { opacity: 1; animation: maksi-progress 2.4s cubi
     display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;
     background: var(--paper); border: var(--edge); border-radius: var(--r-lg); box-shadow: var(--hard-lg);
 }
-.maksi-loader-coin { display: inline-flex; margin-bottom: 8px; animation: maksi-coin-spin 0.9s steps(6) infinite; }
+.maksi-loader-card .pandu { align-items: center; }
+.maksi-loader-line { font-size: var(--t-sm); min-height: 1.4em; }
+.maksi-loader-bar { width: 100%; height: 12px; margin-top: 8px; border: var(--edge); background: var(--paper); }
+.maksi-loader-bar > span { display: block; height: 100%; background: #FFD23F; transform-origin: left; transform: scaleX(0); }
+.maksi-loader:not([hidden]) .maksi-loader-bar > span { animation: maksi-bar-fill var(--loader-ms, 1200ms) linear forwards; }
+@keyframes maksi-bar-fill { to { transform: scaleX(1); } }
 .maksi-loader-title { font-family: var(--font-pixel); font-weight: 700; font-size: var(--t-md); }
 .maksi-loader-sub { font-size: var(--t-sm); color: var(--ink-2); }
-@keyframes maksi-coin-spin {
-    0%, 100% { transform: scaleX(1); }
-    50% { transform: scaleX(0.15); }
-}
 @keyframes maksi-fade-in { from { opacity: 0; } }
 
 /* Halaman Tentang */
@@ -935,7 +936,8 @@ html.is-loading .page-progress { opacity: 1; animation: maksi-progress 2.4s cubi
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; }
     .btn:hover, .preset:hover, .mode-switch .seg:hover { transform: none; }
-    .nota, html.is-loading .page-progress, .maksi-loader, .maksi-loader-coin { animation: none; }
+    .nota, html.is-loading .page-progress, .maksi-loader { animation: none; }
+    .maksi-loader:not([hidden]) .maksi-loader-bar > span { animation: none; transform: scaleX(1); }
     html.is-loading .page-progress { transform: scaleX(0.6); }
     .btn[aria-busy="true"]::before { animation-duration: 1.6s; }
 }

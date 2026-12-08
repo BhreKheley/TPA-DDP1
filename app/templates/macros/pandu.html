@@ -1,8 +1,10 @@
 {# Pandu, maskot MakSi. Satu frame = <img>, banyak frame = sprite sheet yang beranimasi lewat CSS. #}
-{% macro pandu(mood, size=96, say=None, cls="") -%}
+{#- swap=True: tambahkan data-sheet-<mood> untuk lapar, semangat, kaget supaya JS bisa ganti suasana hati -#}
+{% macro pandu(mood, size=96, say=None, cls="", swap=False) -%}
 {%- set n = PANDU_MOODS[mood] -%}
 {%- set base = "brand/pandu/pandu-" ~ mood -%}
-<figure class="pandu pandu--{{ mood }} {{ cls }}" style="--pandu-size:{{ size }}px;--frames:{{ n }}">
+<figure class="pandu pandu--{{ mood }} {{ cls }}" style="--pandu-size:{{ size }}px;--frames:{{ n }}"
+{%- if swap %}{% for m in ["lapar", "semangat", "kaget"] %} data-sheet-{{ m }}="{{ url_for('static', filename='brand/pandu/pandu-' ~ m ~ ('.svg' if PANDU_MOODS[m] == 1 else '-sheet.svg')) }}" data-frames-{{ m }}="{{ PANDU_MOODS[m] }}"{% endfor %}{% endif %}>
     {%- if n == 1 %}
     <img class="pandu-sprite" src="{{ url_for('static', filename=base ~ '.svg') }}" alt="{{ '' if say else 'Pandu ' ~ mood }}" width="{{ size }}" height="{{ size }}">
     {%- else %}
