@@ -14,6 +14,7 @@ import json
 import os
 import re
 import secrets
+from datetime import date
 from typing import Any, Dict, List, Optional, Tuple
 
 from flask import (
@@ -185,6 +186,7 @@ def merchant(merchant_id: str):
         return _render_merchant(edited, canteens, errors), 400
 
     def change(current):
+        _stamp(edited)
         current = [m for m in current if m["id"] != edited["id"]]
         position = next((i for i, m in enumerate(data) if m["id"] == edited["id"]), len(current))
         current.insert(position, edited)
@@ -220,6 +222,7 @@ def toggle_item(merchant_id: str, item_id: str):
         merchant_data = _find(current, merchant_id) or abort(404)
         item = next((i for i in merchant_data["items"] if i["id"] == item_id), None) or abort(404)
         item["is_available"] = not item.get("is_available", True)
+        _stamp(merchant_data)
         return current
 
     error = _save(change, f"Ubah status menu {item_id}")
@@ -238,6 +241,7 @@ def restock_merchant(merchant_id: str):
         merchant_data = _find(current, merchant_id) or abort(404)
         for item in merchant_data["items"]:
             item["is_available"] = True
+        _stamp(merchant_data)
         return current
 
     error = _save(change, f"Pulihkan stok semua menu {target['name']}")
@@ -317,6 +321,11 @@ def _save(change, note: str) -> Optional[str]:
         return f"Data tidak disimpan: {err}"
     current_app.clear_data_cache()
     return None
+
+
+def _stamp(merchant_data: Dict[str, Any]) -> None:
+    """Record today as the date the stall's data was last checked."""
+    merchant_data["checked_at"] = date.today().isoformat()
 
 
 def _find(data: List[Dict[str, Any]], merchant_id: str) -> Optional[Dict[str, Any]]:
