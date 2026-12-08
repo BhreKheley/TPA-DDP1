@@ -148,39 +148,77 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
+    // ===== Pemuatan: Pandu ngitung sebentar sebelum halaman hasil dibuka =====
+    var LOADER_MS = 1200;
+    var LOADER_MS_REDUCED = 600;
+    var LINE_MS = 400;
+    var loader = document.getElementById('maksi-loader');
+    var loaderSub = document.getElementById('maksi-loader-sub');
+    var loaderLine = document.getElementById('maksi-loader-line');
+    var MODE_LABELS = { combo: 'makan dan minum', tumbler: 'bawa tumbler', flexible: 'jajan saja' };
+    var busy = false;
+    var delayTimer = null;
+    var lineTimer = null;
+    var progressTimer = null;
+
+    function reducedMotion() {
+        return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    }
+
     // Garis kuning di atas layar selama halaman berikutnya dimuat
     function startLoading() {
         document.documentElement.classList.add('is-loading');
         // Kalau pindah halaman dibatalkan atau koneksi putus, garisnya hilang sendiri
-        setTimeout(function () { document.documentElement.classList.remove('is-loading'); }, 10000);
+        clearTimeout(progressTimer);
+        progressTimer = setTimeout(function () { document.documentElement.classList.remove('is-loading'); }, 10000);
     }
 
-    // Koin MakSi saat paket sedang dihitung. Muncul hanya kalau server butuh lebih dari 250 ms.
-    var loader = document.getElementById('maksi-loader');
-    var loaderSub = document.getElementById('maksi-loader-sub');
-    var loaderTimer = null;
-    var MODE_LABELS = { combo: 'makan dan minum', tumbler: 'bawa tumbler', flexible: 'jajan saja' };
-
-    function showLoader(params) {
+    function showLoader(params, delay) {
         if (!loader) return;
         var amount = digits(params.get('budget') || '');
         if (loaderSub) {
             loaderSub.textContent = (amount ? 'Rp ' + grouped(amount) + ' · ' : '') + (MODE_LABELS[params.get('mode')] || MODE_LABELS.combo);
         }
-        clearTimeout(loaderTimer);
-        loaderTimer = setTimeout(function () { loader.hidden = false; }, 250);
+        var canteen = String(params.get('canteen') || '').trim() || 'semua kantin';
+        var lines = ['Ngitung receh dulu...', 'Ngintip menu ' + canteen + '...', 'Nyari yang paling kenyang...'];
+        var step = 0;
+        if (loaderLine) loaderLine.textContent = lines[0];
+        clearInterval(lineTimer);
+        lineTimer = setInterval(function () {
+            step = Math.min(step + 1, lines.length - 1);
+            if (loaderLine) loaderLine.textContent = lines[step];
+        }, LINE_MS);
+        loader.style.setProperty('--loader-ms', delay + 'ms');
+        loader.hidden = false;
     }
 
     function hideLoader() {
-        clearTimeout(loaderTimer);
+        clearTimeout(delayTimer);
+        clearInterval(lineTimer);
+        delayTimer = null;
+        lineTimer = null;
         if (loader) loader.hidden = true;
+    }
+
+    // Tahan navigasi ke /recommend sebentar; hanya satu navigasi yang boleh antre
+    function holdThen(params, go) {
+        busy = true;
+        var delay = reducedMotion() ? LOADER_MS_REDUCED : LOADER_MS;
+        startLoading();
+        showLoader(params, delay);
+        delayTimer = setTimeout(go, delay);
     }
 
     document.addEventListener('submit', function (event) {
         if (event.defaultPrevented) return;
-        startLoading();
         var target = event.target;
-        if (new URL(target.action, location.href).pathname === '/recommend') showLoader(new FormData(target));
+        if (new URL(target.action, location.href).pathname !== '/recommend') {
+            startLoading();
+            return;
+        }
+        event.preventDefault();
+        if (busy) return;
+        holdThen(new FormData(target), function () { target.submit(); });  // submit() asli tidak memicu handler ini lagi
     });
 
     document.addEventListener('click', function (event) {
@@ -190,12 +228,19 @@ document.addEventListener('DOMContentLoaded', function () {
         var url = new URL(link.href, location.href);
         if (url.origin !== location.origin) return;
         if (url.pathname === location.pathname && url.search === location.search) return;
-        startLoading();
-        if (url.pathname === '/recommend') showLoader(url.searchParams);
+        if (url.pathname !== '/recommend') {
+            startLoading();
+            return;
+        }
+        event.preventDefault();
+        if (busy) return;
+        holdThen(url.searchParams, function () { location.assign(url.href); });
     });
 
-    // Tombol kembali ke halaman ini dari cache: pulihkan tombol Cari dan garis muat
+    // Tombol kembali ke halaman ini dari cache: pulihkan tombol Cari, garis muat, dan loader
     window.addEventListener('pageshow', function () {
+        busy = false;
+        clearTimeout(progressTimer);
         document.documentElement.classList.remove('is-loading');
         hideLoader();
         if (submitBtn) {
@@ -204,6 +249,46 @@ document.addEventListener('DOMContentLoaded', function () {
             if (label) label.textContent = 'Cari makan';
         }
     });
+
+    // ===== Pandu di beranda ikut bereaksi pada angka yang diketik =====
+    var KAGET_MIN = 50000;
+    var hero = document.querySelector('.hero-pandu');
+    var heroSprite = hero ? hero.querySelector('span.pandu-sprite') : null;
+    var heroSay = hero ? hero.querySelector('.pandu-say') : null;
+    var heroMood = 'lapar';
+    var heroSayDefault = heroSay ? heroSay.textContent : '';
+
+    function setHeroMood(mood, say) {
+        if (!hero || !heroSprite || mood === heroMood) {
+            if (heroSay && say !== null) heroSay.textContent = say;
+            return;
+        }
+        var sheet = hero.getAttribute('data-sheet-' + mood);
+        var frames = hero.getAttribute('data-frames-' + mood);
+        if (!sheet || !frames) return;
+        hero.classList.remove('pandu--' + heroMood);
+        hero.classList.add('pandu--' + mood);
+        heroSprite.style.backgroundImage = 'url(' + sheet + ')';
+        hero.style.setProperty('--frames', frames);
+        heroMood = mood;
+        if (heroSay && say !== null) heroSay.textContent = say;
+    }
+
+    function reactHero() {
+        if (!input) return;
+        if (budgetError(input.value)) {
+            setHeroMood('lapar', heroSayDefault);
+            return;
+        }
+        var amount = parseInt(digits(input.value), 10);
+        if (amount >= KAGET_MIN) setHeroMood('kaget', 'Wih, sultan! Semua kantin bisa nih.');
+        else setHeroMood('semangat', 'Rp ' + grouped(String(amount)) + '? Siap, Pandu cariin!');
+    }
+
+    if (input && hero) {
+        input.addEventListener('input', reactHero);
+        presets.forEach(function (btn) { btn.addEventListener('click', reactHero); });
+    }
 
     // Direktori kantin: cari dan saring kategori langsung di halaman
     var search = document.getElementById('menu-search-input');
