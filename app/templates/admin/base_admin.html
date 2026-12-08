@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>{% block title %}Admin{% endblock %} · MakSi admin</title>
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#141414">
+    <link rel="icon" href="{{ url_for('static', filename='brand/maksi-mark.svg') }}" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+    <script>
+        (function () {
+            try {
+                var t = localStorage.getItem('maksi-theme');
+                if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+            } catch (e) {}
+        })();
+    </script>
+</head>
+<body class="lte-body">
+    {% from "macros/icons.html" import mark, icon %}
+    <div class="page-progress" aria-hidden="true"></div>
+    <a href="#main-content" class="skip-link">Langsung ke konten</a>
+
+    <div class="lte-wrapper" id="lte-wrapper">
+        <div class="lte-sidebar-backdrop" id="lte-sidebar-backdrop" hidden></div>
+
+        <aside class="lte-sidebar" id="lte-sidebar" aria-label="Navigasi admin">
+            <a href="{{ url_for('admin.dashboard') }}" class="lte-brand">
+                {{ mark(32) }}
+                <span class="lte-brand-text">
+                    <span class="lte-brand-title">MakSi</span>
+                    <span class="lte-brand-sub">Admin data kantin</span>
+                </span>
+            </a>
+
+            <nav class="lte-nav-scroll">
+                <p class="lte-nav-header">Data</p>
+                <ul class="lte-nav-list">
+                    <li>
+                        <a href="{{ url_for('admin.dashboard') }}" class="lte-nav-link" {% if request.endpoint == 'admin.dashboard' %}aria-current="page"{% endif %}>
+                            {{ icon("grid", 18) }}<span>Ringkasan</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ url_for('admin.dashboard') }}#menu" class="lte-nav-link">
+                            {{ icon("search", 18) }}<span>Cari dan ubah stok</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ url_for('admin.dashboard') }}#stan" class="lte-nav-link">
+                            {{ icon("food", 18) }}<span>Stan</span>
+                            {% if kpi is defined %}<span class="lte-badge tabular-nums">{{ kpi.total_merchants }}</span>{% endif %}
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ url_for('admin.merchant', merchant_id='new') }}" class="lte-nav-link" {% if request.endpoint == 'admin.merchant' and merchant is defined and not merchant.id %}aria-current="page"{% endif %}>
+                            {{ icon("plus", 18) }}<span>Tambah stan</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ url_for('admin.dashboard') }}#riwayat" class="lte-nav-link">
+                            {{ icon("clock", 18) }}<span>Riwayat perubahan</span>
+                        </a>
+                    </li>
+                </ul>
+
+                <p class="lte-nav-header">Unduh</p>
+                <ul class="lte-nav-list">
+                    <li>
+                        <a href="{{ url_for('admin.export') }}" class="lte-nav-link">{{ icon("download", 18) }}<span>JSON untuk repo</span></a>
+                    </li>
+                    <li>
+                        <a href="{{ url_for('admin.export_csv') }}" class="lte-nav-link">{{ icon("download", 18) }}<span>CSV untuk spreadsheet</span></a>
+                    </li>
+                </ul>
+            </nav>
+
+            <div class="lte-sidebar-foot">
+                <span class="lte-avatar" aria-hidden="true">{{ (admin_user or '?')[:1] | upper }}</span>
+                <span class="lte-user-name">{{ admin_user }}</span>
+                <a href="/" class="lte-site-link">Buka situs</a>
+            </div>
+        </aside>
+
+        <div class="lte-main-col">
+            <header class="lte-navbar">
+                <div class="lte-navbar-left">
+                    <button type="button" class="lte-sidebar-btn" id="lte-sidebar-toggle" aria-label="Menu admin" aria-controls="lte-sidebar" aria-expanded="false">
+                        {{ icon("menu", 18) }}
+                    </button>
+                    <nav class="lte-breadcrumb" aria-label="Posisi halaman">
+                        <a href="{{ url_for('admin.dashboard') }}">Admin</a>
+                        <span aria-hidden="true">/</span>
+                        <span class="lte-breadcrumb-current">{% block breadcrumb %}Ringkasan{% endblock %}</span>
+                    </nav>
+                </div>
+
+                <div class="lte-navbar-right">
+                    <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Ganti tema" hidden>
+                        {{ icon("moon", 18, "theme-moon") }}
+                        {{ icon("sun", 18, "theme-sun") }}
+                    </button>
+                    <form method="post" action="{{ url_for('admin.logout') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-secondary lte-btn-sm">Keluar</button>
+                    </form>
+                </div>
+            </header>
+
+            <main class="lte-content" id="main-content">
+                {% for message in get_flashed_messages() %}
+                <p class="notice admin-flash" role="status">{{ message }}</p>
+                {% endfor %}
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/admin.js') }}" defer></script>
+</body>
+</html>
