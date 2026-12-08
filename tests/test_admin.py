@@ -168,6 +168,35 @@ def test_new_merchant_in_an_existing_canteen(client, data_file):
     assert len({m["id"] for m in saved}) == len(saved), "merchant ids stay unique"
 
 
+def test_restock_merchant_marks_all_items_available(client, data_file):
+    login(client)
+    token = csrf_from(client.get("/admin").get_data(as_text=True))
+    client.post("/admin/item/m_dallas_01/dallas_food_01/toggle", data={"csrf_token": token})
+    saved_mid = json.loads(data_file.read_text(encoding="utf-8"))
+    item_mid = next(
+        i for m in saved_mid if m["id"] == "m_dallas_01"
+        for i in m["items"] if i["id"] == "dallas_food_01"
+    )
+    assert item_mid["is_available"] is False
+
+    token = csrf_from(client.get("/admin").get_data(as_text=True))
+    res = client.post("/admin/merchant/m_dallas_01/restock", data={"csrf_token": token})
+    assert res.status_code == 302
+    saved_after = json.loads(data_file.read_text(encoding="utf-8"))
+    merchant_after = next(m for m in saved_after if m["id"] == "m_dallas_01")
+    assert all(i["is_available"] is True for i in merchant_after["items"])
+
+
+def test_export_csv_returns_menu_rows(client):
+    login(client)
+    res = client.get("/admin/export.csv")
+    assert res.status_code == 200
+    assert "text/csv" in res.content_type
+    body = res.get_data(as_text=True)
+    assert "canteen_id,canteen_name,faculty" in body
+    assert "Warung Penyetan Mas Brow" in body
+
+
 def form_fields(html):
     """Collect the values a browser would submit from the first admin form on the page."""
     form = re.search(r'<form[^>]*class="admin-form[^"]*"[^>]*>(.*?)</form>', html, re.S).group(1)
