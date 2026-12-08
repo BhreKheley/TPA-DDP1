@@ -556,3 +556,26 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 });
+
+/* Scroll rail: Pandu follows page scroll (desktop, motion allowed) */
+(function () {
+    var rail = document.querySelector('.scroll-rail');
+    if (!rail) return;
+    var ticking = false;
+    function update() {
+        ticking = false;
+        if (getComputedStyle(rail).display === 'none') return;
+        var max = document.documentElement.scrollHeight - window.innerHeight;
+        var p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+        rail.style.setProperty('--p', p.toFixed(4));
+        rail.classList.toggle('is-end', p >= 0.98);
+    }
+    function onScroll() {
+        if (ticking) return;
+        ticking = true;
+        window.requestAnimationFrame(update);
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    update();
+})();
