@@ -7,7 +7,7 @@
 {% block content %}
 <section class="home" aria-labelledby="hero-heading">
     <div class="home-intro">
-        {{ pandu("lapar", 120, "Laper nih. Uang makanmu hari ini berapa?", "hero-pandu", true) }}
+        {{ pandu("lapar", 72, "Laper nih. Uang makanmu hari ini berapa?", "hero-pandu", true) }}
         <h1 class="display" id="hero-heading">Makan siang pas di kantong</h1>
         <p class="lead">Ketik berapa uang yang kamu punya. MakSi carikan menu di kantin UI yang cukup, dan kasih tahu sisa uangmu.</p>
         <p class="coverage tabular-nums">
@@ -136,15 +136,14 @@
         <a href="/about#cara-kerja" class="link-arrow">Lihat cara kerja lengkap{{ icon("arrow-right", 16) }}</a>
     </div>
     <ol class="howto-list">
-        {% for mood, title, line in [
-            ("semangat", "Ketik uang makan", "Boleh 15000 atau 15.000. Tidak perlu daftar akun."),
-            ("lapar", "Pilih cara makan", "Makan dan minum, bawa tumbler, atau sekadar jajan."),
-            ("menghitung", "Pandu menghitung", "Pandu mencari menu yang muat di uangmu."),
-            ("menunjuk", "Jalan ke kantin", "Hasilnya seperti nota: menu, harga, dan sisa uangmu."),
+        {% for title, line in [
+            ("Ketik uang makan", "Boleh 15000 atau 15.000. Tidak perlu daftar akun."),
+            ("Pilih cara makan", "Makan dan minum, bawa tumbler, atau sekadar jajan."),
+            ("Pandu menghitung", "Pandu mencari menu yang muat di uangmu."),
+            ("Jalan ke kantin", "Hasilnya seperti nota: menu, harga, dan sisa uangmu."),
         ] %}
         <li class="howto-card">
             <span class="howto-num" aria-hidden="true">{{ loop.index }}</span>
-            {{ pandu(mood, 72) }}
             <h3>{{ title }}</h3>
             <p>{{ line }}</p>
         </li>
@@ -194,5 +193,4 @@
         {% endfor %}
     </ul>
 </section>
-<div class="scroll-rail" aria-hidden="true"><span class="scroll-rail-pandu"></span></div>
 {% endblock %}

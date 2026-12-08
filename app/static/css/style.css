@@ -1051,16 +1051,47 @@ html.is-loading .page-progress { opacity: 1; animation: maksi-progress 2.4s cubi
     .tour .pandu, .tour .pandu-sprite { animation: none; }
 }
 
-/* Scroll rail: desktop only, off for reduced motion */
-.scroll-rail { display: none; }
-@media (min-width: 960px) and (min-height: 500px) and (prefers-reduced-motion: no-preference) {
-    .has-js .scroll-rail {
-        display: block; position: fixed; right: 16px; top: 20vh; height: 60vh; width: 4px; z-index: 30;
-        background: var(--ink); pointer-events: none; --p: 0;
-    }
-    .has-js .scroll-rail-pandu {
-        position: absolute; left: 50%; top: calc(var(--p) * (60vh - 40px)); width: 40px; height: 40px;
-        margin-left: -20px; background: url("../brand/pandu/pandu-lapar.svg") center / contain no-repeat;
-    }
-    .has-js .scroll-rail.is-end .scroll-rail-pandu { background-image: url("../brand/pandu/pandu-kenyang.svg"); }
+/* ==========================================================================
+   Layout pass: Pandu sits beside his bubble, pixel font only for big titles,
+   and on phones the form and the first package fit in the first screen.
+   ========================================================================== */
+.pandu { flex-direction: row; align-items: center; gap: 14px; }
+.pandu-say {
+    font-family: var(--font-ui); font-size: var(--t-sm); font-weight: 600;
+    max-width: min(280px, calc(100vw - 48px - var(--pandu-size)));
+}
+.pandu-say::before {
+    top: 50%; left: -8px; margin-top: -6px;
+    border: 6px solid transparent; border-left: 0; border-right: 8px solid #141414;
+}
+.maksi-loader-card .pandu, .tour .pandu { flex-direction: column; }
+
+.nota-label, .nota-sisa dd, .maps-link, .maps-checked, .tour-count { font-family: var(--font-ui); letter-spacing: 0; }
+.maps-link { font-size: var(--t-sm); font-weight: 600; }
+
+.hero-pandu { margin-bottom: 16px; }
+.result-pandu { margin-bottom: 12px; }
+
+.why-item { background: var(--paper); color: var(--ink); box-shadow: var(--hard-sm); border-left-width: 8px; border-left-color: var(--yellow); }
+.howto-card { box-shadow: var(--hard-sm); }
+
+@media (max-width: 719px) {
+    .main { padding-top: 16px; }
+    .home { gap: 16px; }
+    .hero-pandu { --pandu-size: 48px !important; margin-bottom: 10px; }
+    .hero-pandu .pandu-say { display: block; }
+    .home-intro .lead { display: none; }
+    .home-intro .coverage { margin-top: 6px; }
+    .planner { padding: 16px; }
+    .planner-form { gap: 16px; }
+    .modes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .mode-box { flex-direction: column; justify-content: center; text-align: center; gap: 4px; min-height: 64px; padding: 8px 4px; }
+    .mode-desc { display: none; }
+    .mode-name { font-size: var(--t-xs); line-height: 1.25; }
+    .result-pandu { --pandu-size: 40px !important; }
+    .page-sub { display: none; }
+    .mode-switch { margin-bottom: 16px; gap: 6px; }
+    .mode-switch .seg { font-size: var(--t-xs); padding: 4px; }
+    .howto-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .howto-card { padding: 12px; }
 }
