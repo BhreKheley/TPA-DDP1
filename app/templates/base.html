@@ -28,6 +28,15 @@
 <body>
     {% from "macros/icons.html" import mark, icon %}
     <div class="page-progress" aria-hidden="true"></div>
+
+    <div class="maksi-loader" id="maksi-loader" role="status" aria-live="polite" hidden>
+        <div class="maksi-loader-card">
+            <span class="maksi-loader-coin">{{ mark(56) }}</span>
+            <p class="maksi-loader-title">Menghitung paket</p>
+            <p class="maksi-loader-sub tabular-nums" id="maksi-loader-sub"></p>
+        </div>
+    </div>
+
     <a href="#main-content" class="skip-link">Langsung ke konten</a>
 
     <header class="topbar">
@@ -42,6 +51,9 @@
                 </li>
                 <li>
                     <a href="/merchants" class="nav-link" {% if request.path == '/merchants' %}aria-current="page"{% endif %}>Kantin</a>
+                </li>
+                <li>
+                    <a href="/about" class="nav-link" {% if request.path == '/about' %}aria-current="page"{% endif %}>Tentang</a>
                 </li>
                 <li>
                     <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Ganti tema" hidden>
@@ -67,7 +79,7 @@
                 <p>Makan siang sesuai uang saku. Proyek DDP1 Gasal 2026/2027, Fasilkom Universitas Indonesia. Bukan aplikasi resmi UI.</p>
             </div>
             <div class="footer-team">
-                <h2>Kelompok 5</h2>
+                <h2><a href="/about#tim" class="footer-team-link">Kelompok 5</a></h2>
                 <ul>
                     <li><span>Bhre Nabil Faeyza</span><span class="muted">Logika inti dan pengujian</span></li>
                     <li><span>Naisya Alikha Putri</span><span class="muted">Data kantin dan alur pengguna</span></li>

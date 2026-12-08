@@ -155,8 +155,32 @@ document.addEventListener('DOMContentLoaded', function () {
         setTimeout(function () { document.documentElement.classList.remove('is-loading'); }, 10000);
     }
 
+    // Koin MakSi saat paket sedang dihitung. Muncul hanya kalau server butuh lebih dari 250 ms.
+    var loader = document.getElementById('maksi-loader');
+    var loaderSub = document.getElementById('maksi-loader-sub');
+    var loaderTimer = null;
+    var MODE_LABELS = { combo: 'makan dan minum', tumbler: 'bawa tumbler', flexible: 'jajan saja' };
+
+    function showLoader(params) {
+        if (!loader) return;
+        var amount = digits(params.get('budget') || '');
+        if (loaderSub) {
+            loaderSub.textContent = (amount ? 'Rp ' + grouped(amount) + ' · ' : '') + (MODE_LABELS[params.get('mode')] || MODE_LABELS.combo);
+        }
+        clearTimeout(loaderTimer);
+        loaderTimer = setTimeout(function () { loader.hidden = false; }, 250);
+    }
+
+    function hideLoader() {
+        clearTimeout(loaderTimer);
+        if (loader) loader.hidden = true;
+    }
+
     document.addEventListener('submit', function (event) {
-        if (!event.defaultPrevented) startLoading();
+        if (event.defaultPrevented) return;
+        startLoading();
+        var target = event.target;
+        if (new URL(target.action, location.href).pathname === '/recommend') showLoader(new FormData(target));
     });
 
     document.addEventListener('click', function (event) {
@@ -167,11 +191,13 @@ document.addEventListener('DOMContentLoaded', function () {
         if (url.origin !== location.origin) return;
         if (url.pathname === location.pathname && url.search === location.search) return;
         startLoading();
+        if (url.pathname === '/recommend') showLoader(url.searchParams);
     });
 
     // Tombol kembali ke halaman ini dari cache: pulihkan tombol Cari dan garis muat
     window.addEventListener('pageshow', function () {
         document.documentElement.classList.remove('is-loading');
+        hideLoader();
         if (submitBtn) {
             submitBtn.removeAttribute('aria-busy');
             var label = submitBtn.querySelector('span');

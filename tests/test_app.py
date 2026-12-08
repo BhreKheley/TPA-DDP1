@@ -108,6 +108,21 @@ class TestWebRoutesStatusAndContent:
         html = response.get_data(as_text=True)
         assert "Dallas" in html
 
+    def test_get_about_page_200(self, client):
+        """GET /about shows the team and a real example receipt computed from the data."""
+        response = client.get("/about")
+        assert response.status_code == 200
+        html = response.get_data(as_text=True)
+        assert "Bhre Nabil Faeyza" in html
+        assert "Naisya Alikha Putri" in html
+        assert "Johannes Praba Aji" in html
+
+    def test_about_page_shows_a_real_example_receipt(self):
+        """With the real canteen data, /about computes one example package for Rp 15.000."""
+        html = create_app({"TESTING": True}).test_client().get("/about").get_data(as_text=True)
+        assert 'class="nota nota-lead"' in html
+        assert "Rp 15.000" in html
+
     def test_get_recommend_without_params_200(self, client):
         """GET /recommend without query params returns 200 and renders initial/empty state cleanly."""
         response = client.get("/recommend")
