@@ -5,19 +5,26 @@
 {% block content %}
 <div class="lte-content-header"><h1 class="lte-page-h1">{{ account.username }}</h1></div>
 {{ errors_box(errors) }}
-<form method="post" class="admin-form lte-card">
+<form method="post" class="admin-form lte-card lte-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <div class="lte-card-body">
+    <header class="lte-card-header"><h2 class="lte-card-title">Data akun</h2></header>
+    <div class="lte-card-body lte-form-grid">
         <div class="field"><label class="field-label" for="a-role">Peran</label>
             <select class="select" id="a-role" name="role">{% for v, l in roles %}<option value="{{ v }}" {% if account.role == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
-        <div class="toggles"><label class="toggle"><input type="checkbox" name="is_active" value="1" {% if account.is_active %}checked{% endif %}><span>Akun aktif</span></label></div>
-        <p class="muted lte-hint">Akun nonaktif langsung keluar dan tidak bisa masuk lagi.</p>
-        <div class="field"><label class="field-label" for="a-pw">Atur ulang password (kosongkan kalau tidak diganti)</label>
+        <div class="field"><label class="field-label" for="a-active">Status</label>
+            <select class="select" id="a-active" name="is_active">
+                <option value="1" {% if account.is_active %}selected{% endif %}>Aktif</option>
+                <option value="" {% if not account.is_active %}selected{% endif %}>Nonaktif</option>
+            </select></div>
+        <p class="muted lte-hint lte-span-2">Pemilik bisa mengelola akun, editor hanya mengurus data kantin. Akun nonaktif langsung keluar dan tidak bisa masuk lagi.</p>
+        <div class="field"><label class="field-label" for="a-pw">Password baru <span class="muted">(kosongkan kalau tidak diganti)</span></label>
             <input class="input" id="a-pw" name="password" type="password" minlength="12" autocomplete="new-password"></div>
         <div class="field"><label class="field-label" for="a-pw2">Ulangi password baru</label>
             <input class="input" id="a-pw2" name="password2" type="password" minlength="12" autocomplete="new-password"></div>
-        <div class="actions lte-form-actions"><button type="submit" class="btn btn-primary">Simpan</button>
-            <a href="{{ url_for('admin.accounts') }}" class="btn btn-secondary">Batal</a></div>
     </div>
+    <footer class="lte-card-footer">
+        <a href="{{ url_for('admin.accounts') }}" class="btn btn-secondary">Batal</a>
+        <button type="submit" class="btn btn-primary">Simpan</button>
+    </footer>
 </form>
 {% endblock %}

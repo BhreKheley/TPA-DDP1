@@ -1,5 +1,5 @@
 {% extends "admin/base_admin.html" %}
-{% from "admin/_ui.html" import pagination, filter_buttons, row_menu, menu_link, status_buttons, status_badge, filter_status with context %}
+{% from "admin/_ui.html" import pagination, per_page, filter_buttons, row_menu, menu_link, status_buttons, status_badge, filter_status with context %}
 {% from "macros/icons.html" import icon %}
 {% block title %}Stan{% endblock %}
 {% block breadcrumb %}Stan{% endblock %}
@@ -11,7 +11,7 @@
 </div>
 <section class="lte-card">
     <div class="lte-card-body">
-        <form method="get" class="lte-filter-bar">
+        <form method="get" class="lte-filter-bar" id="filters">
             <input type="search" name="q" class="input" value="{{ a.get('q', '') }}" placeholder="Cari nama stan" aria-label="Cari nama stan">
             <select name="canteen" class="select" aria-label="Kantin"><option value="">Semua kantin</option>
                 {% for c in canteens %}<option value="{{ c.id }}" {% if a.get('canteen') == c.id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select>
@@ -19,8 +19,9 @@
             {{ filter_status(statuses) }}
             {{ filter_buttons(pager) }}
         </form>
+        {{ per_page(pager) }}
         <div class="lte-table-wrap"><table class="lte-table">
-            <thead><tr><th scope="col" class="lte-col-no">No.</th><th scope="col">Nama stan</th><th scope="col">Kantin</th><th scope="col">Status kantin</th><th scope="col" class="num">Rating</th><th scope="col" class="num">Menu</th><th scope="col" class="num">Habis</th><th scope="col">Diperiksa</th><th scope="col">Status</th><th scope="col">Diubah</th><th scope="col" class="lte-actions-col">Aksi</th></tr></thead>
+            <thead><tr><th scope="col" class="lte-col-no">No.</th><th scope="col">Nama stan</th><th scope="col">Kantin</th><th scope="col">Status kantin</th><th scope="col" class="num">Rating</th><th scope="col" class="num">Menu</th><th scope="col" class="num">Habis</th><th scope="col">Diperiksa</th><th scope="col">Status</th><th scope="col">Diubah (WIB)</th><th scope="col" class="lte-actions-col">Aksi</th></tr></thead>
             <tbody>
             {% for m in pager.rows %}
             <tr class="{% if not m.is_active %}is-soldout{% endif %}">
@@ -33,7 +34,7 @@
                 <td class="num tabular-nums">{% if m.soldout %}<span class="lte-status is-off">{{ m.soldout }}</span>{% else %}0{% endif %}</td>
                 <td class="tabular-nums">{{ m.checked_at | tanggal if m.checked_at else '-' }}</td>
                 <td>{{ status_badge(m) }}</td>
-                <td class="tabular-nums">{{ m.updated_at.strftime('%d/%m/%Y %H:%M') }}</td>
+                <td class="tabular-nums lte-col-time">{{ m.updated_at | waktu }}</td>
                 <td class="lte-actions-col">{% call row_menu(m.name) %}
                     {{ menu_link(url_for('admin.merchant', merchant_id=m.id), 'Ubah') }}
                     {{ menu_link(url_for('admin.item', item_id='new', merchant=m.id), 'Tambah menu') }}

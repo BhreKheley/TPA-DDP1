@@ -7,22 +7,24 @@
 <div class="lte-content-header"><h1 class="lte-page-h1">{{ heading }}</h1>{% if canteen.id %}{{ status_badge(canteen) }}{% endif %}</div>
 {{ errors_box(errors) }}
 <div class="lte-two-col">
-    <form method="post" class="admin-form lte-card">
+    <form method="post" class="admin-form lte-card lte-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="version" value="{{ canteen.version }}">
-        <header class="lte-card-header"><h2 class="lte-card-title">Data kantin</h2></header>
-        <div class="lte-card-body">
-            {% if canteen.id %}<p class="muted lte-hint">Kantin ini punya {{ canteen.merchant_count }} stan dan {{ canteen.total_items }} menu.</p>{% endif %}
-            <div class="field"><label class="field-label" for="c-name">Nama kantin</label>
+        <header class="lte-card-header"><h2 class="lte-card-title">Data kantin</h2>
+            {% if canteen.id %}<span class="muted tabular-nums">{{ canteen.merchant_count }} stan · {{ canteen.total_items }} menu</span>{% endif %}</header>
+        <div class="lte-card-body lte-form-grid">
+            <div class="field lte-span-2"><label class="field-label" for="c-name">Nama kantin</label>
                 <input class="input" id="c-name" name="name" value="{{ canteen.name }}" maxlength="120" required></div>
-            <div class="field"><label class="field-label" for="c-faculty">Fakultas</label>
+            <div class="field lte-span-2"><label class="field-label" for="c-faculty">Fakultas</label>
                 <input class="input" id="c-faculty" name="faculty" value="{{ canteen.faculty }}" maxlength="120" required></div>
-            <div class="field"><label class="field-label" for="c-map">Posisi peta (alamat atau koordinat "lat,lng")</label>
+            <div class="field lte-span-2"><label class="field-label" for="c-map">Posisi peta <span class="muted">(alamat atau "lat,lng", boleh kosong)</span></label>
                 <input class="input" id="c-map" name="map_query" value="{{ canteen.map_query }}" maxlength="200" placeholder="-6.3646,106.8277">
-                <p class="muted lte-hint">Kosongkan untuk memakai lokasi bawaan. Koordinat bisa disalin dari Google Maps: klik kanan titiknya, lalu klik angkanya.</p></div>
-            <div class="actions lte-form-actions"><button type="submit" class="btn btn-primary">Simpan</button>
-                <a href="{{ url_for('admin.canteens_list') }}" class="btn btn-secondary">Batal</a></div>
+                <p class="muted lte-hint">Kosong berarti lokasi bawaan. Koordinat bisa disalin dari Google Maps: klik kanan titiknya, lalu klik angkanya.</p></div>
         </div>
+        <footer class="lte-card-footer">
+            <a href="{{ url_for('admin.canteens_list') }}" class="btn btn-secondary">Batal</a>
+            <button type="submit" class="btn btn-primary">Simpan</button>
+        </footer>
     </form>
     {% if maps %}
     <section class="lte-card">

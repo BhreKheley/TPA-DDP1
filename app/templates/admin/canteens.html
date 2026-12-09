@@ -1,5 +1,5 @@
 {% extends "admin/base_admin.html" %}
-{% from "admin/_ui.html" import pagination, filter_buttons, row_menu, menu_link, status_buttons, status_badge, filter_status with context %}
+{% from "admin/_ui.html" import pagination, per_page, filter_buttons, row_menu, menu_link, status_buttons, status_badge, filter_status with context %}
 {% from "macros/icons.html" import icon %}
 {% block title %}Kantin{% endblock %}
 {% block breadcrumb %}Kantin{% endblock %}
@@ -10,13 +10,14 @@
 </div>
 <section class="lte-card">
     <div class="lte-card-body">
-        <form method="get" class="lte-filter-bar">
+        <form method="get" class="lte-filter-bar" id="filters">
             <input type="search" name="q" class="input" value="{{ request.args.get('q', '') }}" placeholder="Cari kantin atau fakultas" aria-label="Cari kantin atau fakultas">
             {{ filter_status(statuses) }}
             {{ filter_buttons(pager) }}
         </form>
+        {{ per_page(pager) }}
         <div class="lte-table-wrap"><table class="lte-table">
-            <thead><tr><th scope="col" class="lte-col-no">No.</th><th scope="col">Nama kantin</th><th scope="col">Fakultas</th><th scope="col">Posisi peta</th><th scope="col" class="num">Stan</th><th scope="col" class="num">Menu</th><th scope="col" class="num">Tersedia</th><th scope="col" class="num">Termurah</th><th scope="col">Status</th><th scope="col">Diubah</th><th scope="col" class="lte-actions-col">Aksi</th></tr></thead>
+            <thead><tr><th scope="col" class="lte-col-no">No.</th><th scope="col">Nama kantin</th><th scope="col">Fakultas</th><th scope="col">Posisi peta</th><th scope="col" class="num">Stan</th><th scope="col" class="num">Menu</th><th scope="col" class="num">Tersedia</th><th scope="col" class="num">Termurah</th><th scope="col">Status</th><th scope="col">Diubah (WIB)</th><th scope="col" class="lte-actions-col">Aksi</th></tr></thead>
             <tbody>
             {% for c in pager.rows %}
             <tr class="{% if not c.is_active %}is-soldout{% endif %}">
@@ -29,7 +30,7 @@
                 <td class="num tabular-nums">{{ c.available_items }}</td>
                 <td class="num tabular-nums">{{ c.min_price | format_rupiah if c.min_price is not none else '-' }}</td>
                 <td>{{ status_badge(c) }}</td>
-                <td class="tabular-nums">{{ c.updated_at.strftime('%d/%m/%Y %H:%M') }}</td>
+                <td class="tabular-nums lte-col-time">{{ c.updated_at | waktu }}</td>
                 <td class="lte-actions-col">{% call row_menu(c.name) %}
                     {{ menu_link(url_for('admin.canteen', canteen_id=c.id), 'Ubah') }}
                     {{ menu_link(url_for('admin.merchant', merchant_id='new', canteen=c.id), 'Tambah stan') }}
