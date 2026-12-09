@@ -1,0 +1,27 @@
+{% extends "admin/base_admin.html" %}
+{% from "admin/_ui.html" import post_button with context %}
+{% block title %}Riwayat{% endblock %}
+{% block breadcrumb %}Riwayat{% endblock %}
+{% block content %}
+<div class="lte-content-header"><h1 class="lte-page-h1">Riwayat perubahan</h1></div>
+<section class="lte-card"><div class="lte-card-body">
+{% if keeps_history %}
+    <ol class="lte-timeline">
+        {% for v in versions %}
+        <li class="lte-timeline-item">
+            <div><p>{{ v.note }}</p><p class="muted tabular-nums">{{ v.author }} · {{ v.created_at.strftime('%d %b %Y %H:%M') }} UTC · versi {{ v.id }}</p></div>
+            {% if page == 1 and loop.first %}<span class="muted">Versi sekarang</span>
+            {% else %}{{ post_button(url_for('admin.restore', version_id=v.id), 'Pulihkan', confirm='Kembalikan data ke versi ' ~ v.id ~ '? Perubahan sesudahnya tetap tersimpan di riwayat.') }}{% endif %}
+        </li>
+        {% endfor %}
+    </ol>
+    <nav class="lte-pager" aria-label="Halaman">
+        {% if page > 1 %}<a href="{{ url_for('admin.history', page=page - 1) }}" class="lte-page" rel="prev">Lebih baru</a>{% endif %}
+        <span class="lte-page" aria-current="page">{{ page }}</span>
+        {% if has_next %}<a href="{{ url_for('admin.history', page=page + 1) }}" class="lte-page" rel="next">Lebih lama</a>{% endif %}
+    </nav>
+{% else %}
+    <p class="muted">Data sekarang disimpan di file <code>data/merchants.json</code>, jadi riwayat tidak dicatat. Riwayat dan tombol pulihkan muncul setelah <code>DATABASE_URL</code> diisi.</p>
+{% endif %}
+</div></section>
+{% endblock %}

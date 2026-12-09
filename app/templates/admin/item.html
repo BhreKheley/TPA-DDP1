@@ -1,0 +1,28 @@
+{% extends "admin/base_admin.html" %}
+{% from "admin/_ui.html" import errors_box, item_fields, post_button with context %}
+{% block title %}{{ item.name or 'Menu baru' }}{% endblock %}
+{% block breadcrumb %}Menu / {{ item.name or 'Menu baru' }}{% endblock %}
+{% block content %}
+<div class="lte-content-header"><h1 class="lte-page-h1">{{ item.name or 'Menu baru' }}</h1></div>
+{{ errors_box(errors) }}
+<form method="post" class="admin-form planner-form lte-card">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="rev" value="{{ rev }}">
+    <div class="lte-card-body">
+        <div class="field"><label class="field-label" for="i-merchant">Stan</label>
+            <select class="select" id="i-merchant" name="merchant_id">
+                {% for m in merchants %}<option value="{{ m.id }}" {% if m.id == merchant_id %}selected{% endif %}>{{ m.name }} · {{ m.canteen_name }}</option>{% endfor %}
+            </select>
+            {% if item.id %}<p class="muted lte-hint">Ganti stan untuk memindahkan menu ini.</p>{% endif %}</div>
+        {{ item_fields(item, '', categories, tags) }}
+        <div class="actions lte-form-actions"><button type="submit" class="btn btn-primary">Simpan</button>
+            <a href="{{ url_for('admin.items', merchant=merchant_id) }}" class="btn btn-secondary">Batal</a></div>
+    </div>
+</form>
+{% if item.id %}
+<section class="lte-card lte-card-danger">
+    <header class="lte-card-header"><h2 class="lte-card-title">Hapus menu</h2></header>
+    <div class="lte-card-body">{{ post_button(url_for('admin.delete_item', merchant_id=merchant_id, item_id=item.id), 'Hapus menu ini', 'btn btn-danger', 'Hapus menu ' ~ item.name ~ '?') }}</div>
+</section>
+{% endif %}
+{% endblock %}
