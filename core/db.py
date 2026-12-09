@@ -12,7 +12,7 @@ from typing import Any, Dict, List, Optional
 
 from sqlalchemy import (
     Boolean, CheckConstraint, Column, DateTime, Float, ForeignKey, Integer, MetaData, String, Table, Text,
-    create_engine, event, inspect, select, text,
+    create_engine, delete as sa_delete, event, inspect, select, text, update as sa_update,
 )
 from sqlalchemy.pool import NullPool
 
@@ -215,3 +215,121 @@ def row(conn, table: Table, key: str) -> Optional[Dict[str, Any]]:
     pk = list(table.primary_key.columns)[0]
     found = conn.execute(select(table).where(pk == key)).mappings().first()
     return dict(found) if found else None
+
+
+# ---- Writes: every one checks `version`, bumps it, and leaves a row in audit_log ------------------------
+
+class Conflict(Exception):
+    """The row changed (or vanished) since the admin opened it."""
+
+
+class Blocked(Exception):
+    """The write would break a rule (still active, still has stalls, ...)."""
+
+
+STALE = "Data ini sudah diubah admin lain. Muat ulang halaman lalu coba lagi."
+TABLES = {t.name: t for t in (canteens, merchants, items, admins)}
+
+
+def _pk(table: Table):
+    return list(table.primary_key.columns)[0]
+
+
+def _dump(value: Optional[Dict[str, Any]]) -> Optional[str]:
+    return None if value is None else json.dumps(value, default=str, ensure_ascii=False)
+
+
+def _log(conn, user: str, action: str, table: Table, key: str, before, after) -> None:
+    conn.execute(audit_log.insert(), {"at": _now(), "username": user, "action": action, "entity": table.name,
+                                      "entity_id": key, "before": _dump(before), "after": _dump(after)})
+
+
+def insert(conn, table: Table, values: Dict[str, Any], user: str) -> Dict[str, Any]:
+    conn.execute(table.insert(), values)
+    after = row(conn, table, values[_pk(table).name])
+    _log(conn, user, "create", table, after[_pk(table).name], None, after)
+    return after
+
+
+def update(conn, table: Table, key: str, values: Dict[str, Any], expected_version: int, user: str,
+           action: str = "update") -> Dict[str, Any]:
+    before = row(conn, table, key)
+    if before is None:
+        raise Conflict("Data ini sudah dihapus admin lain.")
+    done = conn.execute(sa_update(table).where(_pk(table) == key, table.c.version == int(expected_version))
+                        .values(**values, version=table.c.version + 1, updated_at=_now()))
+    if done.rowcount != 1:
+        raise Conflict(STALE)
+    after = row(conn, table, key)
+    _log(conn, user, action, table, key, before, after)
+    return after
+
+
+def set_active(conn, table: Table, key: str, active: bool, expected_version: int, user: str) -> Dict[str, Any]:
+    return update(conn, table, key, {"is_active": bool(active)}, expected_version, user,
+                  "activate" if active else "deactivate")
+
+
+def _children(conn, table: Table, key: str) -> List[Dict[str, Any]]:
+    child, fk = {"canteens": (merchants, merchants.c.canteen_id), "merchants": (items, items.c.merchant_id)}.get(
+        table.name, (None, None))
+    if child is None:
+        return []
+    return [dict(r) for r in conn.execute(select(child).where(fk == key)).mappings()]
+
+
+def remove(conn, table: Table, key: str, expected_version: int, user: str) -> None:
+    """Delete for good. Only inactive rows; a stall takes its menus along (kept in the log, so undo brings them back)."""
+    before = row(conn, table, key)
+    if before is None or before["version"] != int(expected_version):
+        raise Conflict(STALE)
+    if before["is_active"]:
+        raise Blocked("Nonaktifkan dulu sebelum menghapus permanen.")
+    kids = _children(conn, table, key)
+    if table is canteens and kids:
+        raise Blocked("Kantin ini masih punya stan. Pindahkan atau hapus stannya dulu.")
+    if table is merchants:
+        conn.execute(sa_delete(items).where(items.c.merchant_id == key))
+        before = {**before, "_items": kids}
+    conn.execute(sa_delete(table).where(_pk(table) == key))
+    _log(conn, user, "delete", table, key, before, None)
+
+
+def _restorable(values: Dict[str, Any]) -> Dict[str, Any]:
+    out = {k: v for k, v in values.items() if not k.startswith("_")}
+    for col in ("created_at", "updated_at"):
+        if isinstance(out.get(col), str):
+            out[col] = datetime.fromisoformat(out[col])
+    return out
+
+
+def undo(conn, audit_id: int, user: str) -> None:
+    """Put a row back the way one audit entry found it, if nobody changed it since."""
+    entry = conn.execute(select(audit_log).where(audit_log.c.id == int(audit_id))).mappings().first()
+    if entry is None or entry["entity"] not in TABLES or entry["entity"] == "admins":
+        raise Blocked("Perubahan ini tidak bisa dibatalkan.")
+    table, key = TABLES[entry["entity"]], entry["entity_id"]
+    before = json.loads(entry["before"]) if entry["before"] else None
+    after = json.loads(entry["after"]) if entry["after"] else None
+    current = row(conn, table, key)
+    if entry["action"] == "delete":
+        if current is not None:
+            raise Conflict("Data dengan ID ini sudah ada lagi.")
+        parent = {"merchants": (canteens, "canteen_id"), "items": (merchants, "merchant_id")}.get(table.name)
+        if parent and row(conn, parent[0], before[parent[1]]) is None:
+            raise Blocked("Induknya sudah dihapus, jadi data ini tidak bisa dikembalikan.")
+        conn.execute(table.insert(), _restorable(before))
+        for it in before.get("_items", []):
+            conn.execute(items.insert(), _restorable(it))
+        _log(conn, user, "create", table, key, None, row(conn, table, key))
+        return
+    if current is None or current["version"] != after["version"]:
+        raise Conflict("Data ini sudah diubah lagi sesudahnya, jadi perubahan lama tidak bisa dibatalkan.")
+    if entry["action"] == "create":
+        if _children(conn, table, key):
+            raise Blocked("Data ini sudah punya isi. Hapus isinya dulu.")
+        conn.execute(sa_delete(table).where(_pk(table) == key))
+        _log(conn, user, "delete", table, key, current, None)
+        return
+    fields = {k: v for k, v in _restorable(before).items() if k not in ("id", "version", "created_at", "updated_at")}
+    update(conn, table, key, fields, current["version"], user, "undo")
