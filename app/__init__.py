@@ -97,7 +97,9 @@ def create_app(test_config: Optional[Dict[str, Any]] = None) -> Flask:
     # DATA_PATH dipakai tes untuk menunjuk salinan data; tanpa itu dipakai data/merchants.json.
     default_path = Path(__file__).resolve().parent.parent / "data" / "merchants.json"
     if app.config["DATABASE_URL"]:
-        app.store = SqlStore(app.config["DATABASE_URL"], default_path)
+        seed_path = app.config.get("DATA_PATH")
+        app.store = SqlStore(app.config["DATABASE_URL"],
+                             Path(seed_path) if seed_path and Path(seed_path).is_file() else default_path)
         if app.config["DATA_CACHE_SECONDS"] is None:
             # Other Vercel instances see an admin edit within this many seconds
             app.config["DATA_CACHE_SECONDS"] = 30

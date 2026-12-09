@@ -1,34 +1,40 @@
 {% extends "admin/base_admin.html" %}
-{% from "admin/_ui.html" import pagination, post_button with context %}
+{% from "admin/_ui.html" import pagination, status_buttons, status_badge, filter_status with context %}
 {% from "macros/icons.html" import icon %}
 {% block title %}Kantin{% endblock %}
 {% block breadcrumb %}Kantin{% endblock %}
 {% block content %}
 <div class="lte-content-header">
     <h1 class="lte-page-h1">Kantin</h1>
-    <a href="{{ url_for('admin.merchant', merchant_id='new', canteen='__new__') }}" class="btn btn-primary lte-btn-sm">{{ icon("plus", 18) }}<span>Tambah kantin</span></a>
+    <a href="{{ url_for('admin.canteen', canteen_id='new') }}" class="btn btn-primary lte-btn-sm">{{ icon("plus", 18) }}<span>Tambah kantin</span></a>
 </div>
 <section class="lte-card">
-    <header class="lte-card-header"><h2 class="lte-card-title">Semua kantin</h2><span class="muted tabular-nums">{{ pager.total }}</span></header>
     <div class="lte-card-body">
+        <form method="get" class="lte-filter-bar">
+            <input type="search" name="q" class="input" value="{{ request.args.get('q', '') }}" placeholder="Cari kantin atau fakultas" aria-label="Cari kantin atau fakultas">
+            {{ filter_status(statuses) }}
+            <button type="submit" class="btn btn-secondary">Saring</button>
+        </form>
+        <p class="muted tabular-nums">{{ pager.total }} kantin</p>
         <div class="lte-table-wrap"><table class="lte-table">
-            <thead><tr><th scope="col">Kantin</th><th scope="col">Fakultas</th><th scope="col" class="num">Stan</th><th scope="col" class="num">Menu tersedia</th><th scope="col" class="num">Termurah</th><th scope="col">Peta</th><th scope="col" class="lte-actions-col">Aksi</th></tr></thead>
+            <thead><tr><th scope="col">Kantin</th><th scope="col">Fakultas</th><th scope="col" class="num">Stan</th><th scope="col" class="num">Menu tersedia</th><th scope="col" class="num">Termurah</th><th scope="col">Peta</th><th scope="col">Status</th><th scope="col" class="lte-actions-col">Aksi</th></tr></thead>
             <tbody>
             {% for c in pager.rows %}
-            <tr>
+            <tr class="{% if not c.is_active %}is-soldout{% endif %}">
                 <td data-label="Kantin" class="lte-cell-name"><a href="{{ url_for('admin.canteen', canteen_id=c.id) }}">{{ c.name }}</a></td>
                 <td data-label="Fakultas">{{ c.faculty }}</td>
-                <td data-label="Stan" class="num tabular-nums"><a href="{{ url_for('admin.merchants', canteen=c.id) }}">{{ c.merchant_count }}</a></td>
-                <td data-label="Menu tersedia" class="num tabular-nums"><a href="{{ url_for('admin.items', canteen=c.id) }}">{{ c.available_items }} dari {{ c.total_items }}</a></td>
+                <td data-label="Stan" class="num tabular-nums"><a href="{{ url_for('admin.merchants_list', canteen=c.id) }}">{{ c.merchant_count }}</a></td>
+                <td data-label="Menu tersedia" class="num tabular-nums"><a href="{{ url_for('admin.items_list', canteen=c.id) }}">{{ c.available_items }} dari {{ c.total_items }}</a></td>
                 <td data-label="Termurah" class="num tabular-nums">{{ c.min_price | format_rupiah if c.min_price is not none else '-' }}</td>
                 <td data-label="Peta">{{ 'Diatur admin' if c.map_query else 'Bawaan' }}</td>
+                <td data-label="Status">{{ status_badge(c) }}</td>
                 <td data-label="Aksi"><div class="lte-actions">
                     <a href="{{ url_for('admin.canteen', canteen_id=c.id) }}" class="btn btn-secondary lte-btn-xs">Ubah</a>
                     <a href="{{ url_for('admin.merchant', merchant_id='new', canteen=c.id) }}" class="btn btn-secondary lte-btn-xs">Tambah stan</a>
-                    {{ post_button(url_for('admin.delete_canteen', canteen_id=c.id), 'Hapus', 'btn btn-danger lte-btn-xs',
-                                   'Hapus ' ~ c.name ~ ' beserta ' ~ c.merchant_count ~ ' stan dan ' ~ c.total_items ~ ' menu?') }}
+                    {{ status_buttons('canteen', c, 'kantin') }}
                 </div></td>
             </tr>
+            {% else %}<tr><td colspan="8" class="muted">Tidak ada kantin yang cocok.</td></tr>
             {% endfor %}
             </tbody>
         </table></div>

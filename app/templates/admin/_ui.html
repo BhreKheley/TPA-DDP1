@@ -14,9 +14,10 @@
 {% endif %}
 {% endmacro %}
 
-{% macro post_button(action, label, cls="btn btn-secondary lte-btn-xs", confirm="") %}
+{% macro post_button(action, label, cls="btn btn-secondary lte-btn-xs", confirm="", fields={}) %}
 <form method="post" action="{{ action }}" {% if confirm %}data-confirm="{{ confirm }}"{% endif %}>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% for k, v in fields.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
     <input type="hidden" name="next" value="{{ request.full_path }}">
     <button type="submit" class="{{ cls }}">{{ label }}</button>
 </form>
@@ -65,6 +66,24 @@
     <label class="toggle"><input type="checkbox" name="{{ p }}tags" value="{{ extra }}" checked><span>{{ extra }}</span></label>
     {% endfor %}
     <label class="toggle"><input type="checkbox" name="{{ p }}available" value="on" {% if not item or item.is_available %}checked{% endif %}><span>Tersedia</span></label>
-    {% if can_delete and item.id %}<label class="toggle"><input type="checkbox" name="{{ p }}delete" value="on"><span>Hapus</span></label>{% endif %}
 </div>
+{% endmacro %}
+
+{# Aktifkan/Nonaktifkan, plus Hapus permanen yang hanya muncul untuk data nonaktif #}
+{% macro status_buttons(kind, r, what) %}
+{% if r.is_active %}
+{{ post_button(url_for('admin.' ~ kind ~ '_active', **{kind ~ '_id': r.id}), 'Nonaktifkan', 'btn btn-secondary lte-btn-xs',
+               'Nonaktifkan ' ~ what ~ ' ' ~ r.name ~ '? Tidak tampil di situs, data tetap ada.', {'active': '0', 'version': r.version}) }}
+{% else %}
+{{ post_button(url_for('admin.' ~ kind ~ '_active', **{kind ~ '_id': r.id}), 'Aktifkan', 'btn btn-primary lte-btn-xs', '', {'active': '1', 'version': r.version}) }}
+{{ post_button(url_for('admin.' ~ kind ~ '_delete', **{kind ~ '_id': r.id}), 'Hapus permanen', 'btn btn-danger lte-btn-xs',
+               'Hapus permanen ' ~ what ~ ' ' ~ r.name ~ '? Masih bisa dikembalikan dari Riwayat.', {'version': r.version}) }}
+{% endif %}
+{% endmacro %}
+
+{% macro status_badge(r) %}<span class="lte-status {% if not r.is_active %}is-off{% endif %}">{{ 'Aktif' if r.is_active else 'Nonaktif' }}</span>{% endmacro %}
+
+{% macro filter_status(statuses, extra=[]) %}
+<select name="status" class="select" aria-label="Status"><option value="">Semua status</option>
+    {% for v, l in statuses + extra %}<option value="{{ v }}" {% if request.args.get('status') == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
 {% endmacro %}

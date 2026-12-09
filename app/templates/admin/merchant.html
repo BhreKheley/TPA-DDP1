@@ -1,111 +1,42 @@
 {% extends "admin/base_admin.html" %}
-{% from "macros/icons.html" import icon %}
-{% from "admin/_ui.html" import item_fields with context %}
-
-{% set heading = merchant.name or ('Kantin baru' if merchant.canteen_id == '__new__' else 'Stan baru') %}
+{% from "admin/_ui.html" import errors_box, status_buttons, status_badge with context %}
+{% set heading = merchant.name if merchant.id else 'Stan baru' %}
 {% block title %}{{ heading }}{% endblock %}
-{% block breadcrumb %}{{ heading }}{% endblock %}
-
+{% block breadcrumb %}Stan / {{ heading }}{% endblock %}
 {% block content %}
-<div class="lte-content-header">
-    <div>
-        <a href="{{ url_for('admin.merchants') }}" class="back">{{ icon("arrow-left", 16) }}<span>Kembali ke daftar stan</span></a>
-        <h1 class="lte-page-h1">{{ heading }}</h1>{% if merchant.canteen_id == '__new__' %}<p class="muted">Kantin baru dibuat bersama stan pertamanya, karena kantin selalu punya paling sedikit satu stan.</p>{% endif %}
-    </div>
-</div>
-
-{% if errors %}
-<div class="notice admin-errors" role="alert">
-    <ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>
-</div>
-{% endif %}
-
-<form method="post" class="admin-form planner-form" id="lte-merchant-form">
+<div class="lte-content-header"><h1 class="lte-page-h1">{{ heading }}</h1>{% if merchant.id %}{{ status_badge(merchant) }}{% endif %}</div>
+{{ errors_box(errors) }}
+<form method="post" class="admin-form lte-card">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <input type="hidden" name="rev" value="{{ rev }}">
-
-    <section class="lte-card">
-        <header class="lte-card-header">
-            <h2 class="lte-card-title">Data stan</h2>
-        </header>
-        <div class="lte-card-body">
-            <div class="admin-grid">
-                <div class="field">
-                    <label class="field-label" for="f-name">Nama stan</label>
-                    <input class="input" id="f-name" name="name" value="{{ merchant.name }}" maxlength="120" required>
-                </div>
-                <div class="field">
-                    <label class="field-label" for="f-canteen">Kantin</label>
-                    <select class="select" id="f-canteen" name="canteen_id">
-                        <option value="" {% if not merchant.canteen_id %}selected{% endif %}>Pilih kantin</option>
-                        {% for c in canteens %}
-                        <option value="{{ c.id }}" {% if c.id == merchant.canteen_id %}selected{% endif %}>{{ c.name }} · {{ c.faculty }}</option>
-                        {% endfor %}
-                        {% set new_canteen = request.form.get('canteen_id', merchant.canteen_id) == '__new__' %}
-                        <option value="__new__" {% if new_canteen %}selected{% endif %}>Kantin baru</option>
-                    </select>
-                </div>
-                <div class="field" data-new-canteen-field>
-                    <label class="field-label" for="f-new-canteen">Nama kantin baru (jika pilih Kantin baru)</label>
-                    <input class="input" id="f-new-canteen" name="new_canteen_name" value="{{ request.form.get('new_canteen_name', '') }}" maxlength="120">
-                </div>
-                <div class="field" data-new-canteen-field>
-                    <label class="field-label" for="f-new-faculty">Fakultas kantin baru</label>
-                    <input class="input" id="f-new-faculty" name="new_faculty" value="{{ request.form.get('new_faculty', '') }}" maxlength="120" placeholder="FMIPA UI">
-                </div>
-                <div class="field" data-new-canteen-field>
-                    <label class="field-label" for="f-new-map">Posisi peta kantin baru (boleh kosong)</label>
-                    <input class="input" id="f-new-map" name="new_map_query" value="{{ request.form.get('new_map_query', '') }}" maxlength="200" placeholder="-6.3646,106.8277">
-                </div>
-                <div class="field">
-                    <label class="field-label" for="f-rating">Rating (0 sampai 5)</label>
-                    <input class="input tabular-nums" id="f-rating" name="rating" inputmode="decimal" value="{{ merchant.rating }}">
-                </div>
-                <div class="field admin-wide">
-                    <label class="field-label" for="f-desc">Deskripsi singkat</label>
-                    <textarea class="input admin-textarea" id="f-desc" name="description" rows="2">{{ merchant.description }}</textarea>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <section class="lte-card">
-        <header class="lte-card-header">
-            <h2 class="lte-card-title">Menu</h2>
-            <button type="button" class="btn btn-secondary lte-btn-xs" id="lte-add-menu-row" hidden>{{ icon("plus", 16) }}<span>Tambah baris</span></button>
-        </header>
-        <div class="lte-card-body">
-            <p class="muted lte-hint">Isi baris kosong untuk menambah menu. Centang Hapus untuk membuang menu yang sudah ada.</p>
-
-            <div id="lte-menu-rows" class="lte-menu-rows">
-                {% for item in rows %}
-                {% set p = 'items-' ~ loop.index0 ~ '-' %}
-                <fieldset class="admin-item" data-row-index="{{ loop.index0 }}">
-                    <legend class="field-label">{{ item.name or 'Menu baru' }}</legend>
-                    {{ item_fields(item, p, categories, tags, can_delete=True) }}
-                </fieldset>
-                {% endfor %}
-            </div>
-
-            <div class="actions lte-form-actions">
-                <button type="submit" class="btn btn-primary">Simpan</button>
-                <a href="{{ url_for('admin.merchants') }}" class="btn btn-secondary">Batal</a>
-            </div>
-        </div>
-    </section>
-</form>
-
-{% if merchant.id %}
-<section class="lte-card lte-card-danger">
-    <header class="lte-card-header">
-        <h2 class="lte-card-title">Hapus stan</h2>
-    </header>
+    <input type="hidden" name="version" value="{{ merchant.version }}">
+    <header class="lte-card-header"><h2 class="lte-card-title">Data stan</h2>
+        {% if merchant.id %}<a href="{{ url_for('admin.items_list', merchant=merchant.id) }}">{{ merchant.total_items }} menu</a>{% endif %}</header>
     <div class="lte-card-body">
-        <p class="muted lte-hint">Stan dan semua menunya hilang dari situs. Kalau database terhubung, versi sebelumnya masih bisa dipulihkan dari riwayat.</p>
-        <form method="post" action="{{ url_for('admin.delete_merchant', merchant_id=merchant.id) }}" data-confirm="Hapus stan {{ merchant.name }} beserta semua menunya?">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button type="submit" class="btn btn-danger">Hapus stan ini</button>
-        </form>
+        <div class="admin-grid">
+            <div class="field"><label class="field-label" for="m-name">Nama stan</label>
+                <input class="input" id="m-name" name="name" value="{{ merchant.name }}" maxlength="120" required></div>
+            <div class="field"><label class="field-label" for="m-canteen">Kantin</label>
+                <select class="select" id="m-canteen" name="canteen_id" required>
+                    <option value="">Pilih kantin</option>
+                    {% for c in canteens %}<option value="{{ c.id }}" {% if c.id == merchant.canteen_id %}selected{% endif %}>{{ c.name }}{% if not c.is_active %} (nonaktif){% endif %}</option>{% endfor %}
+                </select>
+                <p class="muted lte-hint">Kantinnya belum ada? <a href="{{ url_for('admin.canteen', canteen_id='new') }}">Tambah kantin dulu</a>.</p></div>
+            <div class="field"><label class="field-label" for="m-rating">Rating (0 sampai 5)</label>
+                <input class="input tabular-nums" id="m-rating" name="rating" inputmode="decimal" value="{{ merchant.rating }}" required></div>
+            <div class="field admin-wide"><label class="field-label" for="m-desc">Deskripsi</label>
+                <input class="input" id="m-desc" name="description" value="{{ merchant.description }}" maxlength="1000"></div>
+        </div>
+        {% if not merchant.id %}<p class="muted lte-hint">Setelah disimpan, kamu diarahkan ke form menu. Stan baru tampil di situs setelah punya menu aktif.</p>{% endif %}
+        <div class="actions lte-form-actions"><button type="submit" class="btn btn-primary">Simpan</button>
+            <a href="{{ url_for('admin.merchants_list') }}" class="btn btn-secondary">Batal</a></div>
+    </div>
+</form>
+{% if merchant.id %}
+<section class="lte-card">
+    <header class="lte-card-header"><h2 class="lte-card-title">Status</h2></header>
+    <div class="lte-card-body">
+        <p class="muted lte-hint">Stan nonaktif tidak tampil di situs, datanya tetap ada. Hapus permanen hanya untuk stan nonaktif dan ikut menghapus menunya; semuanya bisa dikembalikan dari Riwayat.</p>
+        <div class="lte-actions">{{ status_buttons('merchant', merchant, 'stan') }}</div>
     </div>
 </section>
 {% endif %}
