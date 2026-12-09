@@ -229,6 +229,8 @@ a.lte-kpi-card:hover { transform: translate(-2px, -2px); }
 .lte-two-col > .lte-card { display: flex; flex-direction: column; }
 .lte-two-col > .lte-card > .lte-card-body { flex: 1; }
 .lte-actions { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; justify-content: flex-end; }
+/* Row actions wrap to a second line instead of pushing the table sideways */
+.lte-table td[data-label="Aksi"] .lte-actions { flex-wrap: wrap; max-width: 300px; margin-left: auto; }
 .lte-actions-col { text-align: right; }
 .lte-table th, .lte-table td.tabular-nums { white-space: nowrap; }
 .lte-table .lte-cell-name { min-width: 140px; }
