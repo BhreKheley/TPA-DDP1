@@ -45,61 +45,6 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // Saring tabel menu
-    var search = document.getElementById('lte-search-input');
-    var canteenSel = document.getElementById('lte-filter-canteen');
-    var catSel = document.getElementById('lte-filter-category');
-    var statusSel = document.getElementById('lte-filter-status');
-    var rows = document.querySelectorAll('#lte-menu-table tbody tr');
-    var visibleCount = document.getElementById('lte-visible-count');
-    var tableEmpty = document.getElementById('lte-table-empty');
-
-    function applyFilter() {
-        var q = search.value.trim().toLowerCase();
-        var shown = 0;
-        rows.forEach(function (tr) {
-            var ok = (!q || tr.getAttribute('data-search').indexOf(q) !== -1) &&
-                (canteenSel.value === 'all' || tr.getAttribute('data-canteen') === canteenSel.value) &&
-                (catSel.value === 'all' || tr.getAttribute('data-category') === catSel.value) &&
-                (statusSel.value === 'all' || tr.getAttribute('data-status') === statusSel.value);
-            tr.hidden = !ok;
-            if (ok) shown += 1;
-        });
-        visibleCount.textContent = String(shown);
-        tableEmpty.hidden = shown > 0;
-    }
-
-    function showTable() {
-        document.getElementById('menu').scrollIntoView({ block: 'start' });
-    }
-
-    if (search && rows.length) {
-        search.addEventListener('input', applyFilter);
-        [canteenSel, catSel, statusSel].forEach(function (el) { el.addEventListener('change', applyFilter); });
-
-        document.querySelectorAll('[data-filter-canteen]').forEach(function (btn) {
-            btn.addEventListener('click', function () {
-                canteenSel.value = btn.getAttribute('data-filter-canteen');
-                applyFilter();
-                showTable();
-            });
-        });
-        document.querySelectorAll('[data-show-soldout]').forEach(function (link) {
-            link.addEventListener('click', function (event) {
-                event.preventDefault();
-                statusSel.value = 'soldout';
-                applyFilter();
-                showTable();
-            });
-        });
-        document.getElementById('lte-reset-filters').addEventListener('click', function () {
-            search.value = '';
-            canteenSel.value = catSel.value = statusSel.value = 'all';
-            applyFilter();
-            search.focus();
-        });
-    }
-
     // Formulir stan: kolom kantin baru hanya muncul kalau dipilih
     var canteenInput = document.getElementById('f-canteen');
     var newCanteenFields = document.querySelectorAll('[data-new-canteen-field]');

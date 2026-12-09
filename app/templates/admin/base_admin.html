@@ -41,32 +41,11 @@
             <nav class="lte-nav-scroll">
                 <p class="lte-nav-header">Data</p>
                 <ul class="lte-nav-list">
-                    <li>
-                        <a href="{{ url_for('admin.dashboard') }}" class="lte-nav-link" {% if request.endpoint == 'admin.dashboard' %}aria-current="page"{% endif %}>
-                            {{ icon("grid", 18) }}<span>Ringkasan</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a href="{{ url_for('admin.dashboard') }}#menu" class="lte-nav-link">
-                            {{ icon("search", 18) }}<span>Cari dan ubah stok</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a href="{{ url_for('admin.dashboard') }}#stan" class="lte-nav-link">
-                            {{ icon("food", 18) }}<span>Stan</span>
-                            {% if kpi is defined %}<span class="lte-badge tabular-nums">{{ kpi.total_merchants }}</span>{% endif %}
-                        </a>
-                    </li>
-                    <li>
-                        <a href="{{ url_for('admin.merchant', merchant_id='new') }}" class="lte-nav-link" {% if request.endpoint == 'admin.merchant' and merchant is defined and not merchant.id %}aria-current="page"{% endif %}>
-                            {{ icon("plus", 18) }}<span>Tambah stan</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a href="{{ url_for('admin.dashboard') }}#riwayat" class="lte-nav-link">
-                            {{ icon("clock", 18) }}<span>Riwayat perubahan</span>
-                        </a>
-                    </li>
+                    <li><a href="{{ url_for('admin.dashboard') }}" class="lte-nav-link" {% if request.endpoint in ('admin.dashboard', '') %}aria-current="page"{% endif %}>{{ icon("grid", 18) }}<span>Ringkasan</span></a></li>
+                    <li><a href="{{ url_for('admin.canteens') }}" class="lte-nav-link" {% if request.endpoint in ('admin.canteens', 'admin.canteen') %}aria-current="page"{% endif %}>{{ icon("canteen", 18) }}<span>Kantin</span></a></li>
+                    <li><a href="{{ url_for('admin.merchants') }}" class="lte-nav-link" {% if request.endpoint in ('admin.merchants', 'admin.merchant') %}aria-current="page"{% endif %}>{{ icon("food", 18) }}<span>Stan</span></a></li>
+                    <li><a href="{{ url_for('admin.items') }}" class="lte-nav-link" {% if request.endpoint in ('admin.items', 'admin.item') %}aria-current="page"{% endif %}>{{ icon("receipt", 18) }}<span>Menu</span></a></li>
+                    <li><a href="{{ url_for('admin.history') }}" class="lte-nav-link" {% if request.endpoint in ('admin.history', '') %}aria-current="page"{% endif %}>{{ icon("clock", 18) }}<span>Riwayat</span></a></li>
                 </ul>
 
                 <p class="lte-nav-header">Unduh</p>

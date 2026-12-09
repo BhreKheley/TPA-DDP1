@@ -149,6 +149,7 @@ class Merchant:
     items: List[MenuItem] = field(default_factory=list)
     description: str = ""
     checked_at: Optional[str] = None
+    map_query: str = ""
 
 
 def load_merchants(filepath: Union[str, Path], strict: bool = True) -> List[Merchant]:
@@ -343,6 +344,7 @@ def parse_merchants(data: Any, strict: bool = True) -> List[Merchant]:
             items=parsed_items,
             description=str(description),
             checked_at=checked_at,
+            map_query=str(m_dict.get("map_query") or ""),
         )
         merchants.append(merchant)
 
