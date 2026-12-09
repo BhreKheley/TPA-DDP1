@@ -1,18 +1,46 @@
 {# Potongan bersama halaman admin #}
-{% macro pagination(pager) %}
-{% if pager.pages > 1 %}
+{% from "macros/icons.html" import icon %}
+
+{# Bawah tabel: "Menampilkan 1-20 dari 54 menu" di kiri, nomor halaman di kanan (pola DataTables) #}
+{% macro pagination(pager, what='data') %}
 {% set args = request.args.to_dict() %}
-<nav class="lte-pager" aria-label="Halaman">
-    {% if pager.page > 1 %}<a href="{{ url_for(request.endpoint, **dict(args, page=pager.page - 1)) }}" class="lte-page" rel="prev">Sebelumnya</a>{% endif %}
-    {% for n in range(1, pager.pages + 1) %}
-    {% if n == pager.page %}<span class="lte-page" aria-current="page">{{ n }}</span>
-    {% elif n == 1 or n == pager.pages or (n - pager.page) | abs <= 2 %}<a href="{{ url_for(request.endpoint, **dict(args, page=n)) }}" class="lte-page">{{ n }}</a>
-    {% elif (n - pager.page) | abs == 3 %}<span class="lte-page-gap" aria-hidden="true">…</span>{% endif %}
-    {% endfor %}
-    {% if pager.page < pager.pages %}<a href="{{ url_for(request.endpoint, **dict(args, page=pager.page + 1)) }}" class="lte-page" rel="next">Berikutnya</a>{% endif %}
-</nav>
-{% endif %}
+<div class="lte-table-foot">
+    <p class="muted tabular-nums">{% if pager.total %}Menampilkan {{ pager.first }}-{{ pager.last }} dari {{ pager.total }} {{ what }}{% else %}Tidak ada {{ what }}{% endif %}</p>
+    {% if pager.pages > 1 %}
+    <nav class="lte-pager" aria-label="Halaman">
+        {% if pager.page > 1 %}<a href="{{ url_for(request.endpoint, **dict(args, page=pager.page - 1)) }}" class="lte-page" rel="prev" aria-label="Halaman sebelumnya">{{ icon('arrow-left', 16) }}</a>{% endif %}
+        {% for n in range(1, pager.pages + 1) %}
+        {% if n == pager.page %}<span class="lte-page" aria-current="page">{{ n }}</span>
+        {% elif n == 1 or n == pager.pages or (n - pager.page) | abs <= 2 %}<a href="{{ url_for(request.endpoint, **dict(args, page=n)) }}" class="lte-page">{{ n }}</a>
+        {% elif (n - pager.page) | abs == 3 %}<span class="lte-page-gap" aria-hidden="true">…</span>{% endif %}
+        {% endfor %}
+        {% if pager.page < pager.pages %}<a href="{{ url_for(request.endpoint, **dict(args, page=pager.page + 1)) }}" class="lte-page" rel="next" aria-label="Halaman berikutnya">{{ icon('arrow-right', 16) }}</a>{% endif %}
+    </nav>
+    {% endif %}
+</div>
 {% endmacro %}
+
+{# Ujung bar saringan: jumlah data per halaman, Cari, dan Reset ke daftar tanpa saringan #}
+{% macro filter_buttons(pager) %}
+<div class="lte-filter-actions">
+<label class="lte-per"><span class="muted">Tampilkan</span>
+    <select name="per" class="select" data-autosubmit aria-label="Jumlah data per halaman">
+        {% for n in pager.choices %}<option value="{{ n }}" {% if n == pager.per %}selected{% endif %}>{{ n }}</option>{% endfor %}
+    </select></label>
+<button type="submit" class="btn btn-primary">{{ icon('search', 18) }}<span>Cari</span></button>
+<a href="{{ url_for(request.endpoint) }}" class="btn btn-secondary">{{ icon('reset', 18) }}<span>Reset</span></a>
+</div>
+{% endmacro %}
+
+{# Kolom Aksi: satu tombol titik tiga, daftar aksinya muncul saat ditekan #}
+{% macro row_menu(name) %}
+<details class="lte-menu">
+    <summary class="lte-menu-btn" aria-label="Aksi untuk {{ name }}" title="Aksi">{{ icon('more', 20) }}</summary>
+    <div class="lte-menu-list">{{ caller() }}</div>
+</details>
+{% endmacro %}
+
+{% macro menu_link(href, label) %}<a href="{{ href }}" class="lte-menu-item">{{ label }}</a>{% endmacro %}
 
 {% macro post_button(action, label, cls="btn btn-secondary lte-btn-xs", confirm="", fields={}) %}
 <form method="post" action="{{ action }}" {% if confirm %}data-confirm="{{ confirm }}"{% endif %}>
@@ -27,63 +55,23 @@
 {% if errors %}<div class="notice admin-errors" role="alert"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
 {% endmacro %}
 
-{% macro item_fields(item, p, categories, tags, can_delete=False) %}
-<input type="hidden" name="{{ p }}id" value="{{ item.id or '' }}">
-<div class="admin-grid">
-    <div class="field">
-        <label class="field-label" for="{{ p }}name">Nama menu</label>
-        <input class="input" id="{{ p }}name" name="{{ p }}name" value="{{ item.name or '' }}" maxlength="120">
-    </div>
-    <div class="field">
-        <label class="field-label" for="{{ p }}category">Kategori</label>
-        <select class="select" id="{{ p }}category" name="{{ p }}category">
-            {% for value, label in categories %}<option value="{{ value }}" {% if item.category == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
-        </select>
-    </div>
-    <div class="field">
-        <label class="field-label" for="{{ p }}price">Harga (Rp)</label>
-        <input class="input tabular-nums" id="{{ p }}price" name="{{ p }}price" inputmode="numeric" value="{{ item.price if item.price is not none and item.price != '' else '' }}">
-    </div>
-    <div class="field">
-        <label class="field-label" for="{{ p }}score">Skor kepuasan (0 sampai 100)</label>
-        <input class="input tabular-nums" id="{{ p }}score" name="{{ p }}satisfaction_score" inputmode="decimal" value="{{ item.satisfaction_score if item.satisfaction_score is not none else '' }}">
-    </div>
-    <div class="field">
-        <label class="field-label" for="{{ p }}calories">Kalori (boleh kosong)</label>
-        <input class="input tabular-nums" id="{{ p }}calories" name="{{ p }}calories" inputmode="numeric" value="{{ item.calories if item.calories is not none else '' }}">
-    </div>
-    <div class="field admin-wide">
-        <label class="field-label" for="{{ p }}desc">Deskripsi</label>
-        <input class="input" id="{{ p }}desc" name="{{ p }}description" value="{{ item.description or '' }}" maxlength="1000">
-    </div>
-</div>
-<div class="toggles">
-    {% set item_tags = item.dietary_tags or [] %}
-    {% for value, label in tags %}
-    <label class="toggle"><input type="checkbox" name="{{ p }}tags" value="{{ value }}" {% if value in item_tags %}checked{% endif %}><span>{{ label }}</span></label>
-    {% endfor %}
-    {% for extra in item_tags if extra not in tags | map(attribute=0) | list %}
-    <label class="toggle"><input type="checkbox" name="{{ p }}tags" value="{{ extra }}" checked><span>{{ extra }}</span></label>
-    {% endfor %}
-    <label class="toggle"><input type="checkbox" name="{{ p }}available" value="on" {% if not item or item.is_available %}checked{% endif %}><span>Tersedia</span></label>
-</div>
-{% endmacro %}
-
 {# Aktifkan/Nonaktifkan, plus Hapus permanen yang hanya muncul untuk data nonaktif #}
-{% macro status_buttons(kind, r, what) %}
+{% macro status_buttons(kind, r, what, menu=False) %}
+{% set plain, primary, danger = ('lte-menu-item', 'lte-menu-item', 'lte-menu-item is-danger') if menu
+   else ('btn btn-secondary lte-btn-xs', 'btn btn-primary lte-btn-xs', 'btn btn-danger lte-btn-xs') %}
 {% if r.is_active %}
-{{ post_button(url_for('admin.' ~ kind ~ '_active', **{kind ~ '_id': r.id}), 'Nonaktifkan', 'btn btn-secondary lte-btn-xs',
+{{ post_button(url_for('admin.' ~ kind ~ '_active', **{kind ~ '_id': r.id}), 'Nonaktifkan', plain,
                'Nonaktifkan ' ~ what ~ ' ' ~ r.name ~ '? Tidak tampil di situs, data tetap ada.', {'active': '0', 'version': r.version}) }}
 {% else %}
-{{ post_button(url_for('admin.' ~ kind ~ '_active', **{kind ~ '_id': r.id}), 'Aktifkan', 'btn btn-primary lte-btn-xs', '', {'active': '1', 'version': r.version}) }}
-{{ post_button(url_for('admin.' ~ kind ~ '_delete', **{kind ~ '_id': r.id}), 'Hapus permanen', 'btn btn-danger lte-btn-xs',
+{{ post_button(url_for('admin.' ~ kind ~ '_active', **{kind ~ '_id': r.id}), 'Aktifkan', primary, '', {'active': '1', 'version': r.version}) }}
+{{ post_button(url_for('admin.' ~ kind ~ '_delete', **{kind ~ '_id': r.id}), 'Hapus permanen', danger,
                'Hapus permanen ' ~ what ~ ' ' ~ r.name ~ '? Masih bisa dikembalikan dari Riwayat.', {'version': r.version}) }}
 {% endif %}
 {% endmacro %}
 
 {% macro status_badge(r) %}<span class="lte-status {% if not r.is_active %}is-off{% endif %}">{{ 'Aktif' if r.is_active else 'Nonaktif' }}</span>{% endmacro %}
 
-{% macro filter_status(statuses, extra=[]) %}
-<select name="status" class="select" aria-label="Status"><option value="">Semua status</option>
-    {% for v, l in statuses + extra %}<option value="{{ v }}" {% if request.args.get('status') == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+{% macro filter_status(statuses, name='status', all='Semua status') %}
+<select name="{{ name }}" class="select" aria-label="{{ all }}"><option value="">{{ all }}</option>
+    {% for v, l in statuses %}<option value="{{ v }}" {% if request.args.get(name) == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
 {% endmacro %}

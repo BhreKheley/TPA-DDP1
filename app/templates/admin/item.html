@@ -1,25 +1,54 @@
 {% extends "admin/base_admin.html" %}
-{% from "admin/_ui.html" import errors_box, item_fields, status_buttons, status_badge with context %}
+{% from "admin/_ui.html" import errors_box, status_buttons, status_badge with context %}
 {% set heading = item.name if item.id else 'Menu baru' %}
 {% block title %}{{ heading }}{% endblock %}
 {% block breadcrumb %}Menu / {{ heading }}{% endblock %}
 {% block content %}
 <div class="lte-content-header"><h1 class="lte-page-h1">{{ heading }}</h1>{% if item.id %}{{ status_badge(item) }}{% endif %}</div>
 {{ errors_box(errors) }}
-<form method="post" class="admin-form planner-form lte-card">
+<form method="post" class="admin-form lte-card lte-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="version" value="{{ item.version }}">
-    <div class="lte-card-body">
-        <div class="field"><label class="field-label" for="i-merchant">Stan</label>
+    <input type="hidden" name="id" value="{{ item.id or '' }}">
+    {% set item_tags = item.dietary_tags or [] %}
+    {% for t in item_tags if t in kept_tags %}<input type="hidden" name="tags" value="{{ t }}">{% endfor %}
+    <header class="lte-card-header"><h2 class="lte-card-title">Data menu</h2></header>
+    <div class="lte-card-body lte-form-grid">
+        <div class="field lte-span-2"><label class="field-label" for="i-name">Nama menu</label>
+            <input class="input" id="i-name" name="name" value="{{ item.name or '' }}" maxlength="120" required></div>
+        <div class="field lte-span-2"><label class="field-label" for="i-merchant">Stan</label>
             <select class="select" id="i-merchant" name="merchant_id" required>
                 <option value="">Pilih stan</option>
                 {% for m in merchants %}<option value="{{ m.id }}" {% if m.id == item.merchant_id %}selected{% endif %}>{{ m.name }} · {{ m.canteen_name }}{% if not m.is_active %} (nonaktif){% endif %}</option>{% endfor %}
             </select>
             {% if item.id %}<p class="muted lte-hint">Ganti stan untuk memindahkan menu ini.</p>{% endif %}</div>
-        {{ item_fields(item, '', categories, tags) }}
-        <div class="actions lte-form-actions"><button type="submit" class="btn btn-primary">Simpan</button>
-            <a href="{{ url_for('admin.items_list', merchant=item.merchant_id) }}" class="btn btn-secondary">Batal</a></div>
+        <div class="field"><label class="field-label" for="i-category">Kategori</label>
+            <select class="select" id="i-category" name="category">
+                {% for value, label in categories %}<option value="{{ value }}" {% if item.category == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select></div>
+        <div class="field"><label class="field-label" for="i-price">Harga (Rp)</label>
+            <input class="input tabular-nums" id="i-price" name="price" inputmode="numeric" value="{{ item.price if item.price is not none and item.price != '' else '' }}" required></div>
+        <div class="field"><label class="field-label" for="i-score">Skor kepuasan (0-100)</label>
+            <input class="input tabular-nums" id="i-score" name="satisfaction_score" inputmode="decimal" value="{{ item.satisfaction_score if item.satisfaction_score is not none else '' }}" required></div>
+        <div class="field"><label class="field-label" for="i-calories">Kalori <span class="muted">(boleh kosong)</span></label>
+            <input class="input tabular-nums" id="i-calories" name="calories" inputmode="numeric" value="{{ item.calories if item.calories is not none else '' }}"></div>
+        <div class="field"><label class="field-label" for="i-spicy">Rasa</label>
+            <select class="select" id="i-spicy" name="tags">
+                <option value="">Tidak diisi</option>
+                {% for value, label in tags %}<option value="{{ value }}" {% if value in item_tags %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select></div>
+        <div class="field"><label class="field-label" for="i-stock">Stok</label>
+            <select class="select" id="i-stock" name="available">
+                <option value="on" {% if not item.id or item.is_available %}selected{% endif %}>Tersedia</option>
+                <option value="" {% if item.id and not item.is_available %}selected{% endif %}>Habis</option>
+            </select></div>
+        <div class="field lte-span-2"><label class="field-label" for="i-desc">Deskripsi</label>
+            <textarea class="input admin-textarea" id="i-desc" name="description" rows="3" maxlength="1000">{{ item.description or '' }}</textarea></div>
     </div>
+    <footer class="lte-card-footer">
+        <a href="{{ url_for('admin.items_list', merchant=item.merchant_id) }}" class="btn btn-secondary">Batal</a>
+        <button type="submit" class="btn btn-primary">Simpan</button>
+    </footer>
 </form>
 {% if item.id %}
 <section class="lte-card">

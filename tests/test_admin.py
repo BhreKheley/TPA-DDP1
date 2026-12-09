@@ -195,7 +195,7 @@ def test_every_admin_list_page_opens(client):
 def test_items_list_is_paginated(client):
     login(client)
     html = client.get("/admin/items").get_data(as_text=True)
-    assert 'rel="next"' in html and html.count('data-label="Menu"') == 20
+    assert 'rel="next"' in html and html.count('class="lte-cell-name"') == 20
 
 
 def test_toggle_marks_item_sold_out_and_stamps_the_stall(client, admin_app):
@@ -305,7 +305,7 @@ def test_history_lists_changes_and_undo_works(client, admin_app):
     _post(client, "/admin/merchant/m_dallas_02/active", active="0", version=1)
     _post(client, "/admin/merchant/m_dallas_02/delete", version=2)
     history = client.get("/admin/history").get_data(as_text=True)
-    assert '<td data-label="Tindakan">menghapus</td>' in history and '>m_dallas_02</td>' in history
+    assert '<td data-label="Tindakan">menghapus</td>' in history
     _post(client, _last_undo_url(client))
     with admin_app.store.begin() as conn:
         assert row(conn, merchants, "m_dallas_02") is not None
@@ -384,14 +384,45 @@ def test_undo_that_breaks_a_rule_shows_a_message_not_an_error_page(client, admin
 def test_every_list_puts_each_field_in_its_own_column(client):
     login(client)
     _post(client, "/admin/item/dallas_food_01/toggle", version=1)  # so the history has a row
-    expected = {"/admin/canteens": ["ID", "Nama kantin", "Fakultas", "Posisi peta", "Status", "Diubah"],
-                "/admin/merchants": ["ID", "Nama stan", "Kantin", "Status kantin", "Rating", "Diperiksa"],
-                "/admin/items": ["ID", "Nama menu", "Stan", "Kantin", "Harga", "Kalori", "Stok", "Status"],
-                "/admin/history": ["Waktu (UTC)", "Admin", "Tindakan", "Jenis data", "ID data"],
-                "/admin/accounts": ["Nama akun", "Peran", "Dibuat", "Terakhir masuk"]}
+    expected = {"/admin/canteens": ["No.", "Nama kantin", "Fakultas", "Posisi peta", "Status", "Diubah", "Aksi"],
+                "/admin/merchants": ["No.", "Nama stan", "Kantin", "Status kantin", "Rating", "Diperiksa", "Aksi"],
+                "/admin/items": ["No.", "Nama menu", "Stan", "Kantin", "Harga", "Kalori", "Stok", "Status", "Aksi"],
+                "/admin/history": ["No.", "Waktu (UTC)", "Admin", "Tindakan", "Jenis data", "Nama", "Aksi"],
+                "/admin/accounts": ["No.", "Nama akun", "Peran", "Dibuat", "Terakhir masuk"]}
     for url, columns in expected.items():
         html = client.get(url).get_data(as_text=True)
         heads = re.findall(r'<th scope="col"[^>]*>([^<]+)</th>', html)
-        assert set(columns) <= set(heads), (url, heads)
+        assert set(columns) <= set(heads) and "ID" not in heads and "#" not in heads, (url, heads)
+        assert "lte-menu" in html and (url == "/admin/accounts" or (">Cari<" in html and ">Reset<" in html)), url
         first_row = re.search(r"<tbody>\s*<tr[^>]*>(.*?)</tr>", html, re.S).group(1)
         assert first_row.count("<td") == len(heads), url
+
+
+def test_lists_show_the_chosen_number_of_rows(client):
+    login(client)
+    html = client.get("/admin/items?per=10").get_data(as_text=True)
+    assert "Menampilkan 1-10 dari 54 menu" in html and '<option value="10" selected>' in html
+    assert "Menampilkan 1-20 dari 54 menu" in client.get("/admin/items?per=7").get_data(as_text=True)
+
+
+def test_stock_filters_find_sold_out_menus_and_stalls(client):
+    login(client)
+    _post(client, "/admin/item/dallas_food_01/toggle", version=1)
+    soldout = client.get("/admin/items?stock=soldout").get_data(as_text=True)
+    assert soldout.count('class="lte-cell-name"') == soldout.count("is-off\">Habis<") >= 1
+    stalls = client.get("/admin/merchants?stock=soldout").get_data(as_text=True)
+    assert "Warung Penyetan Mas Brow" in stalls and "Semua tersedia" not in stalls
+
+
+def test_saving_a_menu_keeps_halal_and_vegetarian_it_no_longer_shows(client, admin_app):
+    login(client)
+    with admin_app.store.begin() as conn:
+        conn.execute(items.update().where(items.c.id == "dallas_food_01").values(dietary_tags='["halal", "spicy"]'))
+    form = client.get("/admin/item/dallas_food_01").get_data(as_text=True)
+    assert ">Halal<" not in form and ">Vegetarian<" not in form
+    _post(client, "/admin/item/dallas_food_01", merchant_id="m_dallas_01", name="Nasi Uji", category="food",
+          price="9000", satisfaction_score="80", calories="", description="", tags=["halal", "non-spicy"],
+          available="on", version=1)
+    with admin_app.store.begin() as conn:
+        saved = conn.execute(items.select().where(items.c.id == "dallas_food_01")).mappings().one()
+    assert json.loads(saved["dietary_tags"]) == ["halal", "non-spicy"] and saved["name"] == "Nasi Uji"

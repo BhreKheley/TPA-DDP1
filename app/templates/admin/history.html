@@ -1,5 +1,5 @@
 {% extends "admin/base_admin.html" %}
-{% from "admin/_ui.html" import pagination, post_button with context %}
+{% from "admin/_ui.html" import pagination, filter_buttons, row_menu, post_button, filter_status with context %}
 {% block title %}Riwayat{% endblock %}
 {% block breadcrumb %}Riwayat{% endblock %}
 {% block content %}
@@ -8,27 +8,27 @@
     <form method="get" class="lte-filter-bar">
         <select name="entity" class="select" aria-label="Jenis data"><option value="">Semua data</option>
             {% for v, l in entities.items() %}<option value="{{ v }}" {% if request.args.get('entity') == v %}selected{% endif %}>{{ l | capitalize }}</option>{% endfor %}</select>
-        <button type="submit" class="btn btn-secondary">Saring</button>
+        {{ filter_buttons(pager) }}
     </form>
-    <p class="muted tabular-nums">{{ pager.total }} perubahan</p>
     <div class="lte-table-wrap"><table class="lte-table">
-        <thead><tr><th scope="col" class="lte-col-no">#</th><th scope="col">Waktu (UTC)</th><th scope="col">Admin</th><th scope="col">Tindakan</th><th scope="col">Jenis data</th><th scope="col">ID data</th><th scope="col">Nama</th><th scope="col" class="lte-actions-col">Aksi</th></tr></thead>
+        <thead><tr><th scope="col" class="lte-col-no">No.</th><th scope="col">Waktu (UTC)</th><th scope="col">Admin</th><th scope="col">Tindakan</th><th scope="col">Jenis data</th><th scope="col">Nama</th><th scope="col" class="lte-actions-col">Aksi</th></tr></thead>
         <tbody>
         {% for e in pager.rows %}
         <tr>
-            <td data-label="#" class="lte-col-no tabular-nums">{{ pager.offset + loop.index }}</td>
-            <td data-label="Waktu" class="tabular-nums">{{ e.at.strftime('%d/%m/%Y %H:%M') }}</td>
-            <td data-label="Admin">{{ e.username }}</td>
+            <td class="lte-col-no tabular-nums">{{ pager.offset + loop.index }}</td>
+            <td class="tabular-nums">{{ e.at.strftime('%d/%m/%Y %H:%M') }}</td>
+            <td>{{ e.username }}</td>
             <td data-label="Tindakan">{{ e.action_label }}</td>
-            <td data-label="Jenis data">{{ e.entity_label | capitalize }}</td>
-            <td data-label="ID data" class="lte-col-id">{{ e.entity_id }}</td>
-            <td data-label="Nama" class="lte-cell-name">{{ e.name }}</td>
-            <td data-label="Aksi"><div class="lte-actions">{% if e.entity != 'admins' %}{{ post_button(url_for('admin.undo_change', audit_id=e.id), 'Batalkan', confirm='Batalkan perubahan ini? Hanya bisa kalau datanya belum diubah lagi sesudahnya.') }}{% else %}<span class="muted">-</span>{% endif %}</div></td>
+            <td>{{ e.entity_label | capitalize }}</td>
+            <td class="lte-cell-name">{{ e.name }}</td>
+            <td class="lte-actions-col">{% if e.entity != 'admins' %}{% call row_menu(e.text) %}
+                {{ post_button(url_for('admin.undo_change', audit_id=e.id), 'Batalkan perubahan', 'lte-menu-item', confirm='Batalkan perubahan ini? Hanya bisa kalau datanya belum diubah lagi sesudahnya.') }}
+            {% endcall %}{% else %}<span class="muted">-</span>{% endif %}</td>
         </tr>
-        {% else %}<tr><td colspan="8" class="muted">Belum ada perubahan.</td></tr>
+        {% else %}<tr><td colspan="7" class="muted">Belum ada perubahan.</td></tr>
         {% endfor %}
         </tbody>
     </table></div>
-    {{ pagination(pager) }}
+    {{ pagination(pager, 'perubahan') }}
 </div></section>
 {% endblock %}

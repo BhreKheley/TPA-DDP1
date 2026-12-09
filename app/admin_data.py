@@ -11,7 +11,7 @@ from sqlalchemy import select
 from sqlalchemy import update as sa_update
 from sqlalchemy.exc import IntegrityError
 
-from app.admin import CATEGORIES, TAGS, admin_bp, back, db, load_all, paginate
+from app.admin import CATEGORIES, KEPT_TAGS, TAGS, admin_bp, back, db, load_all, paginate
 from app.routes import maps_urls, parse_budget
 from core.db import Blocked, Conflict, audit_log, canteens, insert, items, merchants, remove, row, set_active, update
 
@@ -192,7 +192,8 @@ def merchants_list():
     q, status = a.get("q", "").strip().lower(), a.get("status", "")
     rows = [m for m in _merchant_rows(everything)
             if (not q or q in m["name"].lower()) and (not a.get("canteen") or m["canteen_id"] == a["canteen"])
-            and _status_ok(m, status)]
+            and _status_ok(m, status)
+            and (a.get("stock") != "soldout" or m["soldout"]) and (a.get("stock") != "available" or not m["soldout"])]
     return render_template("admin/merchants.html", pager=paginate(rows), statuses=STATUSES,
                            canteens=sorted(everything["canteens"], key=lambda c: c["name"].lower()))
 
@@ -285,7 +286,8 @@ def items_list():
             if (not q or q in f"{r['name']} {r['merchant_name']}".lower())
             and (not a.get("canteen") or r["canteen_id"] == a["canteen"])
             and (not a.get("merchant") or r["merchant_id"] == a["merchant"])
-            and (not a.get("category") or r["category"] == a["category"]) and _status_ok(r, a.get("status", ""))]
+            and (not a.get("category") or r["category"] == a["category"]) and _status_ok(r, a.get("status", ""))
+            and (a.get("stock") not in ("available", "soldout") or r["is_available"] == (a["stock"] == "available"))]
     return render_template("admin/items.html", pager=paginate(rows), categories=CATEGORIES,
                            canteens=sorted(everything["canteens"], key=lambda c: c["name"].lower()),
                            merchants=_merchant_rows(everything))
@@ -296,7 +298,7 @@ def _item_from_form(form, errors: List[str]) -> Dict[str, Any]:
     out: Dict[str, Any] = {"name": name, "category": form.get("category", ""),
                            "description": _text(form, "description", errors, "Deskripsi", required=False),
                            "is_available": bool(form.get("available")),
-                           "dietary_tags": sorted({t for t in form.getlist("tags") if t in dict(TAGS)})}
+                           "dietary_tags": sorted({t for t in form.getlist("tags") if t in dict(TAGS) or t in KEPT_TAGS})}
     if out["category"] not in dict(CATEGORIES):
         errors.append("Pilih kategori.")
     price, price_error = parse_budget(form.get("price", "").strip())
@@ -348,7 +350,7 @@ def item(item_id: str):
                 return redirect(url_for("admin.items_list", merchant=values["merchant_id"]))
             errors.append(error)
         info = dict(info, **values, version=request.form.get("version", 0, type=int))
-    return render_template("admin/item.html", item=info, merchants=stalls, categories=CATEGORIES, tags=TAGS,
+    return render_template("admin/item.html", item=info, merchants=stalls, categories=CATEGORIES, tags=TAGS, kept_tags=KEPT_TAGS,
                            errors=errors), 400 if errors else 200
 
 

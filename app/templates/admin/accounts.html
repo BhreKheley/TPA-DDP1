@@ -1,5 +1,5 @@
 {% extends "admin/base_admin.html" %}
-{% from "admin/_ui.html" import errors_box with context %}
+{% from "admin/_ui.html" import errors_box, row_menu, menu_link with context %}
 {% block title %}Akun admin{% endblock %}
 {% block breadcrumb %}Akun admin{% endblock %}
 {% block content %}
@@ -9,7 +9,7 @@
     <section class="lte-card">
         <header class="lte-card-header"><h2 class="lte-card-title">Semua akun</h2><span class="muted tabular-nums">{{ accounts | length }}</span></header>
         <div class="lte-card-body"><div class="lte-table-wrap"><table class="lte-table">
-            <thead><tr><th scope="col" class="lte-col-no">#</th><th scope="col">Nama akun</th><th scope="col">Peran</th><th scope="col">Status</th><th scope="col">Dibuat</th><th scope="col">Terakhir masuk</th><th scope="col" class="lte-actions-col">Aksi</th></tr></thead>
+            <thead><tr><th scope="col" class="lte-col-no">No.</th><th scope="col">Nama akun</th><th scope="col">Peran</th><th scope="col">Status</th><th scope="col">Dibuat</th><th scope="col">Terakhir masuk</th><th scope="col" class="lte-actions-col">Aksi</th></tr></thead>
             <tbody>
             {% for a in accounts %}
             <tr class="{% if not a.is_active %}is-soldout{% endif %}">
@@ -19,7 +19,7 @@
                 <td data-label="Status"><span class="lte-status {% if not a.is_active %}is-off{% endif %}">{{ 'Aktif' if a.is_active else 'Nonaktif' }}</span></td>
                 <td data-label="Dibuat" class="tabular-nums">{{ a.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
                 <td data-label="Terakhir masuk" class="tabular-nums">{{ a.last_login_at.strftime('%d/%m/%Y %H:%M') if a.last_login_at else '-' }}</td>
-                <td data-label="Aksi"><div class="lte-actions"><a href="{{ url_for('admin.account', username=a.username) }}" class="btn btn-secondary lte-btn-xs">Ubah</a></div></td>
+                <td class="lte-actions-col">{% call row_menu(a.username) %}{{ menu_link(url_for('admin.account', username=a.username), 'Ubah') }}{% endcall %}</td>
             </tr>
             {% endfor %}
             </tbody>
