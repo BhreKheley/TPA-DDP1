@@ -7,12 +7,13 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional
 
 from flask import abort, current_app, flash, g, redirect, render_template, request, url_for
+from sqlalchemy import select
 from sqlalchemy import update as sa_update
 from sqlalchemy.exc import IntegrityError
 
 from app.admin import CATEGORIES, TAGS, admin_bp, back, db, load_all, paginate
 from app.routes import maps_urls, parse_budget
-from core.db import Blocked, Conflict, canteens, insert, items, merchants, remove, row, set_active, update
+from core.db import Blocked, Conflict, audit_log, canteens, insert, items, merchants, remove, row, set_active, update
 
 LIMITS = {"name": 120, "faculty": 120, "map_query": 200, "description": 1000}
 STATUSES = [("active", "Aktif"), ("inactive", "Nonaktif")]
@@ -62,6 +63,14 @@ def _unique(base: str, taken: set) -> str:
     while f"{base}_{n}" in taken:
         n += 1
     return f"{base}_{n}"
+
+
+def _taken(table, rows: List[Dict[str, Any]]) -> set:
+    """IDs a new row may not take: current ones, any the history ever named (so an old undo never hits
+    a new row), and "new", which the URLs use for the add form."""
+    with db() as conn:
+        logged = conn.execute(select(audit_log.c.entity_id).where(audit_log.c.entity == table.name)).scalars()
+        return {r["id"] for r in rows} | set(logged) | {"new"}
 
 
 def _stamp(conn, merchant_id: str) -> None:
@@ -139,7 +148,7 @@ def canteen(canteen_id: str):
             if info["id"]:
                 error = _write(lambda conn: update(conn, canteens, info["id"], values, version, user))
             else:
-                new_id = _unique(_slug(values["name"]), {c["id"] for c in everything["canteens"]})
+                new_id = _unique(_slug(values["name"]), _taken(canteens, everything["canteens"]))
                 error = _write(lambda conn: insert(conn, canteens, dict(
                     values, id=new_id, position=len(everything["canteens"])), user))
             if error is None:
@@ -208,7 +217,7 @@ def merchant(merchant_id: str):
             errors.append("Pilih kantin.")
         if not errors:
             user, version = g.admin["username"], f.get("version", 0, type=int)
-            key = info["id"] or _unique(f"m_{values['canteen_id']}", {m["id"] for m in everything["merchants"]})
+            key = info["id"] or _unique(f"m_{values['canteen_id']}", _taken(merchants, everything["merchants"]))
 
             def change(conn):
                 if info["id"]:
@@ -323,7 +332,7 @@ def item(item_id: str):
         if not errors:
             user, version = g.admin["username"], request.form.get("version", 0, type=int)
             stored = dict(values, dietary_tags=json.dumps(values["dietary_tags"]))
-            key = info["id"] or _unique(f"{values['merchant_id']}_item", {i["id"] for i in everything["items"]})
+            key = info["id"] or _unique(f"{values['merchant_id']}_item", _taken(items, everything["items"]))
 
             def change(conn):
                 if info["id"]:

@@ -343,3 +343,38 @@ def test_export_csv_lists_every_menu_with_status(client):
     assert "text/csv" in response.content_type
     body = response.get_data(as_text=True)
     assert body.startswith("canteen_id,canteen_name,faculty,canteen_active") and "Warung Penyetan Mas Brow" in body
+
+
+# ---- Temuan review akhir ----------------------------------------------------------------------
+
+def test_deleted_ids_are_never_reused_so_old_undo_cannot_hit_a_new_row(client, admin_app):
+    login(client)
+    menu = dict(merchant_id="m_dallas_01", category="food", price="9000", satisfaction_score="80", calories="",
+                description="", available="on", version=0)
+    first = _post(client, "/admin/item/new", name="Menu A", **menu)
+    with admin_app.store.begin() as conn:
+        a_id = conn.execute(items.select().where(items.c.name == "Menu A")).mappings().one()["id"]
+    _post(client, f"/admin/item/{a_id}/active", active="0", version=1)
+    _post(client, f"/admin/item/{a_id}/delete", version=2)
+    _post(client, "/admin/item/new", name="Menu B", **menu)
+    with admin_app.store.begin() as conn:
+        b_id = conn.execute(items.select().where(items.c.name == "Menu B")).mappings().one()["id"]
+    assert first.status_code == 302 and b_id != a_id
+
+
+def test_canteen_called_new_does_not_take_the_new_form(client):
+    login(client)
+    _post(client, "/admin/canteen/new", name="New", faculty="FIB UI", map_query="", version=0)
+    assert "Kantin baru" in client.get("/admin/canteen/new").get_data(as_text=True)
+
+
+def test_undo_that_breaks_a_rule_shows_a_message_not_an_error_page(client, admin_app):
+    login(client)
+    _post(client, "/admin/canteen/new", name="Kantin Uji", faculty="FH UI", map_query="", version=0)
+    _post(client, "/admin/canteen/kantin_uji/active", active="0", version=1)
+    _post(client, "/admin/canteen/kantin_uji/delete", version=2)
+    delete_undo = _last_undo_url(client)
+    _post(client, "/admin/canteen/new", name="Kantin Uji", faculty="FH UI", map_query="", version=0)
+    response = _post(client, delete_undo)
+    assert response.status_code == 302
+    assert "bentrok" in client.get("/admin").get_data(as_text=True)
