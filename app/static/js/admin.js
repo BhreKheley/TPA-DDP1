@@ -21,13 +21,12 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // Kolom Aksi: daftar aksi diletakkan di dekat tombolnya, di atas tabel yang bisa digeser
-    function closeMenus(except) {
-        document.querySelectorAll('details.lte-menu[open]').forEach(function (m) { if (m !== except) m.open = false; });
-    }
+    // Kolom Aksi: saat dibuka, daftar aksi dipindah ke <body> supaya tidak terpotong sel tabel
+    // yang menempel atau tertutup tombol baris lain; saat ditutup, kembali ke tempatnya.
+    var openMenu = null;
     function placeMenu(menu) {
         var r = menu.querySelector('summary').getBoundingClientRect();
-        var list = menu.querySelector('.lte-menu-list');
+        var list = menu._list;
         if (r.bottom < 0 || r.top > window.innerHeight) { menu.open = false; return; }
         var w = list.offsetWidth, h = list.offsetHeight;
         var top = r.bottom + 4;
@@ -35,26 +34,37 @@ document.addEventListener('DOMContentLoaded', function () {
         list.style.top = top + 'px';
         list.style.left = Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8)) + 'px';
     }
-    function placeOpenMenu() {
-        var open = document.querySelector('details.lte-menu[open]');
-        if (open) placeMenu(open);
+    function closeMenus(except) {
+        document.querySelectorAll('details.lte-menu[open]').forEach(function (m) { if (m !== except) m.open = false; });
     }
     document.querySelectorAll('details.lte-menu').forEach(function (menu) {
+        menu._list = menu.querySelector('.lte-menu-list');
         menu.addEventListener('toggle', function () {
-            if (!menu.open) return;
-            closeMenus(menu);
-            placeMenu(menu);
+            if (menu.open) {
+                closeMenus(menu);
+                document.body.appendChild(menu._list);
+                openMenu = menu;
+                placeMenu(menu);
+                var first = menu._list.querySelector('a, button');
+                if (first) first.focus({ preventScroll: true });
+            } else {
+                menu.appendChild(menu._list);
+                if (openMenu === menu) openMenu = null;
+            }
         });
     });
     document.addEventListener('click', function (event) {
-        if (!event.target.closest('details.lte-menu')) closeMenus(null);
+        if (!event.target.closest('details.lte-menu, .lte-menu-list')) closeMenus(null);
     });
     document.addEventListener('keydown', function (event) {
-        var open = document.querySelector('details.lte-menu[open]');
-        if (event.key === 'Escape' && open) { open.open = false; open.querySelector('summary').focus(); }
+        if (event.key === 'Escape' && openMenu) {
+            var menu = openMenu;
+            menu.open = false;
+            menu.querySelector('summary').focus();
+        }
     });
-    window.addEventListener('resize', placeOpenMenu);
-    document.addEventListener('scroll', placeOpenMenu, true);
+    window.addEventListener('resize', function () { if (openMenu) placeMenu(openMenu); });
+    document.addEventListener('scroll', function () { if (openMenu) placeMenu(openMenu); }, true);
 
     // Jumlah data per halaman langsung berlaku tanpa menekan Cari
     document.querySelectorAll('select[data-autosubmit]').forEach(function (select) {
