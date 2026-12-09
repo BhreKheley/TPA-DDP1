@@ -164,12 +164,16 @@ Langkahnya: buka vercel.com, pilih **Add New** lalu **Project**, impor repositor
 
 ## Dashboard admin data (`/admin`)
 
-Tim bisa menambah dan mengubah stan, menu, harga, dan status habis lewat `/admin`, tanpa mengedit JSON. Pengunjung biasa tetap tanpa login.
+Tim mengurus kantin, stan, menu, harga, status habis, dan akun admin lewat `/admin`, tanpa mengedit JSON. Pengunjung biasa tetap tanpa login.
 
-- Data disimpan di **Supabase Postgres**. Setiap simpan membuat versi baru (siapa, kapan, apa), dan versi lama bisa dipulihkan dari dashboard.
-- Semua isian divalidasi dengan aturan yang sama dengan `core/loader.py`. Data yang salah tidak tersimpan.
-- Tanpa `DATABASE_URL`, aplikasi membaca `data/merchants.json`. Di laptop, `/admin` menyimpan langsung ke file itu (tanpa riwayat). Di Vercel tanpa database, `/admin` mati.
-- `/admin` hanya aktif kalau `SECRET_KEY` dan `ADMIN_USERS` diisi.
+- Data disimpan di tabel database (`canteens`, `merchants`, `items`, `admins`, `audit_log`, `login_attempts`) lewat SQLAlchemy Core: **Supabase Postgres** di Vercel, SQLite di laptop. Kantin, stan, dan menu saling terhubung dengan foreign key.
+- **Nonaktif, bukan hapus.** Kantin, stan, atau menu yang dinonaktifkan hilang dari situs tapi datanya tetap ada. Kantin nonaktif ikut menyembunyikan semua stannya. Hapus permanen hanya muncul untuk data nonaktif, dan kantin baru bisa dihapus kalau stannya sudah kosong. "Habis" berbeda dari nonaktif: menu habis tetap tampil dengan label habis.
+- **Riwayat.** Setiap perubahan tercatat (siapa, kapan, isi sebelum dan sesudah) dan bisa dibatalkan satu per satu dari halaman Riwayat, selama datanya belum diubah lagi sesudahnya.
+- **Tidak saling timpa.** Setiap baris punya nomor versi. Form yang dibuka sebelum admin lain menyimpan akan ditolak dengan pesan, bukan menimpa.
+- **Akun dan peran.** Pemilik (owner) bisa menambah, menonaktifkan, dan mengatur ulang password akun; editor hanya mengurus data kantin. Semua admin bisa mengganti password sendiri (minimal 12 huruf). Akun yang dinonaktifkan langsung keluar.
+- **Batas login.** 5 kali gagal untuk satu nama atau satu IP dalam 15 menit menolak percobaan berikutnya.
+- `/admin` hanya aktif kalau `SECRET_KEY` dan `DATABASE_URL` diisi. Tanpa `DATABASE_URL`, situs membaca `data/merchants.json` saja.
+- Di laptop: `DATABASE_URL=sqlite:///instance/maksi.db` (folder `instance/` tidak ikut di-commit).
 
 ### Menyiapkan di Vercel
 
@@ -180,7 +184,7 @@ Tim bisa menambah dan mengubah stan, menu, harga, dan status habis lewat `/admin
    | --- | --- |
    | `DATABASE_URL` | connection string dari langkah 1 |
    | `SECRET_KEY` | hasil `python -c "import secrets; print(secrets.token_hex(32))"` |
-   | `ADMIN_USERS` | JSON pasangan nama dan hash password, contoh `{"bhre": "scrypt:...", "naisya": "scrypt:...", "johannes": "scrypt:..."}` |
+   | `ADMIN_USERS` | JSON pasangan nama dan hash password untuk pemilik pertama, contoh `{"bhre": "scrypt:..."}`. Hanya dipakai sekali, saat tabel akun masih kosong; setelah itu akun diatur dari halaman **Akun admin**. |
 
    Hash password dibuat oleh masing-masing anggota di laptopnya sendiri, supaya password aslinya tidak pernah dikirim ke siapa pun:
 
@@ -188,7 +192,7 @@ Tim bisa menambah dan mengubah stan, menu, harga, dan status habis lewat `/admin
    python -c "from werkzeug.security import generate_password_hash as g; import getpass; print(g(getpass.getpass('Password: ')))"
    ```
 
-3. Redeploy. Kunjungan pertama setelah itu menyalin `data/merchants.json` ke database sebagai versi 1.
+3. Redeploy. Kunjungan pertama membuat tabel dan mengisinya dari versi terbaru di tabel lama `data_versions` (kalau ada, jadi perubahan admin sebelumnya ikut pindah), atau dari `data/merchants.json`. Tabel `data_versions` dibiarkan, tidak dihapus.
 
 Data di database tidak otomatis kembali ke repo. Untuk menyimpannya di GitHub, unduh JSON dari dashboard (**Unduh JSON**), timpa `data/merchants.json`, lalu commit.
 
