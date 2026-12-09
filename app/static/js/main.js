@@ -330,6 +330,8 @@ document.addEventListener('DOMContentLoaded', function () {
         var tourOpenedDetails = null;
         var active = null; // { steps: [{target, data}], i, isTour }
         var currentTarget = null;
+        var backdrop = null;
+        var peek = document.getElementById('ask-peek');
 
         function clearTarget() {
             if (currentTarget) currentTarget.classList.remove('is-tour-target');
@@ -387,6 +389,20 @@ document.addEventListener('DOMContentLoaded', function () {
             count.hidden = !active.isTour;
             var skip = dialog.querySelector('[data-tour-skip]');
             skip.hidden = !active.isTour || last;
+            dialog.querySelector('[data-tour-back]').hidden = !active.isTour || active.i === 0;
+            var dots = dialog.querySelector('[data-tour-dots]');
+            dots.innerHTML = '';
+            if (active.isTour) {
+                active.steps.forEach(function (_, k) {
+                    var d = document.createElement('span');
+                    if (k === active.i) d.className = 'is-on';
+                    else if (k < active.i) d.className = 'is-done';
+                    dots.appendChild(d);
+                });
+            }
+            dialog.classList.remove('is-swap');
+            void dialog.offsetWidth;
+            dialog.classList.add('is-swap');
             dialog.querySelector('[data-tour-next]').textContent = !active.isTour ? 'Oke' : (last ? 'Mulai cari' : 'Lanjut');
             place();
             dialog.querySelector('[data-tour-next]').focus({ preventScroll: true });
@@ -403,6 +419,7 @@ document.addEventListener('DOMContentLoaded', function () {
             document.removeEventListener('keydown', onKey, true);
             window.removeEventListener('resize', place);
             dialog.remove();
+            if (backdrop) { backdrop.remove(); backdrop = null; }
             dialog = null;
             active = null;
             if (wasTour) store(TOUR_KEY, 'done');
@@ -412,9 +429,17 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         function onKey(event) {
-            if (event.key === 'Escape' && dialog) {
+            if (!dialog) return;
+            if (event.key === 'Escape') {
                 event.preventDefault();
                 closeDialog(false);
+            } else if (active && active.isTour && event.key === 'ArrowRight') {
+                event.preventDefault();
+                advance();
+            } else if (active && active.isTour && event.key === 'ArrowLeft' && active.i > 0) {
+                event.preventDefault();
+                active.i--;
+                showStep();
             }
         }
 
@@ -433,9 +458,20 @@ document.addEventListener('DOMContentLoaded', function () {
             if (dialog) closeDialog(false);
             returnFocus = document.activeElement;
             dialog = tpl.content.firstElementChild.cloneNode(true);
+            if (isTour) {
+                // Latar redup: fokus ke satu bagian; klik di luar menutup tur
+                backdrop = document.createElement('div');
+                backdrop.className = 'tour-backdrop';
+                backdrop.addEventListener('click', function () { closeDialog(false); });
+                document.body.appendChild(backdrop);
+            }
             document.body.appendChild(dialog);
             active = { steps: steps, i: 0, isTour: isTour };
+            hidePeek(false);
             dialog.querySelector('[data-tour-skip]').addEventListener('click', function () { closeDialog(false); });
+            dialog.querySelector('[data-tour-back]').addEventListener('click', function () {
+                if (active && active.i > 0) { active.i--; showStep(); }
+            });
             dialog.querySelector('[data-tour-next]').addEventListener('click', advance);
             document.addEventListener('keydown', onKey, true);
             window.addEventListener('resize', place);
@@ -470,12 +506,24 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         }
 
-        // Mulai sendiri hanya di beranda, kunjungan pertama, dan tidak saat pemuatan sedang tampil
-        if (tpl && askBtn && path === '/' && onHome && store(TOUR_KEY) !== 'done') {
+        // Kunjungan pertama: Pandu cuma menawarkan tur lewat balon kecil, tidak langsung menutupi layar
+        function hidePeek(remember) {
+            if (!peek || peek.hidden) return;
+            peek.hidden = true;
+            askBtn.classList.remove('is-calling');
+            if (remember) store(TOUR_KEY, 'done');
+        }
+        if (peek && tpl && askBtn && path === '/' && onHome && store(TOUR_KEY) !== 'done') {
+            peek.querySelector('[data-peek-yes]').addEventListener('click', function () { hidePeek(false); startTour(); });
+            peek.querySelector('[data-peek-no]').addEventListener('click', function () { hidePeek(true); askBtn.focus(); });
+            var formEl = document.getElementById('recommend-form');
+            if (formEl) formEl.addEventListener('focusin', function () { hidePeek(false); });
             setTimeout(function () {
                 if (busy || (loader && !loader.hidden) || dialog) return;
-                startTour();
-            }, 600);
+                if (formEl && formEl.contains(document.activeElement)) return;
+                peek.hidden = false;
+                askBtn.classList.add('is-calling');
+            }, 1400);
         }
 
         // Petunjuk hasil pertama: gelembung kecil di atas nota teratas, sekali saja
@@ -556,27 +604,3 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 });
-
-/* Scroll rail: Pandu follows page scroll (desktop, motion allowed) */
-(function () {
-    var rail = document.querySelector('.scroll-rail');
-    if (!rail) return;
-    var ticking = false;
-    var mq = window.matchMedia('(min-width: 960px) and (min-height: 500px) and (prefers-reduced-motion: no-preference)');
-    function update() {
-        ticking = false;
-        if (!mq.matches) return;
-        var max = document.documentElement.scrollHeight - window.innerHeight;
-        var p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
-        rail.style.setProperty('--p', p.toFixed(4));
-        rail.classList.toggle('is-end', p >= 0.98);
-    }
-    function onScroll() {
-        if (ticking) return;
-        ticking = true;
-        window.requestAnimationFrame(update);
-    }
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
-    update();
-})();

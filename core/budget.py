@@ -150,8 +150,6 @@ def knapsack_01_dp(items: List[MenuItem], budget: int) -> Tuple[List[MenuItem], 
     # Compute GCD of positive prices to scale table capacity dimension
     positive_prices = [it.price for it in eligible if it.price > 0]
     gcd_scale = reduce(math.gcd, positive_prices) if positive_prices else 1
-    if gcd_scale < 1:
-        gcd_scale = 1
 
     scaled_weights = [it.price // gcd_scale for it in eligible]
     scaled_capacity = min(budget, total_eligible_price) // gcd_scale
@@ -221,20 +219,17 @@ def knapsack_01_dp(items: List[MenuItem], budget: int) -> Tuple[List[MenuItem], 
 
 def _is_food(item: MenuItem) -> bool:
     """Helper to check if a MenuItem belongs to the Food category."""
-    cat = item.category
-    return cat == Category.FOOD or str(cat).lower() == "food"
+    return item.category == Category.FOOD
 
 
 def _is_beverage(item: MenuItem) -> bool:
     """Helper to check if a MenuItem belongs to the Beverage category."""
-    cat = item.category
-    return cat == Category.BEVERAGE or str(cat).lower() == "beverage"
+    return item.category == Category.BEVERAGE
 
 
 def _is_snack(item: MenuItem) -> bool:
     """Helper to check if a MenuItem belongs to the Snack category."""
-    cat = item.category
-    return cat == Category.SNACK or str(cat).lower() == "snack"
+    return item.category == Category.SNACK
 
 
 def recommend_meals(
@@ -288,8 +283,6 @@ def recommend_meals(
         if dietary_preferences
         else None
     )
-    if clean_tags and len(clean_tags) == 0:
-        clean_tags = None
 
     filtered_items = filter_items(
         all_items,
@@ -427,7 +420,7 @@ def recommend_meals(
             recommendations=[],
             cheapest_item_price=cheapest_combo_price,
             deficit=deficit,
-            message=f"Budget Rp {budget:,} kurang Rp {deficit:,} untuk paket termurah (Rp {cheapest_combo_price:,}).",
+            message=f"Uang Rp {budget:,} kurang Rp {deficit:,} untuk paket termurah (Rp {cheapest_combo_price:,}).".replace(",", "."),
             fallback_recommendations=fallback_recs,
         )
 
@@ -482,23 +475,16 @@ def recommend_meals(
     )
     final_recs = selected_pool[:top_k]
 
-    # 8. Assign package classifications ('optimal', 'hemat', 'combo')
+    # 8. Label paket: peringkat pertama paling kenyang; "hemat" hanya untuk paket yang
+    # benar-benar lebih murah dari paket pertama, supaya labelnya tidak bohong
+    for combo in final_recs:
+        combo.package_type = "combo"
     if final_recs:
         final_recs[0].package_type = "optimal"
-        if len(final_recs) > 1:
-            # Assign 'hemat' to the candidate with minimum cost
-            min_cost_idx = min(range(len(final_recs)), key=lambda idx: final_recs[idx].total_cost)
-            if min_cost_idx != 0:
-                final_recs[min_cost_idx].package_type = "hemat"
-            else:
-                # If rank 0 also has the minimum cost, rank 1 gets 'hemat'
-                final_recs[1].package_type = "hemat"
-
-            for idx in range(len(final_recs)):
-                if idx != 0 and final_recs[idx].package_type not in ("optimal", "hemat"):
-                    final_recs[idx].package_type = "combo"
-        else:
-            final_recs[0].package_type = "hemat" if final_recs[0].total_cost <= budget * 0.75 else "optimal"
+        rest = final_recs[1:]
+        cheapest = min(rest, key=lambda c: c.total_cost, default=None)
+        if cheapest and cheapest.total_cost < final_recs[0].total_cost:
+            cheapest.package_type = "hemat"
 
     return RecommendationResult(
         status="SUCCESS",

@@ -42,6 +42,21 @@
 
     <a href="#main-content" class="skip-link">Langsung ke konten</a>
 
+    {% if ticker %}
+    {% set ticker_lines = [
+        ticker.canteens ~ " kantin di UI Depok",
+        ticker.menus ~ " menu siap dipilih",
+        "Menu termurah " ~ (ticker.cheapest | rupiah),
+        "Makanan dan minuman satu paket selalu satu kantin",
+        "Ketik uangmu, Pandu yang hitung",
+    ] %}
+    <div class="ticker">
+        <p class="sr-only">{{ ticker_lines | join(". ") }}.</p>
+        <div class="ticker-track" aria-hidden="true">
+            {% for _ in range(2) %}{% for line in ticker_lines %}<span>{{ line }}</span>{% endfor %}{% endfor %}
+        </div>
+    </div>
+    {% endif %}
     <header class="topbar">
         <nav class="topbar-inner container" aria-label="Navigasi utama">
             <a href="/" class="brand" aria-label="MakSi, ke beranda">
@@ -56,7 +71,7 @@
                     <a href="/merchants" class="nav-link" {% if request.path == '/merchants' %}aria-current="page"{% endif %}>Kantin</a>
                 </li>
                 <li>
-                    <a href="/about" class="nav-link" {% if request.path == '/about' %}aria-current="page"{% endif %}>Tentang</a>
+                    <a href="/about" class="nav-link" {% if request.path == '/about' %}aria-current="page"{% endif %}>Profil</a>
                 </li>
                 <li>
                     <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Ganti tema" hidden>
@@ -82,11 +97,11 @@
                 <p>Makan siang sesuai uang saku. Proyek DDP1 Gasal 2026/2027, Fasilkom Universitas Indonesia. Bukan aplikasi resmi UI.</p>
             </div>
             <div class="footer-team">
-                <h2><a href="/about#tim" class="footer-team-link">Kelompok 5</a></h2>
+                <h2><a href="/about#tim" class="footer-team-link">{{ TEAM_NAME }}</a></h2>
                 <ul>
-                    <li><span>Bhre Nabil Faeyza</span><span class="muted">Logika hitung dan pengujian</span></li>
-                    <li><span>Naisya Alikha Putri</span><span class="muted">Data kantin dan alur layar</span></li>
-                    <li><span>Johannes Praba Aji</span><span class="muted">Tampilan web dan rilis</span></li>
+                    {% for m in TEAM %}
+                    <li><span>{{ m.name }}</span><span class="muted">{{ m.role }}</span></li>
+                    {% endfor %}
                 </ul>
             </div>
         </div>
@@ -94,6 +109,21 @@
 
     {% if not request.path.startswith('/admin') %}
     {# Tanya Pandu dan dialog tur: tersembunyi sampai JS menambahkan .has-js, jadi tanpa JS tidak ada tombol mati #}
+    <div class="scroll-rail" aria-hidden="true">
+        <span class="scroll-rail-fill"></span>
+        <span class="scroll-rail-pandu"
+            data-src-lapar="{{ url_for('static', filename='brand/pandu/pandu-lapar.svg') }}"
+            data-src-semangat="{{ url_for('static', filename='brand/pandu/pandu-semangat.svg') }}"
+            data-src-ngemil="{{ url_for('static', filename='brand/pandu/pandu-ngemil.svg') }}"
+            data-src-kenyang="{{ url_for('static', filename='brand/pandu/pandu-kenyang.svg') }}"></span>
+    </div>
+    <div class="ask-peek" id="ask-peek" role="dialog" aria-labelledby="ask-peek-text" hidden>
+        <p id="ask-peek-text">Baru pertama ke sini? Pandu tunjukin caranya, cuma 4 langkah.</p>
+        <div class="ask-peek-actions">
+            <button type="button" class="btn" data-peek-no>Nanti aja</button>
+            <button type="button" class="btn btn-primary" data-peek-yes>Tunjukin</button>
+        </div>
+    </div>
     <button type="button" class="ask-pandu" id="ask-pandu" aria-label="Tanya Pandu" title="Tanya Pandu">
         <span class="ask-pandu-face" style="background-image:url({{ url_for('static', filename='brand/pandu/pandu-lapar-sheet.svg') }})" aria-hidden="true"></span>
     </button>
@@ -108,8 +138,10 @@
                 <p class="tour-count tabular-nums" data-tour-count></p>
                 <h2 class="tour-title" id="tour-title" data-tour-title></h2>
                 <p class="tour-line" id="tour-line" data-tour-line></p>
+                <div class="tour-dots" data-tour-dots aria-hidden="true"></div>
                 <div class="tour-actions">
                     <button type="button" class="btn tour-skip" data-tour-skip>Lewati</button>
+                    <button type="button" class="btn tour-back" data-tour-back>Kembali</button>
                     <button type="button" class="btn btn-primary tour-next" data-tour-next>Lanjut</button>
                 </div>
             </div>
@@ -118,5 +150,6 @@
     {% endif %}
 
     <script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/fx.js') }}" defer></script>
 </body>
 </html>

@@ -6,12 +6,14 @@
 
 /* Sidebar: selalu gelap, seperti papan nama kantin */
 .lte-sidebar {
+    --sb-bg: #141414;
+    --sb-strong: #FFFFFF;
     --sb-text: #D9D6CE;
     --sb-muted: #96938B;
     --sb-line: rgba(242, 241, 236, 0.12);
     width: 256px; flex-shrink: 0;
     display: flex; flex-direction: column;
-    background: #141414; color: var(--sb-text);
+    background: var(--sb-bg); color: var(--sb-text);
     position: fixed; inset: 0 auto 0 0; z-index: 45;
     transform: translateX(-100%); visibility: hidden;
     transition: transform var(--base) var(--ease), visibility 0s linear var(--base);
@@ -22,14 +24,14 @@
 .lte-brand {
     display: flex; align-items: center; gap: 12px;
     padding: 16px; border-bottom: 1px solid var(--sb-line);
-    color: #FFFFFF; text-decoration: none;
+    color: var(--sb-strong); text-decoration: none;
 }
 .lte-brand-text { display: flex; flex-direction: column; gap: 4px; line-height: 1; }
-.lte-brand-title { font-family: var(--font-pixel); font-weight: 700; font-size: var(--t-md); color: #F5C400; }
-.lte-brand-sub { font-size: 13px; color: var(--sb-muted); }
+.lte-brand-title { font-family: var(--font-pixel); font-weight: 700; font-size: var(--t-md); color: var(--yellow); }
+.lte-brand-sub { font-size: var(--t-xs); color: var(--sb-muted); }
 
 .lte-nav-scroll { flex: 1; overflow-y: auto; padding: 8px 12px 24px; }
-.lte-nav-header { padding: 16px 8px 8px; font-size: 13px; font-weight: 600; color: var(--sb-muted); }
+.lte-nav-header { padding: 16px 8px 8px; font-size: var(--t-xs); font-weight: 600; color: var(--sb-muted); }
 .lte-nav-list { display: flex; flex-direction: column; gap: 4px; }
 .lte-nav-link {
     display: flex; align-items: center; gap: 12px;
@@ -38,12 +40,12 @@
     transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease);
 }
 .lte-nav-link .ic { flex-shrink: 0; color: var(--sb-muted); }
-.lte-nav-link:hover { background: rgba(242, 241, 236, 0.08); color: #FFFFFF; }
-.lte-nav-link[aria-current="page"] { background: #F5C400; color: #141414; font-weight: 600; }
-.lte-nav-link[aria-current="page"] .ic { color: #141414; }
-.lte-nav-link:focus-visible { outline: 2px solid #F5C400; outline-offset: 2px; }
-.lte-badge { margin-left: auto; font-size: 13px; color: var(--sb-muted); }
-.lte-nav-link[aria-current="page"] .lte-badge { color: #141414; }
+.lte-nav-link:hover { background: rgba(242, 241, 236, 0.08); color: var(--sb-strong); }
+.lte-nav-link[aria-current="page"] { background: var(--yellow); color: var(--on-yellow); font-weight: 600; }
+.lte-nav-link[aria-current="page"] .ic { color: var(--on-yellow); }
+.lte-nav-link:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+.lte-badge { margin-left: auto; font-size: var(--t-xs); color: var(--sb-muted); }
+.lte-nav-link[aria-current="page"] .lte-badge { color: var(--on-yellow); }
 
 .lte-sidebar-foot {
     display: flex; align-items: center; gap: 12px;
@@ -51,12 +53,12 @@
 }
 .lte-avatar {
     width: 32px; height: 32px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
-    border-radius: var(--r-sm); background: #F5C400; color: #141414;
+    border-radius: var(--r-sm); background: var(--yellow); color: var(--on-yellow);
     font-family: var(--font-pixel); font-weight: 700;
 }
-.lte-user-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #FFFFFF; font-weight: 600; }
+.lte-user-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--sb-strong); font-weight: 600; }
 .lte-site-link { margin-left: auto; color: var(--sb-muted); white-space: nowrap; }
-.lte-site-link:hover { color: #FFFFFF; }
+.lte-site-link:hover { color: var(--sb-strong); }
 
 /* Kolom utama */
 .lte-main-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -79,7 +81,7 @@
 .lte-breadcrumb a { color: var(--ink-2); }
 .lte-breadcrumb-current { overflow: hidden; text-overflow: ellipsis; color: var(--ink); font-weight: 600; }
 .lte-btn-sm { min-height: 40px; padding: 0 12px; font-size: var(--t-sm); }
-.lte-btn-xs { min-height: 36px; padding: 0 12px; font-size: 13px; white-space: nowrap; }
+.lte-btn-xs { min-height: 44px; padding: 0 12px; font-size: var(--t-xs); white-space: nowrap; }
 
 .lte-content {
     flex: 1; width: 100%; max-width: 1360px; margin: 0 auto;
@@ -99,7 +101,7 @@
 .lte-kpi-label { font-size: var(--t-sm); color: var(--ink-2); }
 .lte-kpi-val { font-size: var(--t-xl); font-weight: 600; line-height: 1.2; }
 .lte-kpi-of { font-size: var(--t-sm); font-weight: 400; color: var(--ink-3); }
-.lte-kpi-sub { font-size: 13px; color: var(--ink-3); }
+.lte-kpi-sub { font-size: var(--t-xs); color: var(--ink-3); }
 .lte-kpi-sub a { color: var(--ink-2); }
 
 .lte-progress { height: 8px; margin-top: 8px; overflow: hidden; border: 1px solid var(--edge-color); border-radius: 4px; background: var(--surface-2); }
@@ -126,7 +128,7 @@
     transition: text-decoration-color var(--fast) var(--ease);
 }
 .lte-bar-name:hover { text-decoration-color: currentColor; }
-.lte-bar-meta { margin-top: 4px; font-size: 13px; }
+.lte-bar-meta { margin-top: 4px; font-size: var(--t-xs); }
 .lte-bar-top .muted { white-space: nowrap; }
 
 /* Perlu dicek */
@@ -146,7 +148,7 @@
 .lte-table th {
     position: sticky; top: 0; padding: 12px; white-space: nowrap;
     background: var(--surface-2); border-bottom: var(--edge);
-    font-size: 13px; font-weight: 600; color: var(--ink-2);
+    font-size: var(--t-xs); font-weight: 600; color: var(--ink-2);
 }
 .lte-table td { padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 .lte-table tbody tr:hover { background: var(--surface-2); }
@@ -188,7 +190,7 @@
 /* Formulir stan */
 .lte-menu-rows { display: grid; gap: 16px; }
 .lte-form-actions { margin-top: 20px; }
-.btn-danger { background: var(--bad); border-color: var(--bad); color: #FFFFFF; }
+.btn-danger { background: var(--bad); border-color: var(--bad); color: var(--paper); }
 .admin-login-head { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
 
 #menu, #stan, #riwayat { scroll-margin-top: 76px; }

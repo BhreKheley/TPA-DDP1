@@ -14,6 +14,7 @@ Kontributor:
 - Naisya Alikha Putri (NPM: 2606888276) - Data Kantin 
 """
 
+import os
 import re
 from urllib.parse import quote_plus
 from typing import Any, Dict, List, Optional, Set, Tuple
@@ -26,7 +27,7 @@ from flask import (
 )
 
 from core.budget import recommend_meals
-from core.loader import canteen_matches
+from core.loader import OLD_CANTEEN_NAMES, canteen_matches
 from .pandu import result_mood
 
 # Inisialisasi Blueprint Flask untuk modularitas rute aplikasi
@@ -119,12 +120,6 @@ def _parse_dietary_params(form_or_args) -> Optional[List[str]]:
         elif item.strip():
             tags.add(item.strip().lower())
 
-    single_val = form_or_args.get("dietary")
-    if single_val and not tags:
-        for part in single_val.split(","):
-            if part.strip():
-                tags.add(part.strip().lower())
-
     return list(tags) if tags else None
 
 
@@ -153,6 +148,15 @@ def _resolve_dining_mode(source) -> tuple[bool, bool, str]:
 
     active_mode = "combo" if require_combo else "flexible"
     return require_combo, False, active_mode
+
+
+def _match_canteen(query: str, merchants) -> List[Any]:
+    """Stan di kantin yang dicari. ID kantin yang persis sama menang, supaya "fasilkom"
+    tidak ikut menyeret kantin lain yang namanya memuat kata Fasilkom."""
+    q = query.strip().lower()
+    q = OLD_CANTEEN_NAMES.get(q, q)
+    by_id = [m for m in merchants if m.canteen_id.lower() == q]
+    return by_id or [m for m in merchants if canteen_matches(q, m.canteen_name) or canteen_matches(q, m.faculty)]
 
 
 def _compute_dataset_metrics(merchants) -> Dict[str, int]:
@@ -217,7 +221,9 @@ def index():
     merchants = current_app.get_merchants()
     canteen = request.args.get("canteen", "").strip()
     names = _extract_canteen_list(merchants)
-    match = canteen if canteen in names else next((n for n in names if canteen and canteen_matches(canteen, n)), "")
+    match = canteen if canteen in names else (
+        min((m.canteen_name for m in _match_canteen(canteen, merchants)), default="") if canteen else ""
+    )
     form = {"canteen": match} if match else {}
     return _render_home(merchants, form=form)
 
@@ -286,14 +292,7 @@ def merchants_catalog():
     canteens = _extract_canteen_list(merchants)
     selected_canteen = request.args.get("canteen", "").strip()
 
-    if selected_canteen:
-        q = selected_canteen.lower()
-        filtered_merchants = [
-            m for m in merchants
-            if q == m.canteen_id.lower() or canteen_matches(q, m.canteen_name) or canteen_matches(q, m.faculty)
-        ]
-    else:
-        filtered_merchants = merchants
+    filtered_merchants = _match_canteen(selected_canteen, merchants) if selected_canteen else merchants
 
     # Tab yang menyala: kantin yang tersaring, kalau hanya satu (link beranda memakai ID, misalnya texas)
     shown_canteens = {m.canteen_name for m in filtered_merchants}
@@ -316,28 +315,42 @@ def merchants_catalog():
     )
 
 
-# Foto tim hanya dipasang dari file di app/static/img/team/ yang diserahkan tim; kosong = kartu memakai inisial.
-TEAM: List[Dict[str, str]] = [
+# Foto tim: taruh bhre/naisya/johannes(.webp/.jpg/.png) di app/static/img/team/. Tanpa file, kartu memakai inisial.
+# Tautan yang dikosongkan tidak ditampilkan.
+TEAM_NAME = "Tim Seribu Perak"
+TEAM: List[Dict[str, Any]] = [
     {
         "name": "Bhre Nabil Faeyza",
-        "role": "Logika hitung dan pengujian",
-        "line": "Menulis cara MakSi menyusun paket dan menghitung sisa uang, beserta tes otomatisnya.",
-        "npm": "2606887563",
-        "photo": "",
+        "role": "Ketua · Logika hitung dan pengujian",
+        "line": "Merancang cara MakSi memilih paket terbaik dari uangmu, lalu menulis tes otomatis supaya hitungannya selalu benar.",
+        "photo": "img/team/bhre",
+        "links": {
+            "github": "https://github.com/BhreKheley",
+            "instagram": "https://www.instagram.com/bhrenabil",
+            "linkedin": "https://www.linkedin.com/in/bhrenabil/",
+        },
     },
     {
         "name": "Naisya Alikha Putri",
-        "role": "Data kantin dan alur layar",
-        "line": "Mendata stan, menu, dan harga di kantin UI, lalu memastikan datanya valid sebelum dipakai.",
-        "npm": "2606888276",
-        "photo": "",
+        "role": "Data dan desain UX",
+        "line": "Mengumpulkan menu dan harga langsung dari kantin, menjaga datanya rapi, dan merancang tampilan serta teks aplikasi.",
+        "photo": "img/team/naisya",
+        "links": {
+            "github": "https://github.com/naisyaalika",
+            "instagram": "https://www.instagram.com/naisyaalikhaa",
+            "linkedin": "https://www.linkedin.com/in/naisya-alikha-putri-b64805428/",
+        },
     },
     {
         "name": "Johannes Praba Aji",
-        "role": "Tampilan web dan rilis",
-        "line": "Membangun halaman web dan tampilannya di HP, serta pengecekan otomatis di setiap perubahan kode.",
-        "npm": "2606748465",
-        "photo": "",
+        "role": "Pengembangan web dan rilis",
+        "line": "Membangun aplikasi web agar nyaman di HP maupun laptop, serta menyiapkan pengujian dan rilis otomatis tiap ada perubahan.",
+        "photo": "img/team/johannes",
+        "links": {
+            "github": "https://github.com/Ojokz",
+            "instagram": "https://www.instagram.com/ojokz",
+            "linkedin": "https://www.linkedin.com/in/johannes-praba-aji-25627a281/",
+        },
     },
 ]
 
@@ -352,8 +365,21 @@ def about():
         metrics=_compute_dataset_metrics(merchants),
         example_budget=ABOUT_EXAMPLE_BUDGET,
         example=example.recommendations[0] if example.recommendations else None,
-        team=TEAM,
+        team=_team_with_photos(),
     )
+
+
+def _team_with_photos() -> List[Dict[str, Any]]:
+    """Pakai foto anggota kalau filenya ada di static/img/team (jpg, webp, atau png)."""
+    team = []
+    for member in TEAM:
+        photo = ""
+        for ext in (".webp", ".jpg", ".jpeg", ".png"):
+            if os.path.exists(os.path.join(current_app.static_folder, member["photo"] + ext)):
+                photo = member["photo"] + ext
+                break
+        team.append({**member, "photo": photo})
+    return team
 
 
 @main_bp.route("/api/recommend", methods=["GET"])

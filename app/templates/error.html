@@ -6,13 +6,11 @@
 
 {% block content %}
 <section class="short">
-    <div class="notice">
-        {{ pandu(mood, 96, say) }}
-        <div>
-            <h1 class="page-title">{{ title }}</h1>
-            <p>{{ message }}</p>
-        </div>
-    </div>
+    <header class="page-head">
+        <h1 class="display">{{ title }}</h1>
+        <p class="page-sub muted">{{ message }}</p>
+        {{ pandu(mood, 56, say, "head-pandu") }}
+    </header>
     <div class="actions">
         <a href="/" class="btn btn-primary">{{ icon("arrow-left", 18) }}<span>Kembali ke beranda</span></a>
         <a href="/merchants" class="btn btn-secondary">Lihat kantin</a>
