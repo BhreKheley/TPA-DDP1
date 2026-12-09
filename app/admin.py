@@ -44,9 +44,12 @@ from core.db import (
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
 
 CATEGORIES = [("food", "Makanan"), ("beverage", "Minuman"), ("snack", "Camilan")]
-TAGS = [("halal", "Halal"), ("vegetarian", "Vegetarian"), ("spicy", "Pedas"), ("non-spicy", "Tidak pedas")]
+TAGS = [("spicy", "Pedas"), ("non-spicy", "Tidak pedas")]
+# Not edited in the admin any more, but the public filter still reads them, so a save keeps them as they were.
+KEPT_TAGS = ("halal", "vegetarian")
 ROLES = [("owner", "Pemilik"), ("editor", "Editor")]
 PER_PAGE = 20
+PER_PAGE_CHOICES = (10, 20, 50, 100)
 MIN_PASSWORD = 12
 USERNAME = re.compile(r"^[a-z0-9_.-]{3,60}$")
 PRICE_BINS = [(0, 5000, "< 5rb"), (5000, 10000, "5-10rb"), (10000, 15000, "10-15rb"),
@@ -280,11 +283,24 @@ def load_all(conn) -> Dict[str, List[Dict[str, Any]]]:
             for name, t in (("canteens", canteens), ("merchants", merchants), ("items", items))}
 
 
-def paginate(rows: List[Any]) -> Dict[str, Any]:
-    pages = max(1, -(-len(rows) // PER_PAGE))
+def per_page() -> int:
+    per = request.args.get("per", PER_PAGE, type=int)
+    return per if per in PER_PAGE_CHOICES else PER_PAGE
+
+
+def pager_for(total: int, rows: List[Any] = None) -> Dict[str, Any]:
+    """Page numbers for a list of `total` rows; slices `rows` when given (otherwise the query already did)."""
+    per = per_page()
+    pages = max(1, -(-total // per))
     page = min(max(request.args.get("page", 1, type=int), 1), pages)
-    return {"rows": rows[(page - 1) * PER_PAGE:page * PER_PAGE], "page": page, "pages": pages, "total": len(rows),
-            "offset": (page - 1) * PER_PAGE}
+    offset = (page - 1) * per
+    return {"rows": rows[offset:offset + per] if rows is not None else [], "page": page, "pages": pages,
+            "total": total, "offset": offset, "per": per, "choices": PER_PAGE_CHOICES,
+            "first": offset + 1 if total else 0, "last": min(offset + per, total)}
+
+
+def paginate(rows: List[Any]) -> Dict[str, Any]:
+    return pager_for(len(rows), rows)
 
 
 def back(fallback: str):
@@ -371,18 +387,15 @@ def dashboard():
 @admin_bp.route("/history")
 def history():
     entity = request.args.get("entity", "")
-    page = max(request.args.get("page", 1, type=int), 1)
     query = select(audit_log)
     if entity in ENTITIES:
         query = query.where(audit_log.c.entity == entity)
     with db() as conn:
-        total = conn.execute(select(func.count()).select_from(query.subquery())).scalar_one()
-        rows = [dict(r) for r in conn.execute(query.order_by(audit_log.c.id.desc())
-                                              .limit(PER_PAGE).offset((page - 1) * PER_PAGE)).mappings()]
-    for entry in rows:
+        pager = pager_for(conn.execute(select(func.count()).select_from(query.subquery())).scalar_one())
+        pager["rows"] = [dict(r) for r in conn.execute(query.order_by(audit_log.c.id.desc())
+                                                       .limit(pager["per"]).offset(pager["offset"])).mappings()]
+    for entry in pager["rows"]:
         entry["text"] = describe(entry)
-    pager = {"rows": rows, "page": page, "pages": max(1, -(-total // PER_PAGE)), "total": total,
-             "offset": (page - 1) * PER_PAGE}
     return render_template("admin/history.html", pager=pager, entities=ENTITIES)
 
 

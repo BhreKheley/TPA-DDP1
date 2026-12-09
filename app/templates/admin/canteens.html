@@ -1,5 +1,5 @@
 {% extends "admin/base_admin.html" %}
-{% from "admin/_ui.html" import pagination, status_buttons, status_badge, filter_status with context %}
+{% from "admin/_ui.html" import pagination, filter_buttons, row_menu, menu_link, status_buttons, status_badge, filter_status with context %}
 {% from "macros/icons.html" import icon %}
 {% block title %}Kantin{% endblock %}
 {% block breadcrumb %}Kantin{% endblock %}
@@ -13,36 +13,37 @@
         <form method="get" class="lte-filter-bar">
             <input type="search" name="q" class="input" value="{{ request.args.get('q', '') }}" placeholder="Cari kantin atau fakultas" aria-label="Cari kantin atau fakultas">
             {{ filter_status(statuses) }}
-            <button type="submit" class="btn btn-secondary">Saring</button>
+            {{ filter_buttons(pager) }}
         </form>
-        <p class="muted tabular-nums">{{ pager.total }} kantin</p>
         <div class="lte-table-wrap"><table class="lte-table">
-            <thead><tr><th scope="col" class="lte-col-no">#</th><th scope="col">ID</th><th scope="col">Nama kantin</th><th scope="col">Fakultas</th><th scope="col">Posisi peta</th><th scope="col" class="num">Stan</th><th scope="col" class="num">Menu</th><th scope="col" class="num">Tersedia</th><th scope="col" class="num">Termurah</th><th scope="col">Status</th><th scope="col">Diubah</th><th scope="col" class="lte-actions-col">Aksi</th></tr></thead>
+            <thead><tr><th scope="col" class="lte-col-no">No.</th><th scope="col">Nama kantin</th><th scope="col">Fakultas</th><th scope="col">Posisi peta</th><th scope="col" class="num">Stan</th><th scope="col" class="num">Menu</th><th scope="col" class="num">Tersedia</th><th scope="col" class="num">Termurah</th><th scope="col">Status</th><th scope="col">Diubah</th><th scope="col" class="lte-actions-col">Aksi</th></tr></thead>
             <tbody>
             {% for c in pager.rows %}
             <tr class="{% if not c.is_active %}is-soldout{% endif %}">
-                <td data-label="#" class="lte-col-no tabular-nums">{{ pager.offset + loop.index }}</td>
-                <td data-label="ID" class="lte-col-id">{{ c.id }}</td>
-                <td data-label="Kantin" class="lte-cell-name"><a href="{{ url_for('admin.canteen', canteen_id=c.id) }}">{{ c.name }}</a></td>
-                <td data-label="Fakultas">{{ c.faculty }}</td>
-                <td data-label="Posisi peta" class="tabular-nums">{{ c.map_query or 'Bawaan' }}</td>
-                <td data-label="Stan" class="num tabular-nums"><a href="{{ url_for('admin.merchants_list', canteen=c.id) }}">{{ c.merchant_count }}</a></td>
-                <td data-label="Menu" class="num tabular-nums"><a href="{{ url_for('admin.items_list', canteen=c.id) }}">{{ c.total_items }}</a></td>
-                <td data-label="Tersedia" class="num tabular-nums">{{ c.available_items }}</td>
-                <td data-label="Termurah" class="num tabular-nums">{{ c.min_price | format_rupiah if c.min_price is not none else '-' }}</td>
-                <td data-label="Status">{{ status_badge(c) }}</td>
-                <td data-label="Diubah" class="tabular-nums">{{ (c.updated_at.strftime('%d/%m/%Y %H:%M')) }}</td>
-                <td data-label="Aksi"><div class="lte-actions">
-                    <a href="{{ url_for('admin.canteen', canteen_id=c.id) }}" class="btn btn-secondary lte-btn-xs">Ubah</a>
-                    <a href="{{ url_for('admin.merchant', merchant_id='new', canteen=c.id) }}" class="btn btn-secondary lte-btn-xs">Tambah stan</a>
-                    {{ status_buttons('canteen', c, 'kantin') }}
-                </div></td>
+                <td class="lte-col-no tabular-nums">{{ pager.offset + loop.index }}</td>
+                <td class="lte-cell-name"><a href="{{ url_for('admin.canteen', canteen_id=c.id) }}">{{ c.name }}</a></td>
+                <td>{{ c.faculty }}</td>
+                <td class="tabular-nums">{{ c.map_query or 'Bawaan' }}</td>
+                <td class="num tabular-nums">{{ c.merchant_count }}</td>
+                <td class="num tabular-nums">{{ c.total_items }}</td>
+                <td class="num tabular-nums">{{ c.available_items }}</td>
+                <td class="num tabular-nums">{{ c.min_price | format_rupiah if c.min_price is not none else '-' }}</td>
+                <td>{{ status_badge(c) }}</td>
+                <td class="tabular-nums">{{ c.updated_at.strftime('%d/%m/%Y %H:%M') }}</td>
+                <td class="lte-actions-col">{% call row_menu(c.name) %}
+                    {{ menu_link(url_for('admin.canteen', canteen_id=c.id), 'Ubah') }}
+                    {{ menu_link(url_for('admin.merchant', merchant_id='new', canteen=c.id), 'Tambah stan') }}
+                    {{ menu_link(url_for('admin.merchants_list', canteen=c.id), 'Lihat stan') }}
+                    {{ menu_link(url_for('admin.items_list', canteen=c.id), 'Lihat menu') }}
+                    <hr class="lte-menu-sep">
+                    {{ status_buttons('canteen', c, 'kantin', menu=True) }}
+                {% endcall %}</td>
             </tr>
-            {% else %}<tr><td colspan="12" class="muted">Tidak ada kantin yang cocok.</td></tr>
+            {% else %}<tr><td colspan="11" class="muted">Tidak ada kantin yang cocok.</td></tr>
             {% endfor %}
             </tbody>
         </table></div>
-        {{ pagination(pager) }}
+        {{ pagination(pager, 'kantin') }}
     </div>
 </section>
 {% endblock %}
