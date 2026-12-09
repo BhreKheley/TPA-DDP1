@@ -60,3 +60,69 @@ def test_foreign_keys_restrict_deleting_a_canteen_with_stalls(store):
     with pytest.raises(IntegrityError):
         with store.engine.begin() as conn:
             conn.execute(delete(canteens).where(canteens.c.id == "dallas"))
+
+
+# ---- Task 2: versioned writes, disable, delete, undo -----------------------------------------
+
+from core.db import Blocked, Conflict, audit_log, insert, merchants, remove, row, set_active, undo  # noqa: E402
+from core.db import update as save  # noqa: E402
+
+
+def _audit(conn):
+    return [dict(r) for r in conn.execute(audit_log.select().order_by(audit_log.c.id)).mappings()]
+
+
+def test_update_with_old_version_is_refused(store):
+    with store.begin() as conn:
+        save(conn, merchants, "m_dallas_01", {"name": "A"}, 1, "naisya")
+        with pytest.raises(Conflict):
+            save(conn, merchants, "m_dallas_01", {"name": "B"}, 1, "bhre")
+        assert row(conn, merchants, "m_dallas_01")["name"] == "A"
+
+
+def test_audit_records_who_and_both_sides(store):
+    with store.begin() as conn:
+        save(conn, merchants, "m_dallas_01", {"name": "Baru"}, 1, "naisya")
+        entry = _audit(conn)[-1]
+    assert (entry["username"], entry["action"], entry["entity"], entry["entity_id"]) == \
+        ("naisya", "update", "merchants", "m_dallas_01")
+    assert json.loads(entry["before"])["name"] != "Baru" and json.loads(entry["after"])["name"] == "Baru"
+
+
+def test_remove_needs_inactive_first_and_canteen_needs_no_stalls(store):
+    with store.begin() as conn:
+        with pytest.raises(Blocked):
+            remove(conn, items, "dallas_food_01", 1, "naisya")
+        set_active(conn, canteens, "dallas", False, 1, "naisya")
+        with pytest.raises(Blocked):
+            remove(conn, canteens, "dallas", 2, "naisya")
+
+
+def test_removing_a_stall_removes_its_items_and_undo_brings_them_back(store):
+    with store.begin() as conn:
+        count = len(conn.execute(items.select().where(items.c.merchant_id == "m_dallas_01")).all())
+        set_active(conn, merchants, "m_dallas_01", False, 1, "naisya")
+        remove(conn, merchants, "m_dallas_01", 2, "naisya")
+        assert row(conn, merchants, "m_dallas_01") is None
+        assert not conn.execute(items.select().where(items.c.merchant_id == "m_dallas_01")).all()
+        undo(conn, _audit(conn)[-1]["id"], "bhre")
+        assert row(conn, merchants, "m_dallas_01") is not None
+        assert len(conn.execute(items.select().where(items.c.merchant_id == "m_dallas_01")).all()) == count
+
+
+def test_undo_restores_before_and_refuses_after_newer_change(store):
+    with store.begin() as conn:
+        save(conn, items, "dallas_food_01", {"price": 20000}, 1, "naisya")
+        first = _audit(conn)[-1]["id"]
+        undo(conn, first, "bhre")
+        assert row(conn, items, "dallas_food_01")["price"] == 16000
+        save(conn, items, "dallas_food_01", {"price": 21000}, 3, "naisya")
+        with pytest.raises(Conflict):
+            undo(conn, first, "bhre")
+
+
+def test_insert_logs_create_and_undo_removes_it(store):
+    with store.begin() as conn:
+        insert(conn, canteens, {"id": "baru", "name": "Kantin Baru", "faculty": "FH UI"}, "naisya")
+        undo(conn, _audit(conn)[-1]["id"], "naisya")
+        assert row(conn, canteens, "baru") is None
