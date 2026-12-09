@@ -110,8 +110,14 @@ def create_app(test_config: Optional[Dict[str, Any]] = None) -> Flask:
         ttl = app.config["DATA_CACHE_SECONDS"]
         stale = ttl is not None and time.monotonic() - cache.get("at", 0.0) >= ttl
         if "merchants" not in cache or stale:
-            data = app.store.latest() if not isinstance(app.store, FileStore) or app.store.path.is_file() else []
-            cache["merchants"] = parse_merchants(data, strict=not app.config.get("TESTING")) if data else []
+            try:
+                data = app.store.latest() if not isinstance(app.store, FileStore) or app.store.path.is_file() else []
+                cache["merchants"] = parse_merchants(data, strict=not app.config.get("TESTING")) if data else []
+            except Exception:
+                # Database sempat gagal: tetap pakai data terakhir yang berhasil dibaca, kalau ada
+                if "merchants" not in cache:
+                    raise
+                app.logger.exception("Gagal membaca data kantin; memakai data lama")
             cache["at"] = time.monotonic()
         return cache["merchants"]
 

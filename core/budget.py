@@ -150,8 +150,6 @@ def knapsack_01_dp(items: List[MenuItem], budget: int) -> Tuple[List[MenuItem], 
     # Compute GCD of positive prices to scale table capacity dimension
     positive_prices = [it.price for it in eligible if it.price > 0]
     gcd_scale = reduce(math.gcd, positive_prices) if positive_prices else 1
-    if gcd_scale < 1:
-        gcd_scale = 1
 
     scaled_weights = [it.price // gcd_scale for it in eligible]
     scaled_capacity = min(budget, total_eligible_price) // gcd_scale
@@ -221,20 +219,17 @@ def knapsack_01_dp(items: List[MenuItem], budget: int) -> Tuple[List[MenuItem], 
 
 def _is_food(item: MenuItem) -> bool:
     """Helper to check if a MenuItem belongs to the Food category."""
-    cat = item.category
-    return cat == Category.FOOD or str(cat).lower() == "food"
+    return item.category == Category.FOOD
 
 
 def _is_beverage(item: MenuItem) -> bool:
     """Helper to check if a MenuItem belongs to the Beverage category."""
-    cat = item.category
-    return cat == Category.BEVERAGE or str(cat).lower() == "beverage"
+    return item.category == Category.BEVERAGE
 
 
 def _is_snack(item: MenuItem) -> bool:
     """Helper to check if a MenuItem belongs to the Snack category."""
-    cat = item.category
-    return cat == Category.SNACK or str(cat).lower() == "snack"
+    return item.category == Category.SNACK
 
 
 def recommend_meals(
@@ -288,8 +283,6 @@ def recommend_meals(
         if dietary_preferences
         else None
     )
-    if clean_tags and len(clean_tags) == 0:
-        clean_tags = None
 
     filtered_items = filter_items(
         all_items,
@@ -427,7 +420,7 @@ def recommend_meals(
             recommendations=[],
             cheapest_item_price=cheapest_combo_price,
             deficit=deficit,
-            message=f"Budget Rp {budget:,} kurang Rp {deficit:,} untuk paket termurah (Rp {cheapest_combo_price:,}).",
+            message=f"Uang Rp {budget:,} kurang Rp {deficit:,} untuk paket termurah (Rp {cheapest_combo_price:,}).".replace(",", "."),
             fallback_recommendations=fallback_recs,
         )
 
