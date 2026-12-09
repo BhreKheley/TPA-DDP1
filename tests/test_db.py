@@ -126,3 +126,24 @@ def test_insert_logs_create_and_undo_removes_it(store):
         insert(conn, canteens, {"id": "baru", "name": "Kantin Baru", "faculty": "FH UI"}, "naisya")
         undo(conn, _audit(conn)[-1]["id"], "naisya")
         assert row(conn, canteens, "baru") is None
+
+
+def test_first_requests_at_once_set_up_the_tables_once(tmp_path):
+    import threading
+    store = SqlStore(f"sqlite:///{tmp_path / 'race.db'}", REAL_DATA)
+    barrier, errors = threading.Barrier(8), []
+
+    def first_visit():
+        barrier.wait()
+        try:
+            store.latest()
+        except Exception as err:  # noqa: BLE001 - the test reports any failure
+            errors.append(err)
+
+    threads = [threading.Thread(target=first_visit) for _ in range(8)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert errors == []
+    assert len(store.latest()) == len(json.loads(REAL_DATA.read_text(encoding="utf-8")))

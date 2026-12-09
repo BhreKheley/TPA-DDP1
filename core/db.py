@@ -6,6 +6,7 @@ admin's form was opened with, so two admins never silently overwrite each other.
 """
 
 import json
+import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -132,17 +133,20 @@ class SqlStore:
             self.engine = create_engine(url, poolclass=NullPool, connect_args={"prepare_threshold": None})
         self.seed_path = Path(seed_path)
         self._ready = False
+        # Threads of one server share this; on Postgres the advisory lock also covers other instances.
+        self._setup_lock = threading.Lock()
 
     def begin(self):
         """A connection inside one transaction, with the tables ready."""
-        if not self._ready:
-            with self.engine.begin() as conn:
-                if not self.is_sqlite:
-                    conn.execute(text("select pg_advisory_xact_lock(:k)"), {"k": _SEED_LOCK_KEY})
-                metadata.create_all(conn)
-                if conn.execute(select(canteens.c.id).limit(1)).first() is None:
-                    seed(conn, _seed_data(conn, self.seed_path))
-            self._ready = True
+        with self._setup_lock:
+            if not self._ready:
+                with self.engine.begin() as conn:
+                    if not self.is_sqlite:
+                        conn.execute(text("select pg_advisory_xact_lock(:k)"), {"k": _SEED_LOCK_KEY})
+                    metadata.create_all(conn)
+                    if conn.execute(select(canteens.c.id).limit(1)).first() is None:
+                        seed(conn, _seed_data(conn, self.seed_path))
+                self._ready = True
         return self.engine.begin()
 
     def latest(self) -> Dataset:
