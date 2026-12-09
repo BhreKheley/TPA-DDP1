@@ -1,15 +1,15 @@
 {% extends "admin/base_admin.html" %}
-{% from "admin/_ui.html" import errors_box with context %}
+{% from "admin/_ui.html" import row_menu, menu_link with context %}
+{% from "macros/icons.html" import icon %}
 {% block title %}Akun admin{% endblock %}
 {% block breadcrumb %}Akun admin{% endblock %}
 {% block content %}
-<div class="lte-content-header"><h1 class="lte-page-h1">Akun admin</h1></div>
-{{ errors_box(errors) }}
-<div class="lte-two-col">
-    <section class="lte-card">
-        <header class="lte-card-header"><h2 class="lte-card-title">Semua akun</h2><span class="muted tabular-nums">{{ accounts | length }}</span></header>
-        <div class="lte-card-body"><div class="lte-table-wrap"><table class="lte-table">
-            <thead><tr><th scope="col" class="lte-col-no">#</th><th scope="col">Nama akun</th><th scope="col">Peran</th><th scope="col">Status</th><th scope="col">Dibuat</th><th scope="col">Terakhir masuk</th><th scope="col" class="lte-actions-col">Aksi</th></tr></thead>
+<div class="lte-content-header"><h1 class="lte-page-h1">Akun admin</h1>
+    <a href="{{ url_for('admin.account_new') }}" class="btn btn-primary lte-btn-sm">{{ icon("plus", 18) }}<span>Tambah akun</span></a></div>
+<section class="lte-card">
+    <div class="lte-card-body">
+        <div class="lte-table-wrap"><table class="lte-table">
+            <thead><tr><th scope="col" class="lte-col-no">No.</th><th scope="col">Nama akun</th><th scope="col">Peran</th><th scope="col">Status</th><th scope="col">Dibuat (WIB)</th><th scope="col">Terakhir masuk (WIB)</th><th scope="col" class="lte-actions-col">Aksi</th></tr></thead>
             <tbody>
             {% for a in accounts %}
             <tr class="{% if not a.is_active %}is-soldout{% endif %}">
@@ -17,29 +17,14 @@
                 <td data-label="Nama" class="lte-cell-name">{{ a.username }}{% if a.username == admin_user %} <span class="muted">(kamu)</span>{% endif %}</td>
                 <td data-label="Peran">{{ dict(roles)[a.role] }}</td>
                 <td data-label="Status"><span class="lte-status {% if not a.is_active %}is-off{% endif %}">{{ 'Aktif' if a.is_active else 'Nonaktif' }}</span></td>
-                <td data-label="Dibuat" class="tabular-nums">{{ a.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
-                <td data-label="Terakhir masuk" class="tabular-nums">{{ a.last_login_at.strftime('%d/%m/%Y %H:%M') if a.last_login_at else '-' }}</td>
-                <td data-label="Aksi"><div class="lte-actions"><a href="{{ url_for('admin.account', username=a.username) }}" class="btn btn-secondary lte-btn-xs">Ubah</a></div></td>
+                <td data-label="Dibuat" class="tabular-nums lte-col-time">{{ a.created_at | waktu }}</td>
+                <td data-label="Terakhir masuk" class="tabular-nums lte-col-time">{{ a.last_login_at | waktu }}</td>
+                <td class="lte-actions-col">{% call row_menu(a.username) %}{{ menu_link(url_for('admin.account', username=a.username), 'Ubah') }}{% endcall %}</td>
             </tr>
             {% endfor %}
             </tbody>
-        </table></div></div>
-    </section>
-    <form method="post" class="admin-form lte-card">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <header class="lte-card-header"><h2 class="lte-card-title">Tambah akun</h2></header>
-        <div class="lte-card-body">
-            <div class="field"><label class="field-label" for="a-name">Nama akun</label>
-                <input class="input" id="a-name" name="username" value="{{ form.username }}" maxlength="60" autocomplete="off" required></div>
-            <div class="field"><label class="field-label" for="a-role">Peran</label>
-                <select class="select" id="a-role" name="role">{% for v, l in roles %}<option value="{{ v }}" {% if form.role == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
-                <p class="muted lte-hint">Pemilik bisa mengelola akun. Editor hanya mengurus data kantin.</p></div>
-            <div class="field"><label class="field-label" for="a-pw">Password awal (minimal 12 huruf)</label>
-                <input class="input" id="a-pw" name="password" type="password" minlength="12" autocomplete="new-password" required></div>
-            <div class="field"><label class="field-label" for="a-pw2">Ulangi password</label>
-                <input class="input" id="a-pw2" name="password2" type="password" minlength="12" autocomplete="new-password" required></div>
-            <div class="actions lte-form-actions"><button type="submit" class="btn btn-primary">Tambah akun</button></div>
-        </div>
-    </form>
-</div>
+        </table></div>
+        <div class="lte-table-foot"><p class="muted tabular-nums">{{ accounts | length }} akun</p></div>
+    </div>
+</section>
 {% endblock %}

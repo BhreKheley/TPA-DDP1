@@ -135,17 +135,18 @@
 .lte-table-wrap { overflow-x: auto; border: 1px solid var(--line-strong); border-radius: var(--r-sm); }
 .lte-table { width: 100%; border-collapse: collapse; font-size: var(--t-sm); text-align: left; }
 .lte-table th {
-    position: sticky; top: 0; padding: 12px; white-space: nowrap;
+    position: sticky; top: 0; padding: 12px 10px; white-space: nowrap;
     background: var(--surface-2); border-bottom: var(--edge);
     font-size: var(--t-xs); font-weight: 600; color: var(--ink-2);
 }
-.lte-table td { padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.lte-table td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 .lte-table tbody tr:hover { background: var(--surface-2); }
 .lte-table tr:last-child td { border-bottom: 0; }
 .lte-table .num { text-align: right; white-space: nowrap; }
 .lte-table a { color: var(--ink); }
 .lte-cell-name { font-weight: 600; }
-.lte-table tr.is-soldout .lte-cell-name { color: var(--ink-3); text-decoration: line-through; }
+.lte-table tr.is-soldout td:not(.lte-actions-col) { color: var(--ink-3); }
+.lte-table tr.is-soldout .lte-cell-name a { color: var(--ink-3); }
 .lte-status { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .lte-status::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--good); }
 .lte-status.is-off { color: var(--bad); }
@@ -239,10 +240,71 @@ a.lte-kpi-card:hover { transform: translate(-2px, -2px); }
 .lte-table .lte-col-id { font-family: ui-monospace, monospace; font-size: var(--t-xs); color: var(--ink-2); }
 .lte-table td[data-label="Aksi"] .lte-actions { justify-content: flex-start; }
 .lte-table-wrap { -webkit-overflow-scrolling: touch; }
-.lte-filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-.lte-filter-bar .input { flex: 2 1 220px; }
-.lte-filter-bar .select { flex: 1 1 170px; min-width: 0; }
+/* Bar saringan: kotak sama lebar dalam grid, tombol Cari dan Reset di ujung kanan */
+.lte-filter-bar { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; margin-bottom: 16px; align-items: center; }
+.lte-filter-bar > .input { grid-column: span 2; }
+.lte-filter-bar .select { min-width: 0; }
 .lte-filter-bar .btn { flex: 0 0 auto; }
+.lte-table-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.lte-cell-sub { display: block; color: var(--ink-3); font-size: var(--t-xs); }
+.lte-filter-actions { display: flex; gap: 8px; align-items: center; justify-content: flex-end; grid-column: -3 / -1; }
+.lte-table .lte-cell-wrap { white-space: normal; min-width: 176px; }
+.lte-table .lte-col-time { white-space: normal; min-width: 96px; }
+.lte-table .lte-cell-name { min-width: 160px; }
+.lte-per { white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; flex: 0 0 auto; font-size: var(--t-sm); }
+.lte-filter-bar .lte-per .select { flex: 0 0 auto; width: auto; min-width: 76px; }
+@media (max-width: 599px) {
+    .lte-filter-bar { grid-template-columns: 1fr; }
+    .lte-filter-bar > .input, .lte-filter-actions { grid-column: auto; }
+    .lte-filter-actions .btn { flex: 1 1 0; }
+}
+
+/* Bawah tabel: keterangan jumlah di kiri, halaman di kanan */
+.lte-table-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
+.lte-table-foot .lte-pager { margin-top: 0; }
+.lte-page { min-width: 44px; min-height: 44px; }
+
+/* Kolom Aksi: tombol titik tiga dan daftar aksinya */
+.lte-table th.lte-actions-col, .lte-table td.lte-actions-col { width: 1%; text-align: center; }
+/* Titik tiga tetap terlihat saat tabel digeser ke samping */
+.lte-table td.lte-actions-col, .lte-table th.lte-actions-col { position: sticky; right: 0; z-index: 1; box-shadow: -1px 0 0 var(--line-strong); }
+.lte-table td.lte-actions-col { background: var(--paper); }
+.lte-table tbody tr:nth-child(even) td.lte-actions-col { background: color-mix(in srgb, var(--surface-2) 55%, var(--paper)); }
+.lte-table tbody tr:hover td.lte-actions-col { background: var(--surface-2); }
+.lte-table th.lte-actions-col { z-index: 2; }
+.lte-menu { display: inline-block; }
+.lte-menu > summary {
+    list-style: none; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center;
+    border: 1px solid var(--line-strong); border-radius: var(--r-sm); cursor: pointer;
+    transition: background var(--fast) var(--ease), transform var(--fast) var(--ease);
+}
+.lte-menu > summary::-webkit-details-marker { display: none; }
+.lte-menu > summary:hover, .lte-menu[open] > summary { background: var(--surface-2); }
+.lte-menu > summary:active { transform: translateY(1px); }
+.lte-menu > summary:focus-visible { outline: 3px solid var(--edge-color); outline-offset: 2px; }
+.lte-menu-list {
+    position: fixed; z-index: 70; min-width: 200px; padding: 6px; display: flex; flex-direction: column;
+    background: var(--paper); border: var(--edge); border-radius: var(--r-sm); box-shadow: var(--hard-sm); text-align: left;
+}
+.lte-menu-list form { display: block; margin: 0; }
+.lte-menu-item {
+    display: flex; align-items: center; width: 100%; min-height: 44px; padding: 0 12px;
+    background: none; border: 0; border-radius: 4px; color: var(--ink); font-size: var(--t-sm); font-weight: 500;
+    text-align: left; text-decoration: none; white-space: nowrap; cursor: pointer;
+}
+.lte-menu-item:hover, .lte-menu-item:focus-visible { background: var(--surface-2); outline: none; }
+.lte-menu-item.is-danger { color: var(--bad); }
+.lte-menu-sep { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
+
+/* Formulir data: dua kolom di layar lebar, tombol di kaki kartu */
+.lte-form-grid { display: grid; gap: 16px; }
+.lte-form-grid .field { margin: 0; }
+@media (min-width: 768px) {
+    .lte-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; }
+    .lte-span-2 { grid-column: 1 / -1; }
+}
+.lte-card-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line-strong); }
+.lte-card-footer .btn { min-width: 120px; }
 .admin-grid { align-items: end; }
 
 @media (min-width: 960px) {

@@ -44,9 +44,12 @@ from core.db import (
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
 
 CATEGORIES = [("food", "Makanan"), ("beverage", "Minuman"), ("snack", "Camilan")]
-TAGS = [("halal", "Halal"), ("vegetarian", "Vegetarian"), ("spicy", "Pedas"), ("non-spicy", "Tidak pedas")]
+TAGS = [("spicy", "Pedas"), ("non-spicy", "Tidak pedas")]
+# Not edited in the admin any more, but the public filter still reads them, so a save keeps them as they were.
+KEPT_TAGS = ("halal", "vegetarian")
 ROLES = [("owner", "Pemilik"), ("editor", "Editor")]
 PER_PAGE = 20
+PER_PAGE_CHOICES = (10, 20, 50, 100)
 MIN_PASSWORD = 12
 USERNAME = re.compile(r"^[a-z0-9_.-]{3,60}$")
 PRICE_BINS = [(0, 5000, "< 5rb"), (5000, 10000, "5-10rb"), (10000, 15000, "10-15rb"),
@@ -209,10 +212,17 @@ def accounts():
             else:
                 flash(f"Akun {form['username']} dibuat.")
                 return redirect(url_for("admin.accounts"))
+    if errors:
+        return render_template("admin/account_new.html", form=form, errors=errors, roles=ROLES), 400
     with db() as conn:
         rows = [dict(r) for r in conn.execute(select(admins).order_by(admins.c.username)).mappings()]
-    return render_template("admin/accounts.html", accounts=rows, form=form, errors=errors,
-                           roles=ROLES), 400 if errors else 200
+    return render_template("admin/accounts.html", accounts=rows, roles=ROLES)
+
+
+@admin_bp.route("/accounts/new")
+@owner_only
+def account_new():
+    return render_template("admin/account_new.html", form={"username": "", "role": "editor"}, errors=[], roles=ROLES)
 
 
 @admin_bp.route("/account/<username>", methods=["GET", "POST"])
@@ -280,11 +290,24 @@ def load_all(conn) -> Dict[str, List[Dict[str, Any]]]:
             for name, t in (("canteens", canteens), ("merchants", merchants), ("items", items))}
 
 
-def paginate(rows: List[Any]) -> Dict[str, Any]:
-    pages = max(1, -(-len(rows) // PER_PAGE))
+def per_page() -> int:
+    per = request.args.get("per", PER_PAGE, type=int)
+    return per if per in PER_PAGE_CHOICES else PER_PAGE
+
+
+def pager_for(total: int, rows: List[Any] = None) -> Dict[str, Any]:
+    """Page numbers for a list of `total` rows; slices `rows` when given (otherwise the query already did)."""
+    per = per_page()
+    pages = max(1, -(-total // per))
     page = min(max(request.args.get("page", 1, type=int), 1), pages)
-    return {"rows": rows[(page - 1) * PER_PAGE:page * PER_PAGE], "page": page, "pages": pages, "total": len(rows),
-            "offset": (page - 1) * PER_PAGE}
+    offset = (page - 1) * per
+    return {"rows": rows[offset:offset + per] if rows is not None else [], "page": page, "pages": pages,
+            "total": total, "offset": offset, "per": per, "choices": PER_PAGE_CHOICES,
+            "first": offset + 1 if total else 0, "last": min(offset + per, total)}
+
+
+def paginate(rows: List[Any]) -> Dict[str, Any]:
+    return pager_for(len(rows), rows)
 
 
 def back(fallback: str):
@@ -313,6 +336,7 @@ def _dashboard_context(public: List[Dict[str, Any]], everything: Dict[str, List[
         "total_items": len(menu), "available_items": available, "soldout_items": len(menu) - available,
         "availability_pct": round(100 * available / len(menu)) if menu else 0, "inactive": inactive,
         "min_price": min(prices, default=0), "avg_price": round(sum(prices) / len(prices)) if prices else 0,
+        "soldout_stalls": sum(any(not i["is_available"] for i in m["items"]) for m in public),
     }
     by_cat, start, stops = [], 0.0, []
     for (value, label), color in zip(CATEGORIES, CHART_COLORS):
@@ -345,7 +369,8 @@ def _dashboard_context(public: List[Dict[str, Any]], everything: Dict[str, List[
 
 @admin_bp.route("")
 def dashboard():
-    today = datetime.now(timezone.utc).date()
+    from app import WIB
+    today = datetime.now(WIB).date()
     with db() as conn:
         public = public_data(conn)
         everything = load_all(conn)
@@ -354,7 +379,8 @@ def dashboard():
         stamps = conn.execute(select(audit_log.c.at).where(audit_log.c.at >= since)).scalars().all()
     days: Dict[str, int] = {}
     for at in stamps:
-        days[at.date().isoformat()] = days.get(at.date().isoformat(), 0) + 1
+        day = (at if at.tzinfo else at.replace(tzinfo=timezone.utc)).astimezone(WIB).date().isoformat()
+        days[day] = days.get(day, 0) + 1
     activity = [{"day": (today - timedelta(days=n)).strftime("%d/%m"),
                  "count": days.get((today - timedelta(days=n)).isoformat(), 0)} for n in range(13, -1, -1)]
     top = max((a["count"] for a in activity), default=0) or 1
@@ -371,18 +397,15 @@ def dashboard():
 @admin_bp.route("/history")
 def history():
     entity = request.args.get("entity", "")
-    page = max(request.args.get("page", 1, type=int), 1)
     query = select(audit_log)
     if entity in ENTITIES:
         query = query.where(audit_log.c.entity == entity)
     with db() as conn:
-        total = conn.execute(select(func.count()).select_from(query.subquery())).scalar_one()
-        rows = [dict(r) for r in conn.execute(query.order_by(audit_log.c.id.desc())
-                                              .limit(PER_PAGE).offset((page - 1) * PER_PAGE)).mappings()]
-    for entry in rows:
+        pager = pager_for(conn.execute(select(func.count()).select_from(query.subquery())).scalar_one())
+        pager["rows"] = [dict(r) for r in conn.execute(query.order_by(audit_log.c.id.desc())
+                                                       .limit(pager["per"]).offset(pager["offset"])).mappings()]
+    for entry in pager["rows"]:
         entry["text"] = describe(entry)
-    pager = {"rows": rows, "page": page, "pages": max(1, -(-total // PER_PAGE)), "total": total,
-             "offset": (page - 1) * PER_PAGE}
     return render_template("admin/history.html", pager=pager, entities=ENTITIES)
 
 

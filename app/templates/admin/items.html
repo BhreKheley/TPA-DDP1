@@ -1,56 +1,55 @@
 {% extends "admin/base_admin.html" %}
-{% from "admin/_ui.html" import pagination, post_button, status_buttons, status_badge, filter_status with context %}
+{% from "admin/_ui.html" import pagination, per_page, filter_buttons, row_menu, menu_link, post_button, status_buttons, status_badge, filter_status with context %}
+{% from "macros/icons.html" import icon %}
 {% block title %}Menu{% endblock %}
 {% block breadcrumb %}Menu{% endblock %}
 {% block content %}
 {% set a = request.args %}
 <div class="lte-content-header">
     <h1 class="lte-page-h1">Menu</h1>
-    <a href="{{ url_for('admin.item', item_id='new', merchant=a.get('merchant', '')) }}" class="btn btn-primary lte-btn-sm">Tambah menu</a>
+    <a href="{{ url_for('admin.item', item_id='new', merchant=a.get('merchant', '')) }}" class="btn btn-primary lte-btn-sm">{{ icon("plus", 18) }}<span>Tambah menu</span></a>
 </div>
 <section class="lte-card">
     <div class="lte-card-body">
-        <form method="get" class="lte-filter-bar">
+        <form method="get" class="lte-filter-bar" id="filters">
             <input type="search" name="q" class="input" value="{{ a.get('q', '') }}" placeholder="Cari menu atau stan" aria-label="Cari menu atau stan">
             <select name="canteen" class="select" aria-label="Kantin"><option value="">Semua kantin</option>
                 {% for c in canteens %}<option value="{{ c.id }}" {% if a.get('canteen') == c.id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select>
             <select name="merchant" class="select" aria-label="Stan"><option value="">Semua stan</option>
                 {% for m in merchants %}<option value="{{ m.id }}" {% if a.get('merchant') == m.id %}selected{% endif %}>{{ m.name }}</option>{% endfor %}</select>
-            <select name="category" class="select" aria-label="Kategori"><option value="">Semua kategori</option>
-                {% for v, l in categories %}<option value="{{ v }}" {% if a.get('category') == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
-            {{ filter_status([('available', 'Tersedia'), ('soldout', 'Habis')], [('active', 'Aktif'), ('inactive', 'Nonaktif')]) }}
-            <button type="submit" class="btn btn-secondary">Saring</button>
+            {{ filter_status(categories, 'category', 'Semua kategori') }}
+            {{ filter_status([('available', 'Tersedia'), ('soldout', 'Habis')], 'stock', 'Semua stok') }}
+            {{ filter_status([('active', 'Aktif'), ('inactive', 'Nonaktif')]) }}
+            {{ filter_buttons(pager) }}
         </form>
-        <p class="muted tabular-nums">{{ pager.total }} menu</p>
+        {{ per_page(pager) }}
         <div class="lte-table-wrap"><table class="lte-table">
-            <thead><tr><th scope="col" class="lte-col-no">#</th><th scope="col">ID</th><th scope="col">Nama menu</th><th scope="col">Stan</th><th scope="col">Kantin</th><th scope="col">Kategori</th><th scope="col" class="num">Harga</th><th scope="col" class="num">Skor kepuasan</th><th scope="col" class="num">Kalori</th><th scope="col">Label</th><th scope="col">Stok</th><th scope="col">Status</th><th scope="col">Diubah</th><th scope="col" class="lte-actions-col">Aksi</th></tr></thead>
+            <thead><tr><th scope="col" class="lte-col-no">No.</th><th scope="col">Nama menu</th><th scope="col">Stan · Kantin</th><th scope="col">Kategori</th><th scope="col" class="num">Harga</th><th scope="col" class="num" title="Skor kepuasan 0-100">Skor</th><th scope="col">Rasa</th><th scope="col">Stok</th><th scope="col">Status</th><th scope="col">Diubah (WIB)</th><th scope="col" class="lte-actions-col">Aksi</th></tr></thead>
             <tbody>
             {% for r in pager.rows %}
             <tr class="{% if not r.is_available or not r.is_active %}is-soldout{% endif %}">
-                <td data-label="#" class="lte-col-no tabular-nums">{{ pager.offset + loop.index }}</td>
-                <td data-label="ID" class="lte-col-id">{{ r.id }}</td>
-                <td data-label="Menu" class="lte-cell-name"><a href="{{ url_for('admin.item', item_id=r.id) }}">{{ r.name }}</a></td>
-                <td data-label="Stan"><a href="{{ url_for('admin.merchant', merchant_id=r.merchant_id) }}">{{ r.merchant_name }}</a></td>
-                <td data-label="Kantin"><a href="{{ url_for('admin.canteen', canteen_id=r.canteen_id) }}">{{ r.canteen_name }}</a></td>
-                <td data-label="Kategori">{{ r.category_label }}</td>
-                <td data-label="Harga" class="num tabular-nums">{{ r.price | format_rupiah }}</td>
-                <td data-label="Skor kepuasan" class="num tabular-nums">{{ r.satisfaction_score }}</td>
-                <td data-label="Kalori" class="num tabular-nums">{{ r.calories if r.calories is not none else '-' }}</td>
-                <td data-label="Label">{{ r.tags | join(', ') or '-' }}</td>
-                <td data-label="Stok"><span class="lte-status {% if not r.is_available %}is-off{% endif %}">{{ 'Tersedia' if r.is_available else 'Habis' }}</span></td>
-                <td data-label="Status">{{ status_badge(r) }}</td>
-                <td data-label="Diubah" class="tabular-nums">{{ (r.updated_at.strftime('%d/%m/%Y %H:%M')) }}</td>
-                <td data-label="Aksi"><div class="lte-actions">
-                    <a href="{{ url_for('admin.item', item_id=r.id) }}" class="btn btn-secondary lte-btn-xs">Ubah</a>
-                    {% if r.is_active %}{{ post_button(url_for('admin.toggle_item', item_id=r.id), 'Tandai tersedia' if not r.is_available else 'Tandai habis', fields={'version': r.version}) }}{% endif %}
-                    {{ status_buttons('item', r, 'menu') }}
-                </div></td>
+                <td class="lte-col-no tabular-nums">{{ pager.offset + loop.index }}</td>
+                <td class="lte-cell-name"><a href="{{ url_for('admin.item', item_id=r.id) }}">{{ r.name }}</a></td>
+                <td class="lte-cell-wrap">{{ r.merchant_name }}<span class="lte-cell-sub">{{ r.canteen_name }}</span></td>
+                <td>{{ r.category_label }}</td>
+                <td class="num tabular-nums">{{ r.price | format_rupiah }}</td>
+                <td class="num tabular-nums">{{ r.satisfaction_score }}</td>
+                <td>{{ 'Pedas' if 'spicy' in r.tags else ('Tidak pedas' if 'non-spicy' in r.tags else '-') }}</td>
+                <td><span class="lte-status {% if not r.is_available %}is-off{% endif %}">{{ 'Tersedia' if r.is_available else 'Habis' }}</span></td>
+                <td>{{ status_badge(r) }}</td>
+                <td class="tabular-nums lte-col-time">{{ r.updated_at | waktu }}</td>
+                <td class="lte-actions-col">{% call row_menu(r.name) %}
+                    {{ menu_link(url_for('admin.item', item_id=r.id), 'Ubah') }}
+                    {% if r.is_active %}{{ post_button(url_for('admin.toggle_item', item_id=r.id), 'Tandai tersedia' if not r.is_available else 'Tandai habis', 'lte-menu-item', fields={'version': r.version}) }}{% endif %}
+                    <hr class="lte-menu-sep">
+                    {{ status_buttons('item', r, 'menu', menu=True) }}
+                {% endcall %}</td>
             </tr>
-            {% else %}<tr><td colspan="14" class="muted">Tidak ada menu yang cocok. <a href="{{ url_for('admin.items_list') }}">Hapus saringan</a></td></tr>
+            {% else %}<tr><td colspan="11" class="muted">Tidak ada menu yang cocok.</td></tr>
             {% endfor %}
             </tbody>
         </table></div>
-        {{ pagination(pager) }}
+        {{ pagination(pager, 'menu') }}
     </div>
 </section>
 {% endblock %}

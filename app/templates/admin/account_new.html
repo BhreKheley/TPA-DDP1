@@ -1,0 +1,27 @@
+{% extends "admin/base_admin.html" %}
+{% from "admin/_ui.html" import errors_box with context %}
+{% block title %}Tambah akun{% endblock %}
+{% block breadcrumb %}Akun admin / Tambah akun{% endblock %}
+{% block content %}
+<div class="lte-content-header"><h1 class="lte-page-h1">Tambah akun</h1></div>
+{{ errors_box(errors) }}
+<form method="post" action="{{ url_for('admin.accounts') }}" class="admin-form lte-card lte-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <header class="lte-card-header"><h2 class="lte-card-title">Data akun</h2></header>
+    <div class="lte-card-body lte-form-grid">
+        <div class="field"><label class="field-label" for="a-name">Nama akun</label>
+            <input class="input" id="a-name" name="username" value="{{ form.username }}" maxlength="60" autocomplete="off" required></div>
+        <div class="field"><label class="field-label" for="a-role">Peran</label>
+            <select class="select" id="a-role" name="role">{% for v, l in roles %}<option value="{{ v }}" {% if form.role == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+        <p class="muted lte-hint lte-span-2">Nama akun: huruf kecil, angka, titik, garis bawah, atau tanda minus. Pemilik bisa mengelola akun, editor hanya mengurus data kantin.</p>
+        <div class="field"><label class="field-label" for="a-pw">Password awal <span class="muted">(minimal 12 huruf)</span></label>
+            <input class="input" id="a-pw" name="password" type="password" minlength="12" autocomplete="new-password" required></div>
+        <div class="field"><label class="field-label" for="a-pw2">Ulangi password</label>
+            <input class="input" id="a-pw2" name="password2" type="password" minlength="12" autocomplete="new-password" required></div>
+    </div>
+    <footer class="lte-card-footer">
+        <a href="{{ url_for('admin.accounts') }}" class="btn btn-secondary">Batal</a>
+        <button type="submit" class="btn btn-primary">Tambah akun</button>
+    </footer>
+</form>
+{% endblock %}
