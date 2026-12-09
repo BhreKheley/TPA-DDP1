@@ -389,6 +389,8 @@ def undo_change(audit_id: int):
             undo(conn, audit_id, g.admin["username"])
     except (Conflict, Blocked) as err:
         flash(str(err))
+    except IntegrityError:
+        flash("Tidak bisa dibatalkan: hasilnya bentrok dengan data sekarang (nama sudah dipakai atau induknya sudah dihapus).")
     else:
         current_app.clear_data_cache()
         flash("Perubahan dibatalkan.")
