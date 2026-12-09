@@ -1,0 +1,30 @@
+{% extends "admin/base_admin.html" %}
+{% from "admin/_ui.html" import row_menu, menu_link with context %}
+{% from "macros/icons.html" import icon %}
+{% block title %}Akun admin{% endblock %}
+{% block breadcrumb %}Akun admin{% endblock %}
+{% block content %}
+<div class="lte-content-header"><h1 class="lte-page-h1">Akun admin</h1>
+    <a href="{{ url_for('admin.account_new') }}" class="btn btn-primary lte-btn-sm">{{ icon("plus", 18) }}<span>Tambah akun</span></a></div>
+<section class="lte-card">
+    <div class="lte-card-body">
+        <div class="lte-table-wrap"><table class="lte-table">
+            <thead><tr><th scope="col" class="lte-col-no">No.</th><th scope="col">Nama akun</th><th scope="col">Peran</th><th scope="col">Status</th><th scope="col">Dibuat (WIB)</th><th scope="col">Terakhir masuk (WIB)</th><th scope="col" class="lte-actions-col">Aksi</th></tr></thead>
+            <tbody>
+            {% for a in accounts %}
+            <tr class="{% if not a.is_active %}is-soldout{% endif %}">
+                <td data-label="#" class="lte-col-no tabular-nums">{{ loop.index }}</td>
+                <td data-label="Nama" class="lte-cell-name">{{ a.username }}{% if a.username == admin_user %} <span class="muted">(kamu)</span>{% endif %}</td>
+                <td data-label="Peran">{{ dict(roles)[a.role] }}</td>
+                <td data-label="Status"><span class="lte-status {% if not a.is_active %}is-off{% endif %}">{{ 'Aktif' if a.is_active else 'Nonaktif' }}</span></td>
+                <td data-label="Dibuat" class="tabular-nums lte-col-time">{{ a.created_at | waktu }}</td>
+                <td data-label="Terakhir masuk" class="tabular-nums lte-col-time">{{ a.last_login_at | waktu }}</td>
+                <td class="lte-actions-col">{% call row_menu(a.username) %}{{ menu_link(url_for('admin.account', username=a.username), 'Ubah') }}{% endcall %}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table></div>
+        <div class="lte-table-foot"><p class="muted tabular-nums">{{ accounts | length }} akun</p></div>
+    </div>
+</section>
+{% endblock %}

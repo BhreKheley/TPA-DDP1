@@ -1,21 +1,21 @@
-"""Admin dashboard for the canteen data (/admin).
+"""Admin dashboard for the canteen data (/admin): login, accounts, summary, history and downloads.
 
 Only the team uses it; visitors never log in. It is switched off (404) unless SECRET_KEY and
-ADMIN_USERS are set, and on Vercel also DATABASE_URL, because Vercel cannot write files.
-ADMIN_USERS is a JSON object of name -> password hash, for example
-{"naisya": "scrypt:32768:8:1$..."}; see the README for the command that makes a hash.
+DATABASE_URL are set (on a laptop: DATABASE_URL=sqlite:///instance/maksi.db). On the very first
+login the accounts in ADMIN_USERS (JSON of name -> password hash) become owners; after that the
+admins table is the only source and owners manage accounts from the dashboard.
+The canteen, stall and menu pages live in app/admin_data.py.
 """
 
-import copy
 import csv
 import hmac
 import io
 import json
-import os
 import re
 import secrets
 from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, List, Optional, Tuple
+from functools import wraps
+from typing import Any, Dict, List
 
 from flask import (
     Blueprint,
@@ -23,27 +23,47 @@ from flask import (
     abort,
     current_app,
     flash,
+    g,
     redirect,
     render_template,
     request,
     session,
     url_for,
 )
+from sqlalchemy import func, select
+from sqlalchemy import update as sa_update
+from sqlalchemy.exc import IntegrityError
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from app.routes import parse_budget
-from core.loader import DataValidationError, parse_merchants
+from core.db import (
+    Blocked, Conflict, SqlStore, active_owner_count, admins, audit_log, bootstrap_admins, canteens,
+    clear_failed_logins, items, log_change, login_blocked, merchants, public_data, record_failed_login, row,
+    undo,
+)
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
 
 CATEGORIES = [("food", "Makanan"), ("beverage", "Minuman"), ("snack", "Camilan")]
-TAGS = [("halal", "Halal"), ("vegetarian", "Vegetarian"), ("spicy", "Pedas"), ("non-spicy", "Tidak pedas")]
-BLANK_ROWS = 3
+TAGS = [("spicy", "Pedas"), ("non-spicy", "Tidak pedas")]
+# Not edited in the admin any more, but the public filter still reads them, so a save keeps them as they were.
+KEPT_TAGS = ("halal", "vegetarian")
+ROLES = [("owner", "Pemilik"), ("editor", "Editor")]
+PER_PAGE = 20
+PER_PAGE_CHOICES = (10, 20, 50, 100)
+MIN_PASSWORD = 12
+USERNAME = re.compile(r"^[a-z0-9_.-]{3,60}$")
+PRICE_BINS = [(0, 5000, "< 5rb"), (5000, 10000, "5-10rb"), (10000, 15000, "10-15rb"),
+              (15000, 20000, "15-20rb"), (20000, 25000, "20-25rb"), (25000, None, "25rb+")]
+CHART_COLORS = ["var(--yellow)", "var(--ink)", "var(--bad)"]
+ACTIONS = {"create": "menambah", "update": "mengubah", "activate": "mengaktifkan", "deactivate": "menonaktifkan",
+           "delete": "menghapus", "undo": "membatalkan perubahan pada"}
+ENTITIES = {"canteens": "kantin", "merchants": "stan", "items": "menu", "admins": "akun"}
+LISTS = {"/admin", "/admin/canteens", "/admin/merchants", "/admin/items", "/admin/history", "/admin/accounts"}
 # Compared against when a name is unknown, so a wrong name takes as long as a wrong password.
 _DUMMY_HASH = generate_password_hash(secrets.token_hex(16))
 
 
-def _users() -> Dict[str, str]:
+def _env_users() -> Dict[str, str]:
     try:
         users = json.loads(current_app.config.get("ADMIN_USERS") or "{}")
     except ValueError:
@@ -57,41 +77,93 @@ def _csrf_token() -> str:
     return session["csrf_token"]
 
 
+def db():
+    """One transaction on the app's database."""
+    return current_app.store.begin()
+
+
 @admin_bp.context_processor
 def _template_helpers():
-    return {"csrf_token": _csrf_token, "admin_user": session.get("admin_user")}
+    admin = getattr(g, "admin", None) or {}
+    return {"csrf_token": _csrf_token, "admin_user": admin.get("username"), "admin_role": admin.get("role")}
 
 
 @admin_bp.before_request
 def _guard():
-    config = current_app.config
-    if not config.get("SECRET_KEY") or not _users():
-        abort(404)
-    if os.environ.get("VERCEL") and not config.get("DATABASE_URL"):
+    if not current_app.config.get("SECRET_KEY") or not isinstance(current_app.store, SqlStore):
         abort(404)
     if request.method == "POST":
         expected = session.get("csrf_token", "")
         if not expected or not hmac.compare_digest(expected, request.form.get("csrf_token", "")):
             abort(400)
-    if request.endpoint != "admin.login" and not session.get("admin_user"):
+    if request.endpoint == "admin.login":
+        return None
+    name = session.get("admin_user")
+    account = None
+    if name:
+        with db() as conn:
+            account = row(conn, admins, name)
+    if account is None or not account["is_active"]:
+        # Read every request, so a disabled account or a new role takes effect at once.
+        session.clear()
         return redirect(url_for("admin.login"))
+    g.admin = {"username": account["username"], "role": account["role"]}
     return None
 
 
-# shortcut: no limit on login attempts, because serverless instances share no memory;
-# use long passwords, and add a limit in the database if the dashboard gets abused.
+@admin_bp.after_request
+def _no_framing(response):
+    # Admin pages hold delete buttons and live data: never inside another site's frame, never cached.
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Content-Security-Policy"] = "frame-ancestors 'none'"
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Referrer-Policy"] = "same-origin"
+    return response
+
+
+def owner_only(view):
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if g.admin["role"] != "owner":
+            abort(403)
+        return view(*args, **kwargs)
+    return wrapped
+
+
+def _client_ip() -> str:
+    # Vercel sets X-Real-IP itself; elsewhere a client could fake that header, so trust the socket.
+    if current_app.config.get("SESSION_COOKIE_SECURE"):
+        return request.headers.get("X-Real-IP") or request.remote_addr or "?"
+    return request.remote_addr or "?"
+
+
 @admin_bp.route("/login", methods=["GET", "POST"])
 def login():
-    if request.method == "POST":
-        name = request.form.get("username", "").strip().lower()
-        hashed = _users().get(name)
-        password_ok = check_password_hash(hashed or _DUMMY_HASH, request.form.get("password", ""))
-        if hashed and password_ok:
-            session.clear()
-            session["admin_user"] = name
-            return redirect(url_for("admin.dashboard"))
+    if request.method == "GET":
+        return render_template("admin/login.html")
+    name = request.form.get("username", "").strip().lower()[:60]
+    ip = _client_ip()
+    ok = False
+    with db() as conn:
+        bootstrap_admins(conn, _env_users())
+        blocked = login_blocked(conn, name, ip)
+        if not blocked:
+            account = row(conn, admins, name)
+            ok = check_password_hash(account["password_hash"] if account else _DUMMY_HASH,
+                                     request.form.get("password", "")) and account["is_active"]
+            if ok:
+                conn.execute(sa_update(admins).where(admins.c.username == name)
+                             .values(last_login_at=datetime.now(timezone.utc)))
+                clear_failed_logins(conn, name)
+            else:
+                record_failed_login(conn, name, ip)
+    if blocked:
+        return render_template("admin/login.html", error="Terlalu banyak percobaan. Coba lagi 15 menit lagi."), 429
+    if not ok:
         return render_template("admin/login.html", error="Nama atau password salah."), 401
-    return render_template("admin/login.html")
+    session.clear()
+    session["admin_user"] = name
+    return redirect(url_for("admin.dashboard"))
 
 
 @admin_bp.route("/logout", methods=["POST"])
@@ -100,170 +172,256 @@ def logout():
     return redirect(url_for("main.index"))
 
 
-def _dashboard_context(data: List[Dict[str, Any]]) -> Dict[str, Any]:
-    """Numbers for the summary cards, availability per canteen, the menu table, and data to check."""
-    groups: Dict[str, List[Dict[str, Any]]] = {}
-    canteens: Dict[str, Dict[str, Any]] = {}
-    rows: List[Dict[str, Any]] = []
-    warnings: List[Dict[str, str]] = []
-    labels = dict(CATEGORIES)
+# ---- Akun admin -------------------------------------------------------------------------------
 
-    for merchant in sorted(data, key=lambda m: (m["canteen_name"], m["name"])):
-        groups.setdefault(merchant["canteen_name"], []).append(merchant)
-        canteen = canteens.setdefault(merchant["canteen_id"], {
-            "canteen_id": merchant["canteen_id"], "canteen_name": merchant["canteen_name"],
-            "merchant_count": 0, "total_items": 0, "available_items": 0, "min_price": None,
-        })
-        canteen["merchant_count"] += 1
-        available_here = 0
-        for item in merchant["items"]:
-            available = item.get("is_available", True)
-            canteen["total_items"] += 1
-            if available:
-                available_here += 1
-                canteen["available_items"] += 1
-                if canteen["min_price"] is None or item["price"] < canteen["min_price"]:
-                    canteen["min_price"] = item["price"]
-            rows.append({
-                "merchant_id": merchant["id"], "merchant_name": merchant["name"],
-                "canteen_id": merchant["canteen_id"], "canteen_name": merchant["canteen_name"],
-                "item_id": item["id"], "name": item["name"], "price": item["price"],
-                "category": item["category"], "category_label": labels.get(item["category"], item["category"]),
-                "is_available": available,
-            })
-        if merchant["items"] and not available_here:
-            warnings.append({"target": merchant["id"],
-                             "text": f"Semua menu {merchant['name']} ({merchant['canteen_name']}) ditandai habis."})
+def _password_errors(password: str, again: str) -> List[str]:
+    if len(password) < MIN_PASSWORD:
+        return [f"Password minimal {MIN_PASSWORD} huruf."]
+    if len(password) > 200:
+        return ["Password terlalu panjang."]
+    return [] if password == again else ["Ulangi password belum sama."]
 
-    canteen_stats = sorted(canteens.values(), key=lambda c: c["canteen_name"])
-    for canteen in canteen_stats:
-        total = canteen["total_items"]
-        canteen["pct"] = round(100 * canteen["available_items"] / total) if total else 0
-        if canteen["merchant_count"] > 1 and canteen["total_items"] and not canteen["available_items"]:
-            warnings.append({"target": "", "text": f"Tidak ada menu tersedia di {canteen['canteen_name']}."})
 
-    prices = [row["price"] for row in rows]
-    available_count = sum(row["is_available"] for row in rows)
+def _public_account(a: Dict[str, Any]) -> Dict[str, Any]:
+    return {"username": a["username"], "role": a["role"], "is_active": a["is_active"]}
+
+
+@admin_bp.route("/accounts", methods=["GET", "POST"])
+@owner_only
+def accounts():
+    errors: List[str] = []
+    form = {"username": "", "role": "editor"}
+    if request.method == "POST":
+        form = {"username": request.form.get("username", "").strip().lower(), "role": request.form.get("role", "")}
+        if not USERNAME.match(form["username"]):
+            errors.append("Nama akun 3-60 huruf kecil, angka, titik, garis bawah, atau tanda minus.")
+        if form["role"] not in dict(ROLES):
+            errors.append("Pilih peran.")
+        errors += _password_errors(request.form.get("password", ""), request.form.get("password2", ""))
+        if not errors:
+            try:
+                with db() as conn:
+                    values = {"username": form["username"], "role": form["role"], "is_active": True,
+                              "password_hash": generate_password_hash(request.form["password"]),
+                              "created_at": datetime.now(timezone.utc)}
+                    conn.execute(admins.insert(), values)
+                    log_change(conn, g.admin["username"], "create", admins, form["username"], None,
+                               _public_account(values))
+            except IntegrityError:
+                errors.append(f"Nama akun \"{form['username']}\" sudah dipakai.")
+            else:
+                flash(f"Akun {form['username']} dibuat.")
+                return redirect(url_for("admin.accounts"))
+    if errors:
+        return render_template("admin/account_new.html", form=form, errors=errors, roles=ROLES), 400
+    with db() as conn:
+        rows = [dict(r) for r in conn.execute(select(admins).order_by(admins.c.username)).mappings()]
+    return render_template("admin/accounts.html", accounts=rows, roles=ROLES)
+
+
+@admin_bp.route("/accounts/new")
+@owner_only
+def account_new():
+    return render_template("admin/account_new.html", form={"username": "", "role": "editor"}, errors=[], roles=ROLES)
+
+
+@admin_bp.route("/account/<username>", methods=["GET", "POST"])
+@owner_only
+def account(username: str):
+    with db() as conn:
+        target = row(conn, admins, username) or abort(404)
+    errors: List[str] = []
+    if request.method == "POST":
+        role, active = request.form.get("role", ""), bool(request.form.get("is_active"))
+        password = request.form.get("password", "")
+        if role not in dict(ROLES):
+            errors.append("Pilih peran.")
+        if username == g.admin["username"] and (role != target["role"] or not active):
+            errors.append("Peran dan status akunmu sendiri hanya bisa diubah pemilik lain.")
+        if password:
+            errors += _password_errors(password, request.form.get("password2", ""))
+        if not errors:
+            # shortcut: two owners demoting each other in the same second could both pass; fine for a team of 3.
+            with db() as conn:
+                target = row(conn, admins, username) or abort(404)
+                loses_owner = target["role"] == "owner" and target["is_active"] and (role != "owner" or not active)
+                if loses_owner and active_owner_count(conn) <= 1:
+                    errors.append("Harus ada paling sedikit satu pemilik yang aktif.")
+                else:
+                    values: Dict[str, Any] = {"role": role, "is_active": active}
+                    if password:
+                        values["password_hash"] = generate_password_hash(password)
+                    conn.execute(sa_update(admins).where(admins.c.username == username).values(**values))
+                    log_change(conn, g.admin["username"], "update", admins, username, _public_account(target),
+                               dict(_public_account({**target, **values}), password_reset=bool(password)))
+            if not errors:
+                flash(f"Akun {username} tersimpan.")
+                return redirect(url_for("admin.accounts"))
+        target = {**target, "role": role or target["role"], "is_active": active}
+    return render_template("admin/account.html", account=target, errors=errors, roles=ROLES), 400 if errors else 200
+
+
+@admin_bp.route("/password", methods=["GET", "POST"])
+def password():
+    errors: List[str] = []
+    if request.method == "POST":
+        new = request.form.get("password", "")
+        errors = _password_errors(new, request.form.get("password2", ""))
+        with db() as conn:
+            me = row(conn, admins, g.admin["username"])
+            if not check_password_hash(me["password_hash"], request.form.get("current", "")):
+                errors.insert(0, "Password lama salah.")
+            if not errors:
+                conn.execute(sa_update(admins).where(admins.c.username == me["username"])
+                             .values(password_hash=generate_password_hash(new)))
+                log_change(conn, me["username"], "update", admins, me["username"], _public_account(me),
+                           dict(_public_account(me), password_reset=True))
+        if not errors:
+            flash("Password diganti.")
+            return redirect(url_for("admin.dashboard"))
+    return render_template("admin/password.html", errors=errors), 400 if errors else 200
+
+
+# ---- Ringkasan ---------------------------------------------------------------------------------
+
+def load_all(conn) -> Dict[str, List[Dict[str, Any]]]:
+    """Every canteen, stall and menu row, active or not. shortcut: whole tables in memory, fine below ~5k menus."""
+    return {name: [dict(r) for r in conn.execute(select(t).order_by(t.c.position, t.c.id)).mappings()]
+            for name, t in (("canteens", canteens), ("merchants", merchants), ("items", items))}
+
+
+def per_page() -> int:
+    per = request.args.get("per", PER_PAGE, type=int)
+    return per if per in PER_PAGE_CHOICES else PER_PAGE
+
+
+def pager_for(total: int, rows: List[Any] = None) -> Dict[str, Any]:
+    """Page numbers for a list of `total` rows; slices `rows` when given (otherwise the query already did)."""
+    per = per_page()
+    pages = max(1, -(-total // per))
+    page = min(max(request.args.get("page", 1, type=int), 1), pages)
+    offset = (page - 1) * per
+    return {"rows": rows[offset:offset + per] if rows is not None else [], "page": page, "pages": pages,
+            "total": total, "offset": offset, "per": per, "choices": PER_PAGE_CHOICES,
+            "first": offset + 1 if total else 0, "last": min(offset + per, total)}
+
+
+def paginate(rows: List[Any]) -> Dict[str, Any]:
+    return pager_for(len(rows), rows)
+
+
+def back(fallback: str):
+    """Return to the list page the admin came from, never to another site."""
+    target = request.form.get("next", "")
+    return redirect(target if target.split("?")[0] in LISTS else url_for(fallback))
+
+
+def describe(entry: Dict[str, Any]) -> str:
+    """Fills the history columns on the entry and returns it as one sentence for the dashboard."""
+    side = json.loads(entry["after"] or entry["before"] or "{}")
+    entry["name"] = side.get("name") or side.get("username") or entry["entity_id"]
+    entry["action_label"] = ACTIONS.get(entry["action"], entry["action"])
+    entry["entity_label"] = ENTITIES.get(entry["entity"], entry["entity"])
+    return f"{entry['username']} {entry['action_label']} {entry['entity_label']} {entry['name']}"
+
+
+def _dashboard_context(public: List[Dict[str, Any]], everything: Dict[str, List[Dict[str, Any]]]) -> Dict[str, Any]:
+    """Summary cards and charts over what visitors see, plus what needs a look."""
+    menu = [i for m in public for i in m["items"]]
+    prices = [i["price"] for i in menu]
+    available = sum(i["is_available"] for i in menu)
+    inactive = sum(not r["is_active"] for rows in everything.values() for r in rows)
     kpi = {
-        "total_canteens": len(canteen_stats),
-        "total_merchants": len(data),
-        "total_items": len(rows),
-        "available_items": available_count,
-        "soldout_items": len(rows) - available_count,
-        "availability_pct": round(100 * available_count / len(rows)) if rows else 0,
-        "min_price": min(prices, default=0),
-        "avg_price": round(sum(prices) / len(prices)) if prices else 0,
+        "total_canteens": len({m["canteen_id"] for m in public}), "total_merchants": len(public),
+        "total_items": len(menu), "available_items": available, "soldout_items": len(menu) - available,
+        "availability_pct": round(100 * available / len(menu)) if menu else 0, "inactive": inactive,
+        "min_price": min(prices, default=0), "avg_price": round(sum(prices) / len(prices)) if prices else 0,
+        "soldout_stalls": sum(any(not i["is_available"] for i in m["items"]) for m in public),
     }
-    return {"groups": groups, "canteen_stats": canteen_stats, "flat_items": rows,
-            "kpi": kpi, "health_warnings": warnings, "categories": CATEGORIES}
+    by_cat, start, stops = [], 0.0, []
+    for (value, label), color in zip(CATEGORIES, CHART_COLORS):
+        count = sum(i["category"] == value for i in menu)
+        pct = 100 * count / len(menu) if menu else 0
+        by_cat.append({"value": value, "label": label, "count": count, "color": color})
+        stops.append(f"{color} {start:.1f}% {start + pct:.1f}%")
+        start += pct
+    bins = [{"label": label, "count": sum(lo <= p and (hi is None or p < hi) for p in prices), "lo": lo}
+            for lo, hi, label in PRICE_BINS]
+    top = max((b["count"] for b in bins), default=0) or 1
+    for b in bins:
+        b["pct"] = round(100 * b["count"] / top)
+    stats: Dict[str, Dict[str, Any]] = {}
+    for m in public:
+        s = stats.setdefault(m["canteen_id"], {"id": m["canteen_id"], "name": m["canteen_name"],
+                                               "total_items": 0, "available_items": 0})
+        s["total_items"] += len(m["items"])
+        s["available_items"] += sum(i["is_available"] for i in m["items"])
+    for s in stats.values():
+        s["pct"] = round(100 * s["available_items"] / s["total_items"]) if s["total_items"] else 0
+    warnings = [{"target": m["id"], "text": f"Semua menu {m['name']} ({m['canteen_name']}) ditandai habis."}
+                for m in public if not any(i["is_available"] for i in m["items"])]
+    with_menu = {i["merchant_id"] for i in everything["items"] if i["is_active"]}
+    warnings += [{"target": "", "text": f"Stan {m['name']} belum punya menu aktif, jadi tidak tampil di situs."}
+                 for m in everything["merchants"] if m["is_active"] and m["id"] not in with_menu]
+    return {"kpi": kpi, "canteen_stats": sorted(stats.values(), key=lambda s: s["name"]), "by_category": by_cat,
+            "donut": ", ".join(stops), "price_bins": bins, "health_warnings": warnings}
 
 
 @admin_bp.route("")
 def dashboard():
-    data = current_app.store.latest()
-    ctx = _dashboard_context(data)
-    return render_template(
-        "admin/dashboard.html",
-        versions=current_app.store.versions(15),
-        keeps_history=current_app.store.keeps_history,
-        **ctx,
-    )
+    from app import WIB
+    today = datetime.now(WIB).date()
+    with db() as conn:
+        public = public_data(conn)
+        everything = load_all(conn)
+        since = datetime.now(timezone.utc) - timedelta(days=14)
+        recent = [dict(r) for r in conn.execute(select(audit_log).order_by(audit_log.c.id.desc()).limit(5)).mappings()]
+        stamps = conn.execute(select(audit_log.c.at).where(audit_log.c.at >= since)).scalars().all()
+    days: Dict[str, int] = {}
+    for at in stamps:
+        day = (at if at.tzinfo else at.replace(tzinfo=timezone.utc)).astimezone(WIB).date().isoformat()
+        days[day] = days.get(day, 0) + 1
+    activity = [{"day": (today - timedelta(days=n)).strftime("%d/%m"),
+                 "count": days.get((today - timedelta(days=n)).isoformat(), 0)} for n in range(13, -1, -1)]
+    top = max((a["count"] for a in activity), default=0) or 1
+    for a in activity:
+        a["pct"] = round(100 * a["count"] / top)
+    for entry in recent:
+        entry["text"] = describe(entry)
+    return render_template("admin/dashboard.html", recent=recent, activity=activity,
+                           **_dashboard_context(public, everything))
 
 
-@admin_bp.route("/merchant/<merchant_id>", methods=["GET", "POST"])
-def merchant(merchant_id: str):
-    data = current_app.store.latest()
-    existing = _find(data, merchant_id)
-    if existing is None and merchant_id != "new":
-        abort(404)
-    canteens = _canteens(data)
+# ---- Riwayat dan unduhan -----------------------------------------------------------------------
 
-    if request.method == "GET":
-        return _render_merchant(existing or _empty_merchant(), canteens, [])
-
-    edited, errors = _merchant_from_form(request.form, existing or _empty_merchant(), data, canteens)
-    if errors:
-        return _render_merchant(edited, canteens, errors), 400
-
-    def change(current):
-        _stamp(edited)
-        if existing:
-            # Stan baru tidak menghapus apa pun: kalau ID-nya keburu dipakai admin lain, validasi menolaknya
-            current = [m for m in current if m["id"] != edited["id"]]
-        position = next((i for i, m in enumerate(data) if m["id"] == edited["id"]), len(current))
-        current.insert(position, edited)
-        parse_merchants(current, strict=True)
-        return current
-
-    verb = "Ubah" if existing else "Tambah"
-    error = _save(change, f"{verb} stan {edited['name']}")
-    if error:
-        return _render_merchant(edited, canteens, [error]), 400
-    flash(f"Stan {edited['name']} tersimpan.")
-    return redirect(url_for("admin.dashboard"))
+@admin_bp.route("/history")
+def history():
+    entity = request.args.get("entity", "")
+    query = select(audit_log)
+    if entity in ENTITIES:
+        query = query.where(audit_log.c.entity == entity)
+    with db() as conn:
+        pager = pager_for(conn.execute(select(func.count()).select_from(query.subquery())).scalar_one())
+        pager["rows"] = [dict(r) for r in conn.execute(query.order_by(audit_log.c.id.desc())
+                                                       .limit(pager["per"]).offset(pager["offset"])).mappings()]
+    for entry in pager["rows"]:
+        entry["text"] = describe(entry)
+    return render_template("admin/history.html", pager=pager, entities=ENTITIES)
 
 
-@admin_bp.route("/merchant/<merchant_id>/delete", methods=["POST"])
-def delete_merchant(merchant_id: str):
-    target = _find(current_app.store.latest(), merchant_id) or abort(404)
-
-    def change(current):
-        current = [m for m in current if m["id"] != merchant_id]
-        parse_merchants(current, strict=True)
-        return current
-
-    error = _save(change, f"Hapus stan {target['name']}")
-    flash(error or f"Stan {target['name']} dihapus.")
-    return redirect(url_for("admin.dashboard"))
-
-
-@admin_bp.route("/item/<merchant_id>/<item_id>/toggle", methods=["POST"])
-def toggle_item(merchant_id: str, item_id: str):
-    def change(current):
-        current = copy.deepcopy(current)
-        merchant_data = _find(current, merchant_id) or abort(404)
-        item = next((i for i in merchant_data["items"] if i["id"] == item_id), None) or abort(404)
-        item["is_available"] = not item.get("is_available", True)
-        _stamp(merchant_data)
-        return current
-
-    error = _save(change, f"Ubah status menu {item_id}")
-    if error:
-        flash(error)
-    return redirect(url_for("admin.dashboard") + f"#{merchant_id}")
-
-
-@admin_bp.route("/merchant/<merchant_id>/restock", methods=["POST"])
-def restock_merchant(merchant_id: str):
-    """Mark every item in one merchant available again in a single click."""
-    target = _find(current_app.store.latest(), merchant_id) or abort(404)
-
-    def change(current):
-        current = copy.deepcopy(current)
-        merchant_data = _find(current, merchant_id) or abort(404)
-        for item in merchant_data["items"]:
-            item["is_available"] = True
-        _stamp(merchant_data)
-        return current
-
-    error = _save(change, f"Pulihkan stok semua menu {target['name']}")
-    flash(error or f"Semua menu {target['name']} ditandai tersedia.")
-    return redirect(url_for("admin.dashboard") + f"#{merchant_id}")
-
-
-@admin_bp.route("/versions/<int:version_id>/restore", methods=["POST"])
-def restore(version_id: int):
-    old = current_app.store.version(version_id)
-    if old is None:
-        abort(404)
-
-    def change(_current):
-        parse_merchants(old, strict=True)
-        return old
-
-    error = _save(change, f"Pulihkan versi {version_id}")
-    flash(error or f"Data dikembalikan ke versi {version_id}.")
-    return redirect(url_for("admin.dashboard"))
+@admin_bp.route("/history/<int:audit_id>/undo", methods=["POST"])
+def undo_change(audit_id: int):
+    try:
+        with db() as conn:
+            undo(conn, audit_id, g.admin["username"])
+    except (Conflict, Blocked) as err:
+        flash(str(err))
+    except IntegrityError:
+        flash("Tidak bisa dibatalkan: hasilnya bentrok dengan data sekarang (nama sudah dipakai atau induknya sudah dihapus).")
+    else:
+        current_app.clear_data_cache()
+        flash("Perubahan dibatalkan.")
+    return back("admin.history")
 
 
 @admin_bp.route("/export.json")
@@ -282,172 +440,26 @@ def _csv_cell(value: Any) -> str:
 
 @admin_bp.route("/export.csv")
 def export_csv():
-    """Export flattened menu catalog as UTF-8 CSV for spreadsheet review."""
+    """Every menu row, active or not, as UTF-8 CSV for a spreadsheet."""
+    with db() as conn:
+        everything = load_all(conn)
+    by_canteen = {c["id"]: c for c in everything["canteens"]}
+    by_merchant = {m["id"]: m for m in everything["merchants"]}
     buf = io.StringIO()
     writer = csv.writer(buf)
-    writer.writerow([
-        "canteen_id", "canteen_name", "faculty", "merchant_id", "merchant_name",
-        "rating", "item_id", "item_name", "category", "price",
-        "satisfaction_score", "calories", "is_available", "dietary_tags",
-    ])
-    for m in current_app.store.latest():
-        for item in m.get("items", []):
-            writer.writerow([
-                _csv_cell(m.get("canteen_id")),
-                _csv_cell(m.get("canteen_name")),
-                _csv_cell(m.get("faculty")),
-                _csv_cell(m.get("id")),
-                _csv_cell(m.get("name")),
-                _csv_cell(m.get("rating")),
-                _csv_cell(item.get("id")),
-                _csv_cell(item.get("name")),
-                _csv_cell(item.get("category")),
-                _csv_cell(item.get("price")),
-                _csv_cell(item.get("satisfaction_score")),
-                _csv_cell(item.get("calories")),
-                _csv_cell(item.get("is_available", True)),
-                _csv_cell(", ".join(item.get("dietary_tags", []))),
-            ])
-    return Response(
-        buf.getvalue(),
-        mimetype="text/csv; charset=utf-8",
-        headers={"Content-Disposition": "attachment; filename=maksi_menus.csv"},
-    )
+    writer.writerow(["canteen_id", "canteen_name", "faculty", "canteen_active", "merchant_id", "merchant_name",
+                     "rating", "merchant_active", "item_id", "item_name", "category", "price", "satisfaction_score",
+                     "calories", "is_available", "item_active", "dietary_tags"])
+    for it in everything["items"]:
+        m = by_merchant[it["merchant_id"]]
+        c = by_canteen[m["canteen_id"]]
+        writer.writerow([_csv_cell(v) for v in (
+            c["id"], c["name"], c["faculty"], c["is_active"], m["id"], m["name"], m["rating"], m["is_active"],
+            it["id"], it["name"], it["category"], it["price"], it["satisfaction_score"], it["calories"],
+            it["is_available"], it["is_active"], ", ".join(json.loads(it["dietary_tags"])),
+        )])
+    return Response(buf.getvalue(), mimetype="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": "attachment; filename=maksi_menus.csv"})
 
 
-def _save(change, note: str) -> Optional[str]:
-    """Apply change to the newest data and store it. Returns an error message, or None."""
-    try:
-        current_app.store.update(change, author=session["admin_user"], note=note)
-    except DataValidationError as err:
-        return f"Data tidak disimpan: {err}"
-    current_app.clear_data_cache()
-    return None
-
-
-def _stamp(merchant_data: Dict[str, Any]) -> None:
-    """Record today (WIB, UTC+7) as the date the stall's data was last checked."""
-    merchant_data["checked_at"] = datetime.now(timezone(timedelta(hours=7))).date().isoformat()
-
-
-def _find(data: List[Dict[str, Any]], merchant_id: str) -> Optional[Dict[str, Any]]:
-    return next((m for m in data if m["id"] == merchant_id), None)
-
-
-def _canteens(data: List[Dict[str, Any]]) -> List[Dict[str, str]]:
-    seen: Dict[str, Dict[str, str]] = {}
-    for m in data:
-        seen.setdefault(m["canteen_id"], {"id": m["canteen_id"], "name": m["canteen_name"], "faculty": m["faculty"]})
-    return sorted(seen.values(), key=lambda c: c["name"])
-
-
-def _empty_merchant() -> Dict[str, Any]:
-    return {"id": "", "name": "", "canteen_id": "", "canteen_name": "", "faculty": "",
-            "rating": "", "description": "", "items": []}
-
-
-def _render_merchant(merchant_data, canteens, errors):
-    rows = list(merchant_data["items"]) + [{} for _ in range(BLANK_ROWS)]
-    return render_template("admin/merchant.html", merchant=merchant_data, rows=rows, canteens=canteens,
-                           errors=errors, categories=CATEGORIES, tags=TAGS)
-
-
-def _slug(text: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "_", text.lower()).strip("_") or "kantin"
-
-
-def _unique(base: str, taken: set) -> str:
-    n = 1
-    while f"{base}_{n}" in taken:
-        n += 1
-    return f"{base}_{n}"
-
-
-def _merchant_from_form(form, existing, data, canteens) -> Tuple[Dict[str, Any], List[str]]:
-    """Build the merchant from the posted form, keeping fields the form does not show."""
-    errors: List[str] = []
-    merchant_data = copy.deepcopy(existing)
-    merchant_data["name"] = form.get("name", "").strip()
-    merchant_data["description"] = form.get("description", "")
-    if not merchant_data["name"]:
-        errors.append("Nama stan wajib diisi.")
-
-    choice = form.get("canteen_id", "")
-    if choice == "__new__":
-        canteen_name = form.get("new_canteen_name", "").strip()
-        faculty = form.get("new_faculty", "").strip()
-        if not canteen_name or not faculty:
-            errors.append("Kantin baru butuh nama kantin dan fakultas.")
-        elif any(c["id"] == _slug(canteen_name) for c in canteens):
-            errors.append(f"Kantin \"{canteen_name}\" sudah ada atau namanya terlalu mirip. Pilih dari daftar kantin.")
-        merchant_data.update(canteen_id=_slug(canteen_name), canteen_name=canteen_name, faculty=faculty)
-    else:
-        canteen = next((c for c in canteens if c["id"] == choice), None)
-        if canteen is None:
-            errors.append("Pilih kantin.")
-        else:
-            merchant_data.update(canteen_id=canteen["id"], canteen_name=canteen["name"], faculty=canteen["faculty"])
-
-    rating_raw = form.get("rating", "").strip().replace(",", ".")
-    try:
-        merchant_data["rating"] = float(rating_raw)
-        if not 0 <= merchant_data["rating"] <= 5:
-            raise ValueError
-    except ValueError:
-        merchant_data["rating"] = rating_raw
-        errors.append("Rating harus angka 0 sampai 5, misalnya 4.5.")
-
-    if not merchant_data["id"]:
-        merchant_data["id"] = _unique(f"m_{merchant_data['canteen_id'] or 'baru'}", {m["id"] for m in data})
-
-    old_items = {i["id"]: i for i in existing.get("items", [])}
-    taken_ids = {i["id"] for m in data for i in m["items"]}
-    rows = sorted({int(k.split("-")[1]) for k in form if re.match(r"items-\d+-", k)})
-    items = []
-    for row in rows:
-        p = f"items-{row}-"
-        name = form.get(p + "name", "").strip()
-        if form.get(p + "delete") or not name:
-            continue
-        item = copy.deepcopy(old_items.get(form.get(p + "id", ""), {}))
-        if not item.get("id"):
-            item["id"] = _unique(f"{merchant_data['id']}_item", taken_ids)
-            taken_ids.add(item["id"])
-        item["name"] = name
-        item["category"] = form.get(p + "category", "")
-        if item["category"] not in {c for c, _ in CATEGORIES}:
-            errors.append(f"Pilih kategori untuk \"{name}\".")
-
-        price_raw = form.get(p + "price", "").strip()
-        price, price_error = parse_budget(price_raw)
-        item["price"] = price if not price_error else price_raw
-        if price_error:
-            errors.append(f"Harga \"{name}\" harus angka bulat lebih dari 0, misalnya 12000 atau 12.000.")
-
-        score_raw = form.get(p + "satisfaction_score", "").strip().replace(",", ".")
-        try:
-            item["satisfaction_score"] = float(score_raw)
-            if not 0 <= item["satisfaction_score"] <= 100:
-                raise ValueError
-        except ValueError:
-            item["satisfaction_score"] = score_raw
-            errors.append(f"Skor kepuasan \"{name}\" harus angka 0 sampai 100.")
-
-        calories_raw = form.get(p + "calories", "").strip()
-        if calories_raw.isdigit():
-            item["calories"] = int(calories_raw)
-        elif calories_raw:
-            item["calories"] = calories_raw
-            errors.append(f"Kalori \"{name}\" harus angka bulat atau dikosongkan.")
-        else:
-            item["calories"] = None
-
-        item["dietary_tags"] = form.getlist(p + "tags")
-        item["description"] = form.get(p + "description", "")
-        item["is_available"] = bool(form.get(p + "available"))
-        items.append(item)
-
-    if not items:
-        errors.append("Stan butuh paling sedikit satu menu.")
-    merchant_data["items"] = items
-    return merchant_data, errors
+from app import admin_data  # noqa: E402,F401  (registers the canteen, stall and menu pages)

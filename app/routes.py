@@ -61,9 +61,10 @@ CANTEEN_PLACES: Dict[str, str] = {
 }
 
 
-def maps_urls(canteen_id: str, canteen_name: str) -> Dict[str, str]:
-    """Tautan Google Maps (tanpa API key): peta tersemat, rute, dan buka di Maps."""
-    place = CANTEEN_PLACES.get(canteen_id) or f"{canteen_name}, Universitas Indonesia, Depok"
+def maps_urls(canteen_id: str, canteen_name: str, map_query: str = "") -> Dict[str, str]:
+    """Tautan Google Maps (tanpa API key): peta tersemat, rute, dan buka di Maps.
+    map_query (diatur admin: alamat atau "lat,lng") menang atas lokasi bawaan."""
+    place = map_query or CANTEEN_PLACES.get(canteen_id) or f"{canteen_name}, Universitas Indonesia, Depok"
     q = quote_plus(place)
     return {
         "embed": f"https://maps.google.com/maps?q={q}&z=17&output=embed",
@@ -93,7 +94,7 @@ def _build_canteen_summaries(merchants) -> List[Dict[str, Any]]:
                 "available_count": 0,
                 "min_price": None,
                 "checked_at": None,
-                "maps": maps_urls(m.canteen_id, m.canteen_name),
+                "maps": maps_urls(m.canteen_id, m.canteen_name, m.map_query),
             },
         )
         entry["merchant_count"] += 1
@@ -306,7 +307,7 @@ def merchants_catalog():
     return render_template(
         "merchants.html",
         active_summary=active_summary,
-        maps_open={m.canteen_id: maps_urls(m.canteen_id, m.canteen_name)["open"] for m in filtered_merchants},
+        maps_open={m.canteen_id: maps_urls(m.canteen_id, m.canteen_name, m.map_query)["open"] for m in filtered_merchants},
         merchants=filtered_merchants,
         all_merchants=merchants,
         canteens=canteens,
