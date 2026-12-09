@@ -13,7 +13,8 @@ from markupsafe import Markup, escape
 from flask import Flask, jsonify, render_template, request
 
 from core.loader import Merchant, parse_merchants
-from core.store import FileStore, PostgresStore
+from core.db import SqlStore
+from core.store import FileStore
 from .pandu import MOODS as PANDU_MOODS
 
 
@@ -92,11 +93,11 @@ def create_app(test_config: Optional[Dict[str, Any]] = None) -> Flask:
         '<span class="nowrap">{}</span>'.format(escape(format_rupiah(value)))
     )
 
-    # Data kantin: Postgres (Supabase) kalau DATABASE_URL ada, selain itu file JSON.
+    # Data kantin: tabel di DATABASE_URL (Supabase, atau sqlite:///instance/maksi.db di laptop), selain itu file JSON.
     # DATA_PATH dipakai tes untuk menunjuk salinan data; tanpa itu dipakai data/merchants.json.
     default_path = Path(__file__).resolve().parent.parent / "data" / "merchants.json"
     if app.config["DATABASE_URL"]:
-        app.store = PostgresStore(app.config["DATABASE_URL"], default_path)
+        app.store = SqlStore(app.config["DATABASE_URL"], default_path)
         if app.config["DATA_CACHE_SECONDS"] is None:
             # Other Vercel instances see an admin edit within this many seconds
             app.config["DATA_CACHE_SECONDS"] = 30
