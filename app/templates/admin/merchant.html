@@ -2,14 +2,15 @@
 {% from "macros/icons.html" import icon %}
 {% from "admin/_ui.html" import item_fields with context %}
 
-{% block title %}{{ 'Edit ' ~ merchant.name if merchant.id else 'Tambah stan' }}{% endblock %}
-{% block breadcrumb %}{{ merchant.name or 'Stan baru' }}{% endblock %}
+{% set heading = merchant.name or ('Kantin baru' if merchant.canteen_id == '__new__' else 'Stan baru') %}
+{% block title %}{{ heading }}{% endblock %}
+{% block breadcrumb %}{{ heading }}{% endblock %}
 
 {% block content %}
 <div class="lte-content-header">
     <div>
         <a href="{{ url_for('admin.merchants') }}" class="back">{{ icon("arrow-left", 16) }}<span>Kembali ke daftar stan</span></a>
-        <h1 class="lte-page-h1">{{ merchant.name or 'Stan baru' }}</h1>
+        <h1 class="lte-page-h1">{{ heading }}</h1>{% if merchant.canteen_id == '__new__' %}<p class="muted">Kantin baru dibuat bersama stan pertamanya, karena kantin selalu punya paling sedikit satu stan.</p>{% endif %}
     </div>
 </div>
 
@@ -40,16 +41,21 @@
                         {% for c in canteens %}
                         <option value="{{ c.id }}" {% if c.id == merchant.canteen_id %}selected{% endif %}>{{ c.name }} · {{ c.faculty }}</option>
                         {% endfor %}
-                        <option value="__new__">Kantin baru</option>
+                        {% set new_canteen = request.form.get('canteen_id', merchant.canteen_id) == '__new__' %}
+                        <option value="__new__" {% if new_canteen %}selected{% endif %}>Kantin baru</option>
                     </select>
                 </div>
                 <div class="field" data-new-canteen-field>
                     <label class="field-label" for="f-new-canteen">Nama kantin baru (jika pilih Kantin baru)</label>
-                    <input class="input" id="f-new-canteen" name="new_canteen_name" value="">
+                    <input class="input" id="f-new-canteen" name="new_canteen_name" value="{{ request.form.get('new_canteen_name', '') }}" maxlength="120">
                 </div>
                 <div class="field" data-new-canteen-field>
                     <label class="field-label" for="f-new-faculty">Fakultas kantin baru</label>
-                    <input class="input" id="f-new-faculty" name="new_faculty" value="" placeholder="FMIPA UI">
+                    <input class="input" id="f-new-faculty" name="new_faculty" value="{{ request.form.get('new_faculty', '') }}" maxlength="120" placeholder="FMIPA UI">
+                </div>
+                <div class="field" data-new-canteen-field>
+                    <label class="field-label" for="f-new-map">Posisi peta kantin baru (boleh kosong)</label>
+                    <input class="input" id="f-new-map" name="new_map_query" value="{{ request.form.get('new_map_query', '') }}" maxlength="200" placeholder="-6.3646,106.8277">
                 </div>
                 <div class="field">
                     <label class="field-label" for="f-rating">Rating (0 sampai 5)</label>

@@ -412,3 +412,34 @@ def test_next_redirect_never_leaves_the_admin(client):
     login(client)
     response = _post(client, "/admin/item/m_dallas_01/dallas_food_01/toggle", next="//evil.example/admin")
     assert response.headers["Location"].endswith("/admin/items")
+
+
+def test_admin_pages_cannot_be_framed_or_cached(client):
+    login(client)
+    response = client.get("/admin/items")
+    assert response.headers["X-Frame-Options"] == "DENY"
+    assert response.headers["Cache-Control"] == "no-store"
+
+
+def test_new_canteen_with_map_and_delete_from_its_edit_page(client, data_file):
+    login(client)
+    form = form_fields(client.get("/admin/merchant/new?canteen=__new__").get_data(as_text=True))
+    form.update({"name": "Stan Perdana", "canteen_id": "__new__", "new_canteen_name": "Kantin Baru Uji",
+                 "new_faculty": "FIB UI", "new_map_query": "-6.36,106.82", "rating": "4",
+                 "items-0-name": "Teh", "items-0-category": "beverage", "items-0-price": "3000",
+                 "items-0-satisfaction_score": "70"})
+    assert client.post("/admin/merchant/new", data=form).status_code == 302
+    stall = next(m for m in _saved(data_file).values() if m["canteen_name"] == "Kantin Baru Uji")
+    assert stall["map_query"] == "-6.36,106.82"
+
+    response = _post(client, f"/admin/canteen/{stall['canteen_id']}/delete", next=f"/admin/canteen/{stall['canteen_id']}")
+    assert response.headers["Location"].endswith("/admin/canteens"), "never back to a page that is gone"
+    assert stall["id"] not in _saved(data_file)
+
+
+def test_new_canteen_fields_survive_a_form_error(client):
+    login(client)
+    form = form_fields(client.get("/admin/merchant/new?canteen=__new__").get_data(as_text=True))
+    form.update({"canteen_id": "__new__", "new_canteen_name": "Kantin Ketikan", "new_faculty": "FH UI"})
+    html = client.post("/admin/merchant/new", data=form).get_data(as_text=True)
+    assert 'value="Kantin Ketikan"' in html and '<option value="__new__" selected' in html
