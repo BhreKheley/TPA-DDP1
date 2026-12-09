@@ -56,6 +56,10 @@ document.addEventListener('DOMContentLoaded', function () {
     document.addEventListener('click', function (event) {
         if (!event.target.closest('details.lte-menu, .lte-menu-list')) closeMenus(null);
     });
+    // Tab keluar dari daftar aksi menutupnya
+    document.addEventListener('focusin', function (event) {
+        if (openMenu && !event.target.closest('.lte-menu-list') && !openMenu.contains(event.target)) openMenu.open = false;
+    });
     document.addEventListener('keydown', function (event) {
         if (event.key === 'Escape' && openMenu) {
             var menu = openMenu;

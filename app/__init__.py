@@ -6,7 +6,7 @@ Johannes Praba Aji (NPM 2606748465)
 
 import os
 import time
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 from markupsafe import Markup, escape
@@ -62,6 +62,17 @@ def tanggal(value: Any) -> str:
     return f"{d.day} {_BULAN[d.month - 1]} {d.year}"
 
 
+WIB = timezone(timedelta(hours=7), "WIB")
+
+
+def waktu(value: Any) -> str:
+    """Jinja filter: a stored time (UTC; SQLite gives it without a zone) shown in WIB, e.g. "9 Des 2026, 16:04"."""
+    if not isinstance(value, datetime):
+        return "-" if value is None else str(value)
+    local = (value if value.tzinfo else value.replace(tzinfo=timezone.utc)).astimezone(WIB)
+    return f"{local.day} {_BULAN[local.month - 1]} {local.year}, {local:%H:%M}"
+
+
 def create_app(test_config: Optional[Dict[str, Any]] = None) -> Flask:
     """Creates and configures the Flask application instance."""
     app = Flask(__name__)
@@ -87,6 +98,7 @@ def create_app(test_config: Optional[Dict[str, Any]] = None) -> Flask:
     app.jinja_env.filters["format_rupiah"] = format_rupiah
     app.jinja_env.filters["rupiah"] = format_rupiah
     app.jinja_env.filters["tanggal"] = tanggal
+    app.jinja_env.filters["waktu"] = waktu
     app.jinja_env.filters["diet_labels"] = diet_labels
     app.jinja_env.globals["PANDU_MOODS"] = PANDU_MOODS
     app.jinja_env.filters["rupiah_nowrap"] = lambda value: Markup(

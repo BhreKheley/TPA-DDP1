@@ -6,30 +6,29 @@
 {% block content %}
 <div class="lte-content-header"><h1 class="lte-page-h1">{{ heading }}</h1>{% if merchant.id %}{{ status_badge(merchant) }}{% endif %}</div>
 {{ errors_box(errors) }}
-<form method="post" class="admin-form lte-card">
+<form method="post" class="admin-form lte-card lte-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="version" value="{{ merchant.version }}">
     <header class="lte-card-header"><h2 class="lte-card-title">Data stan</h2>
-        {% if merchant.id %}<a href="{{ url_for('admin.items_list', merchant=merchant.id) }}">{{ merchant.total_items }} menu</a>{% endif %}</header>
-    <div class="lte-card-body">
-        <div class="admin-grid">
-            <div class="field"><label class="field-label" for="m-name">Nama stan</label>
-                <input class="input" id="m-name" name="name" value="{{ merchant.name }}" maxlength="120" required></div>
-            <div class="field"><label class="field-label" for="m-canteen">Kantin</label>
-                <select class="select" id="m-canteen" name="canteen_id" required>
-                    <option value="">Pilih kantin</option>
-                    {% for c in canteens %}<option value="{{ c.id }}" {% if c.id == merchant.canteen_id %}selected{% endif %}>{{ c.name }}{% if not c.is_active %} (nonaktif){% endif %}</option>{% endfor %}
-                </select>
-                <p class="muted lte-hint">Kantinnya belum ada? <a href="{{ url_for('admin.canteen', canteen_id='new') }}">Tambah kantin dulu</a>.</p></div>
-            <div class="field"><label class="field-label" for="m-rating">Rating (0 sampai 5)</label>
-                <input class="input tabular-nums" id="m-rating" name="rating" inputmode="decimal" value="{{ merchant.rating }}" required></div>
-            <div class="field admin-wide"><label class="field-label" for="m-desc">Deskripsi</label>
-                <input class="input" id="m-desc" name="description" value="{{ merchant.description }}" maxlength="1000"></div>
-        </div>
-        {% if not merchant.id %}<p class="muted lte-hint">Setelah disimpan, kamu diarahkan ke form menu. Stan baru tampil di situs setelah punya menu aktif.</p>{% endif %}
-        <div class="actions lte-form-actions"><button type="submit" class="btn btn-primary">Simpan</button>
-            <a href="{{ url_for('admin.merchants_list') }}" class="btn btn-secondary">Batal</a></div>
+        {% if merchant.id %}<a href="{{ url_for('admin.items_list', merchant=merchant.id) }}">Lihat {{ merchant.total_items }} menu</a>{% endif %}</header>
+    <div class="lte-card-body lte-form-grid">
+        <div class="field lte-span-2"><label class="field-label" for="m-name">Nama stan</label>
+            <input class="input" id="m-name" name="name" value="{{ merchant.name }}" maxlength="120" required></div>
+        <div class="field"><label class="field-label" for="m-canteen">Kantin</label>
+            <select class="select" id="m-canteen" name="canteen_id" required>
+                <option value="">Pilih kantin</option>
+                {% for c in canteens %}<option value="{{ c.id }}" {% if c.id == merchant.canteen_id %}selected{% endif %}>{{ c.name }}{% if not c.is_active %} (nonaktif){% endif %}</option>{% endfor %}
+            </select></div>
+        <div class="field"><label class="field-label" for="m-rating">Rating (0-5)</label>
+            <input class="input tabular-nums" id="m-rating" name="rating" inputmode="decimal" value="{{ merchant.rating }}" required></div>
+        <p class="muted lte-hint lte-span-2">Kantinnya belum ada? <a href="{{ url_for('admin.canteen', canteen_id='new') }}">Tambah kantin dulu</a>.{% if not merchant.id %} Setelah disimpan, kamu diarahkan ke form menu; stan baru tampil di situs setelah punya menu aktif.{% endif %}</p>
+        <div class="field lte-span-2"><label class="field-label" for="m-desc">Deskripsi</label>
+            <textarea class="input admin-textarea" id="m-desc" name="description" rows="3" maxlength="1000">{{ merchant.description }}</textarea></div>
     </div>
+    <footer class="lte-card-footer">
+        <a href="{{ url_for('admin.merchants_list') }}" class="btn btn-secondary">Batal</a>
+        <button type="submit" class="btn btn-primary">Simpan</button>
+    </footer>
 </form>
 {% if merchant.id %}
 <section class="lte-card">

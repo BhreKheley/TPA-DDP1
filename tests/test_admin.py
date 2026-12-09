@@ -305,7 +305,7 @@ def test_history_lists_changes_and_undo_works(client, admin_app):
     _post(client, "/admin/merchant/m_dallas_02/active", active="0", version=1)
     _post(client, "/admin/merchant/m_dallas_02/delete", version=2)
     history = client.get("/admin/history").get_data(as_text=True)
-    assert '<td data-label="Tindakan">menghapus</td>' in history
+    assert '<td data-label="Tindakan">Menghapus</td>' in history
     _post(client, _last_undo_url(client))
     with admin_app.store.begin() as conn:
         assert row(conn, merchants, "m_dallas_02") is not None
@@ -384,11 +384,11 @@ def test_undo_that_breaks_a_rule_shows_a_message_not_an_error_page(client, admin
 def test_every_list_puts_each_field_in_its_own_column(client):
     login(client)
     _post(client, "/admin/item/dallas_food_01/toggle", version=1)  # so the history has a row
-    expected = {"/admin/canteens": ["No.", "Nama kantin", "Fakultas", "Posisi peta", "Status", "Diubah", "Aksi"],
+    expected = {"/admin/canteens": ["No.", "Nama kantin", "Fakultas", "Posisi peta", "Status", "Diubah (WIB)", "Aksi"],
                 "/admin/merchants": ["No.", "Nama stan", "Kantin", "Status kantin", "Rating", "Diperiksa", "Aksi"],
-                "/admin/items": ["No.", "Nama menu", "Stan", "Kantin", "Harga", "Kalori", "Stok", "Status", "Aksi"],
-                "/admin/history": ["No.", "Waktu (UTC)", "Admin", "Tindakan", "Jenis data", "Nama", "Aksi"],
-                "/admin/accounts": ["No.", "Nama akun", "Peran", "Dibuat", "Terakhir masuk"]}
+                "/admin/items": ["No.", "Nama menu", "Stan · Kantin", "Harga", "Stok", "Status", "Aksi"],
+                "/admin/history": ["No.", "Waktu (WIB)", "Admin", "Tindakan", "Jenis data", "Nama", "Aksi"],
+                "/admin/accounts": ["No.", "Nama akun", "Peran", "Dibuat (WIB)", "Terakhir masuk (WIB)"]}
     for url, columns in expected.items():
         html = client.get(url).get_data(as_text=True)
         heads = re.findall(r'<th scope="col"[^>]*>([^<]+)</th>', html)
@@ -426,3 +426,19 @@ def test_saving_a_menu_keeps_halal_and_vegetarian_it_no_longer_shows(client, adm
     with admin_app.store.begin() as conn:
         saved = conn.execute(items.select().where(items.c.id == "dallas_food_01")).mappings().one()
     assert json.loads(saved["dietary_tags"]) == ["halal", "non-spicy"] and saved["name"] == "Nasi Uji"
+
+
+def test_times_show_in_wib_with_indonesian_months():
+    from datetime import datetime, timezone
+    from app import waktu
+    assert waktu(datetime(2026, 12, 9, 17, 30)) == "10 Des 2026, 00:30"
+    assert waktu(datetime(2026, 12, 9, 9, 4, tzinfo=timezone.utc)) == "9 Des 2026, 16:04"
+    assert waktu(None) == "-"
+
+
+def test_add_account_form_is_its_own_page_for_owners_only(client, admin_app):
+    login(client)
+    page = client.get("/admin/accounts/new").get_data(as_text=True)
+    assert 'action="/admin/accounts"' in page and "Tambah akun" in page
+    bad = _post(client, "/admin/accounts", username="X!", role="editor", password="short", password2="short")
+    assert bad.status_code == 400 and "Nama akun 3-60" in bad.get_data(as_text=True)

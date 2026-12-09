@@ -14,7 +14,7 @@
     <a class="lte-kpi-card" href="{{ url_for('admin.items_list', stock='available') }}"><p class="lte-kpi-label">Menu tersedia</p>
         <p class="lte-kpi-val tabular-nums">{{ kpi.available_items }}<span class="lte-kpi-of"> dari {{ kpi.total_items }}</span></p>
         <div class="lte-progress" role="img" aria-label="{{ kpi.availability_pct }} persen menu tersedia"><div class="lte-progress-bar" style="width: {{ kpi.availability_pct }}%"></div></div></a>
-    <a class="lte-kpi-card" href="{{ url_for('admin.items_list', stock='soldout') }}"><p class="lte-kpi-label">Menu habis</p><p class="lte-kpi-val tabular-nums">{{ kpi.soldout_items }}</p><p class="lte-kpi-sub tabular-nums">termurah {{ kpi.min_price | format_rupiah }} · rata-rata {{ kpi.avg_price | format_rupiah }}</p></a>
+    <a class="lte-kpi-card" href="{{ url_for('admin.items_list', stock='soldout') }}"><p class="lte-kpi-label">Menu habis</p><p class="lte-kpi-val tabular-nums">{{ kpi.soldout_items }}</p><p class="lte-kpi-sub tabular-nums">{% if kpi.soldout_items %}di {{ kpi.soldout_stalls }} stan{% else %}Semua menu tersedia{% endif %}</p></a>
 </section>
 
 <section class="lte-two-col" aria-label="Grafik">
@@ -66,7 +66,7 @@
         <header class="lte-card-header"><h2 class="lte-card-title">Perubahan terakhir</h2><a href="{{ url_for('admin.history') }}">Semua riwayat</a></header>
         <div class="lte-card-body">
             {% if recent %}<ol class="lte-timeline">{% for e in recent %}
-                <li class="lte-timeline-item"><div><p>{{ e.text }}</p><p class="muted tabular-nums">{{ e.at.strftime('%d %b %Y %H:%M') }} UTC</p></div></li>{% endfor %}</ol>
+                <li class="lte-timeline-item"><div><p>{{ e.text }}</p><p class="muted tabular-nums">{{ e.at | waktu }} WIB</p></div></li>{% endfor %}</ol>
             {% else %}<p class="muted">Belum ada riwayat yang dicatat.</p>{% endif %}
         </div>
     </article>

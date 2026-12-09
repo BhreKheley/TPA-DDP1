@@ -212,10 +212,17 @@ def accounts():
             else:
                 flash(f"Akun {form['username']} dibuat.")
                 return redirect(url_for("admin.accounts"))
+    if errors:
+        return render_template("admin/account_new.html", form=form, errors=errors, roles=ROLES), 400
     with db() as conn:
         rows = [dict(r) for r in conn.execute(select(admins).order_by(admins.c.username)).mappings()]
-    return render_template("admin/accounts.html", accounts=rows, form=form, errors=errors,
-                           roles=ROLES), 400 if errors else 200
+    return render_template("admin/accounts.html", accounts=rows, roles=ROLES)
+
+
+@admin_bp.route("/accounts/new")
+@owner_only
+def account_new():
+    return render_template("admin/account_new.html", form={"username": "", "role": "editor"}, errors=[], roles=ROLES)
 
 
 @admin_bp.route("/account/<username>", methods=["GET", "POST"])
@@ -329,6 +336,7 @@ def _dashboard_context(public: List[Dict[str, Any]], everything: Dict[str, List[
         "total_items": len(menu), "available_items": available, "soldout_items": len(menu) - available,
         "availability_pct": round(100 * available / len(menu)) if menu else 0, "inactive": inactive,
         "min_price": min(prices, default=0), "avg_price": round(sum(prices) / len(prices)) if prices else 0,
+        "soldout_stalls": sum(any(not i["is_available"] for i in m["items"]) for m in public),
     }
     by_cat, start, stops = [], 0.0, []
     for (value, label), color in zip(CATEGORIES, CHART_COLORS):
@@ -361,7 +369,8 @@ def _dashboard_context(public: List[Dict[str, Any]], everything: Dict[str, List[
 
 @admin_bp.route("")
 def dashboard():
-    today = datetime.now(timezone.utc).date()
+    from app import WIB
+    today = datetime.now(WIB).date()
     with db() as conn:
         public = public_data(conn)
         everything = load_all(conn)
@@ -370,7 +379,8 @@ def dashboard():
         stamps = conn.execute(select(audit_log.c.at).where(audit_log.c.at >= since)).scalars().all()
     days: Dict[str, int] = {}
     for at in stamps:
-        days[at.date().isoformat()] = days.get(at.date().isoformat(), 0) + 1
+        day = (at if at.tzinfo else at.replace(tzinfo=timezone.utc)).astimezone(WIB).date().isoformat()
+        days[day] = days.get(day, 0) + 1
     activity = [{"day": (today - timedelta(days=n)).strftime("%d/%m"),
                  "count": days.get((today - timedelta(days=n)).isoformat(), 0)} for n in range(13, -1, -1)]
     top = max((a["count"] for a in activity), default=0) or 1

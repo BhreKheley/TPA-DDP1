@@ -1,24 +1,25 @@
 {% extends "admin/base_admin.html" %}
-{% from "admin/_ui.html" import pagination, filter_buttons, row_menu, post_button, filter_status with context %}
+{% from "admin/_ui.html" import pagination, per_page, filter_buttons, row_menu, post_button, filter_status with context %}
 {% block title %}Riwayat{% endblock %}
 {% block breadcrumb %}Riwayat{% endblock %}
 {% block content %}
 <div class="lte-content-header"><h1 class="lte-page-h1">Riwayat perubahan</h1></div>
 <section class="lte-card"><div class="lte-card-body">
-    <form method="get" class="lte-filter-bar">
+    <form method="get" class="lte-filter-bar" id="filters">
         <select name="entity" class="select" aria-label="Jenis data"><option value="">Semua data</option>
             {% for v, l in entities.items() %}<option value="{{ v }}" {% if request.args.get('entity') == v %}selected{% endif %}>{{ l | capitalize }}</option>{% endfor %}</select>
         {{ filter_buttons(pager) }}
     </form>
-    <div class="lte-table-wrap"><table class="lte-table">
-        <thead><tr><th scope="col" class="lte-col-no">No.</th><th scope="col">Waktu (UTC)</th><th scope="col">Admin</th><th scope="col">Tindakan</th><th scope="col">Jenis data</th><th scope="col">Nama</th><th scope="col" class="lte-actions-col">Aksi</th></tr></thead>
+    {{ per_page(pager) }}
+        <div class="lte-table-wrap"><table class="lte-table">
+        <thead><tr><th scope="col" class="lte-col-no">No.</th><th scope="col">Waktu (WIB)</th><th scope="col">Admin</th><th scope="col">Tindakan</th><th scope="col">Jenis data</th><th scope="col">Nama</th><th scope="col" class="lte-actions-col">Aksi</th></tr></thead>
         <tbody>
         {% for e in pager.rows %}
         <tr>
             <td class="lte-col-no tabular-nums">{{ pager.offset + loop.index }}</td>
-            <td class="tabular-nums">{{ e.at.strftime('%d/%m/%Y %H:%M') }}</td>
+            <td class="tabular-nums lte-col-time">{{ e.at | waktu }}</td>
             <td>{{ e.username }}</td>
-            <td data-label="Tindakan">{{ e.action_label }}</td>
+            <td data-label="Tindakan">{{ e.action_label | capitalize }}</td>
             <td>{{ e.entity_label | capitalize }}</td>
             <td class="lte-cell-name">{{ e.name }}</td>
             <td class="lte-actions-col">{% if e.entity != 'admins' %}{% call row_menu(e.text) %}
