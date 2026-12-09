@@ -664,3 +664,21 @@ def test_home_has_four_tour_targets(client):
     assert all(f'data-tour="{i}"' in html for i in "1234")
     assert 'id="tour-tpl"' in html
     assert 'aria-label="Tanya Pandu"' in html
+
+
+def test_canteen_id_wins_over_a_similar_name():
+    """Kantin baru yang namanya memuat "Fasilkom" tidak boleh ikut tampil saat membuka ?canteen=fasilkom."""
+    data = json.loads(_REAL_DATA.read_text(encoding="utf-8"))
+    data.append(dict(data[0], id="m_mirip", canteen_id="fasilkom_lain", canteen_name="Kantin Fasilkom Lain",
+                     items=[dict(data[0]["items"][0], id="mirip_1")]))
+    import os
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "merchants.json")
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(data, f)
+        client = create_app({"TESTING": True, "DATA_PATH": path}).test_client()
+        html = client.get("/merchants?canteen=fasilkom").get_data(as_text=True)
+        assert 'title="Peta Kancil (Kantin Pacil) Fasilkom"' in html
+        assert 'value="Kancil (Kantin Pacil) Fasilkom" selected' in client.get("/?canteen=balgebun").get_data(as_text=True)

@@ -371,6 +371,10 @@ def extract_all_items(merchants: List[Merchant], only_available: bool = True) ->
 TASTE_TAGS = frozenset({"spicy", "non-spicy", "pedas", "tidak pedas"})
 
 
+# Nama lama kantin yang masih sering diketik orang
+OLD_CANTEEN_NAMES = {"balgebun": "fasilkom"}
+
+
 def canteen_matches(query: str, canteen_name: str) -> bool:
     """True jika query cocok dengan nama kantin per kata utuh (tanpa beda huruf besar/kecil).
 
@@ -381,8 +385,7 @@ def canteen_matches(query: str, canteen_name: str) -> bool:
     name = canteen_name.strip().lower()
     if not q:
         return True
-    if q == "balgebun":
-        q = "fasilkom"  # nama lama kantin Fasilkom
+    q = OLD_CANTEEN_NAMES.get(q, q)
     if re.search(r"(?<!\w)" + re.escape(q) + r"(?!\w)", name):
         return True
     return bool(re.search(r"(?<!\w)" + re.escape(name) + r"(?!\w)", q))
