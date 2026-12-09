@@ -6,12 +6,12 @@ admin's form was opened with, so two admins never silently overwrite each other.
 """
 
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from sqlalchemy import (
-    Boolean, CheckConstraint, Column, DateTime, Float, ForeignKey, Integer, MetaData, String, Table, Text,
+    Boolean, CheckConstraint, Column, DateTime, Float, ForeignKey, Integer, MetaData, String, Table, Text, func,
     create_engine, delete as sa_delete, event, inspect, select, text, update as sa_update,
 )
 from sqlalchemy.pool import NullPool
@@ -239,7 +239,7 @@ def _dump(value: Optional[Dict[str, Any]]) -> Optional[str]:
     return None if value is None else json.dumps(value, default=str, ensure_ascii=False)
 
 
-def _log(conn, user: str, action: str, table: Table, key: str, before, after) -> None:
+def log_change(conn, user: str, action: str, table: Table, key: str, before, after) -> None:
     conn.execute(audit_log.insert(), {"at": _now(), "username": user, "action": action, "entity": table.name,
                                       "entity_id": key, "before": _dump(before), "after": _dump(after)})
 
@@ -247,7 +247,7 @@ def _log(conn, user: str, action: str, table: Table, key: str, before, after) ->
 def insert(conn, table: Table, values: Dict[str, Any], user: str) -> Dict[str, Any]:
     conn.execute(table.insert(), values)
     after = row(conn, table, values[_pk(table).name])
-    _log(conn, user, "create", table, after[_pk(table).name], None, after)
+    log_change(conn, user, "create", table, after[_pk(table).name], None, after)
     return after
 
 
@@ -261,7 +261,7 @@ def update(conn, table: Table, key: str, values: Dict[str, Any], expected_versio
     if done.rowcount != 1:
         raise Conflict(STALE)
     after = row(conn, table, key)
-    _log(conn, user, action, table, key, before, after)
+    log_change(conn, user, action, table, key, before, after)
     return after
 
 
@@ -292,7 +292,7 @@ def remove(conn, table: Table, key: str, expected_version: int, user: str) -> No
         conn.execute(sa_delete(items).where(items.c.merchant_id == key))
         before = {**before, "_items": kids}
     conn.execute(sa_delete(table).where(_pk(table) == key))
-    _log(conn, user, "delete", table, key, before, None)
+    log_change(conn, user, "delete", table, key, before, None)
 
 
 def _restorable(values: Dict[str, Any]) -> Dict[str, Any]:
@@ -321,7 +321,7 @@ def undo(conn, audit_id: int, user: str) -> None:
         conn.execute(table.insert(), _restorable(before))
         for it in before.get("_items", []):
             conn.execute(items.insert(), _restorable(it))
-        _log(conn, user, "create", table, key, None, row(conn, table, key))
+        log_change(conn, user, "create", table, key, None, row(conn, table, key))
         return
     if current is None or current["version"] != after["version"]:
         raise Conflict("Data ini sudah diubah lagi sesudahnya, jadi perubahan lama tidak bisa dibatalkan.")
@@ -329,7 +329,43 @@ def undo(conn, audit_id: int, user: str) -> None:
         if _children(conn, table, key):
             raise Blocked("Data ini sudah punya isi. Hapus isinya dulu.")
         conn.execute(sa_delete(table).where(_pk(table) == key))
-        _log(conn, user, "delete", table, key, current, None)
+        log_change(conn, user, "delete", table, key, current, None)
         return
     fields = {k: v for k, v in _restorable(before).items() if k not in ("id", "version", "created_at", "updated_at")}
     update(conn, table, key, fields, current["version"], user, "undo")
+
+
+# ---- Admin accounts and the login limit ---------------------------------------------------------------
+
+LOGIN_LIMIT = 5
+LOGIN_WINDOW = timedelta(minutes=15)
+
+
+def bootstrap_admins(conn, users: Dict[str, str]) -> None:
+    """First run only: the accounts from ADMIN_USERS become owners. After that the table is the only source."""
+    if users and conn.execute(select(admins.c.username).limit(1)).first() is None:
+        for name, password_hash in users.items():
+            conn.execute(admins.insert(), {"username": str(name).lower(), "password_hash": password_hash,
+                                           "role": "owner", "created_at": _now()})
+
+
+def login_blocked(conn, username: str, ip: str) -> bool:
+    since = _now() - LOGIN_WINDOW
+    recent = select(func.count()).select_from(login_attempts).where(login_attempts.c.at >= since)
+    by_name = conn.execute(recent.where(login_attempts.c.username == username)).scalar_one()
+    by_ip = conn.execute(recent.where(login_attempts.c.ip == ip)).scalar_one()
+    return max(by_name, by_ip) >= LOGIN_LIMIT
+
+
+def record_failed_login(conn, username: str, ip: str) -> None:
+    conn.execute(login_attempts.insert(), {"username": username[:60], "ip": ip[:64], "at": _now()})
+    conn.execute(sa_delete(login_attempts).where(login_attempts.c.at < _now() - timedelta(days=1)))
+
+
+def clear_failed_logins(conn, username: str) -> None:
+    conn.execute(sa_delete(login_attempts).where(login_attempts.c.username == username))
+
+
+def active_owner_count(conn) -> int:
+    return conn.execute(select(func.count()).select_from(admins)
+                        .where(admins.c.role == "owner", admins.c.is_active)).scalar_one()

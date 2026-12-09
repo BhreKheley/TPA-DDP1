@@ -45,10 +45,16 @@
                 <p class="lte-nav-header">Data</p>
                 <ul class="lte-nav-list">
                     <li><a href="{{ url_for('admin.dashboard') }}" class="lte-nav-link" {% if request.endpoint in ('admin.dashboard', '') %}aria-current="page"{% endif %}>{{ icon("grid", 18) }}<span>Ringkasan</span></a></li>
-                    <li><a href="{{ url_for('admin.canteens') }}" class="lte-nav-link" {% if request.endpoint in ('admin.canteens', 'admin.canteen') %}aria-current="page"{% endif %}>{{ icon("canteen", 18) }}<span>Kantin</span></a></li>
-                    <li><a href="{{ url_for('admin.merchants') }}" class="lte-nav-link" {% if request.endpoint in ('admin.merchants', 'admin.merchant') %}aria-current="page"{% endif %}>{{ icon("food", 18) }}<span>Stan</span></a></li>
-                    <li><a href="{{ url_for('admin.items') }}" class="lte-nav-link" {% if request.endpoint in ('admin.items', 'admin.item') %}aria-current="page"{% endif %}>{{ icon("receipt", 18) }}<span>Menu</span></a></li>
+                    <li><a href="{{ url_for('admin.canteens_list') }}" class="lte-nav-link" {% if request.endpoint in ('admin.canteens_list', 'admin.canteen') %}aria-current="page"{% endif %}>{{ icon("canteen", 18) }}<span>Kantin</span></a></li>
+                    <li><a href="{{ url_for('admin.merchants_list') }}" class="lte-nav-link" {% if request.endpoint in ('admin.merchants_list', 'admin.merchant') %}aria-current="page"{% endif %}>{{ icon("food", 18) }}<span>Stan</span></a></li>
+                    <li><a href="{{ url_for('admin.items_list') }}" class="lte-nav-link" {% if request.endpoint in ('admin.items_list', 'admin.item') %}aria-current="page"{% endif %}>{{ icon("receipt", 18) }}<span>Menu</span></a></li>
                     <li><a href="{{ url_for('admin.history') }}" class="lte-nav-link" {% if request.endpoint in ('admin.history', '') %}aria-current="page"{% endif %}>{{ icon("clock", 18) }}<span>Riwayat</span></a></li>
+                </ul>
+
+                <p class="lte-nav-header">Akun</p>
+                <ul class="lte-nav-list">
+                    {% if admin_role == 'owner' %}<li><a href="{{ url_for('admin.accounts') }}" class="lte-nav-link" {% if request.endpoint in ('admin.accounts', 'admin.account') %}aria-current="page"{% endif %}>{{ icon("user", 18) }}<span>Akun admin</span></a></li>{% endif %}
+                    <li><a href="{{ url_for('admin.password') }}" class="lte-nav-link" {% if request.endpoint == 'admin.password' %}aria-current="page"{% endif %}>{{ icon("lock", 18) }}<span>Ganti password</span></a></li>
                 </ul>
 
                 <p class="lte-nav-header">Unduh</p>
