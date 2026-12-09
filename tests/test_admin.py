@@ -169,6 +169,56 @@ def test_new_merchant_in_an_existing_canteen(client, data_file):
     assert len({m["id"] for m in saved}) == len(saved), "merchant ids stay unique"
 
 
+def _new_stall_form(client, **extra):
+    form = form_fields(client.get("/admin/merchant/new").get_data(as_text=True))
+    form.update({
+        "name": "Kedai Tes Baru",
+        "canteen_id": "kansas",
+        "rating": "4.2",
+        "items-0-name": "Nasi Uduk",
+        "items-0-category": "food",
+        "items-0-price": "10000",
+        "items-0-satisfaction_score": "75",
+    }, **extra)
+    return form
+
+
+def test_two_admins_adding_a_stall_at_once_never_erase_each_other(client, admin_app, data_file):
+    """Admin lain keburu menyimpan stan baru dengan ID yang sama: simpanan kedua ditolak, bukan menimpa."""
+    login(client)
+    form = _new_stall_form(client)
+    store = admin_app.store
+    real_update = store.update
+
+    def racing_update(change, author, note):
+        def other_admin_first(current):
+            taken = {m["id"] for m in current}
+            n = 1
+            while f"m_kansas_{n}" in taken:
+                n += 1
+            rival = dict(current[0], id=f"m_kansas_{n}", name="Stan Admin Lain", items=[
+                dict(current[0]["items"][0], id="rival_item_1")])
+            return change(current + [rival])
+        store.update = real_update
+        return real_update(other_admin_first, author, note)
+
+    store.update = racing_update
+    assert client.post("/admin/merchant/new", data=form).status_code == 400
+    saved = json.loads(data_file.read_text(encoding="utf-8"))
+    assert not any(m["name"] == "Stan Admin Lain" for m in saved), "nothing was saved"
+    assert client.post("/admin/merchant/new", data=_new_stall_form(client)).status_code == 302
+
+
+def test_new_canteen_cannot_reuse_an_existing_canteen_id(client, data_file):
+    login(client)
+    before = data_file.read_text(encoding="utf-8")
+    form = _new_stall_form(client, canteen_id="__new__", new_canteen_name="Kansas", new_faculty="FIB UI")
+    response = client.post("/admin/merchant/new", data=form)
+    assert response.status_code == 400
+    assert "sudah ada" in response.get_data(as_text=True)
+    assert data_file.read_text(encoding="utf-8") == before
+
+
 def test_restock_merchant_marks_all_items_available(client, data_file):
     login(client)
     token = csrf_from(client.get("/admin").get_data(as_text=True))

@@ -187,7 +187,9 @@ def merchant(merchant_id: str):
 
     def change(current):
         _stamp(edited)
-        current = [m for m in current if m["id"] != edited["id"]]
+        if existing:
+            # Stan baru tidak menghapus apa pun: kalau ID-nya keburu dipakai admin lain, validasi menolaknya
+            current = [m for m in current if m["id"] != edited["id"]]
         position = next((i for i, m in enumerate(data) if m["id"] == edited["id"]), len(current))
         current.insert(position, edited)
         parse_merchants(current, strict=True)
@@ -376,6 +378,8 @@ def _merchant_from_form(form, existing, data, canteens) -> Tuple[Dict[str, Any],
         faculty = form.get("new_faculty", "").strip()
         if not canteen_name or not faculty:
             errors.append("Kantin baru butuh nama kantin dan fakultas.")
+        elif any(c["id"] == _slug(canteen_name) for c in canteens):
+            errors.append(f"Kantin \"{canteen_name}\" sudah ada atau namanya terlalu mirip. Pilih dari daftar kantin.")
         merchant_data.update(canteen_id=_slug(canteen_name), canteen_name=canteen_name, faculty=faculty)
     else:
         canteen = next((c for c in canteens if c["id"] == choice), None)

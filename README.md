@@ -40,7 +40,7 @@ Paket makan dan minum dicari dengan mencoba semua pasangan menu di setiap kantin
 
 Sistem dibangun menggunakan prinsip pemisahan tanggung jawab (*separation of concerns*):
 
-1. **Lapisan Data & Validator (`core/loader.py`, `core/models.py`):**
+1. **Lapisan Data & Validator (`core/loader.py`):**
    - Membaca dan memvalidasi dataset survei kantin UI (`data/merchants.json`).
    - Menggunakan `@dataclass(frozen=True)` (`MenuItem`) agar objek item menu bersifat *immutable*, serta hierarki *custom exception* (`DataFileNotFoundError`, `JSONParseError`, `DataValidationError`).
    - Menyediakan utilitas penyaringan item berdasarkan kantin, harga maksimum, dan normalisasi tag diet (`halal`, `vegetarian`, `spicy`/`pedas`, `non-spicy`).
@@ -91,7 +91,6 @@ TK DDP1/
 ├── core/
 │   ├── __init__.py
 │   ├── loader.py                         # Validator & pemuat dataset JSON
-│   ├── models.py                         # Model data aplikasi
 │   └── budget.py                         # Algoritma 0/1 Knapsack DP & optimizer
 ├── data/
 │   └── merchants.json                    # Dataset 6 kantin UI (10 stan, 41 menu)

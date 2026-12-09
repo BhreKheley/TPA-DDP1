@@ -119,12 +119,6 @@ def _parse_dietary_params(form_or_args) -> Optional[List[str]]:
         elif item.strip():
             tags.add(item.strip().lower())
 
-    single_val = form_or_args.get("dietary")
-    if single_val and not tags:
-        for part in single_val.split(","):
-            if part.strip():
-                tags.add(part.strip().lower())
-
     return list(tags) if tags else None
 
 

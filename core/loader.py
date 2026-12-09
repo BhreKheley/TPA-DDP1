@@ -202,6 +202,8 @@ def parse_merchants(data: Any, strict: bool = True) -> List[Merchant]:
         return []
 
     merchants: List[Merchant] = []
+    # ID harus unik: paket dibedakan lewat ID menu, dan admin mengganti stan lewat ID-nya
+    seen_ids: Set[tuple] = set()
 
     for m_idx, m_dict in enumerate(merchants_raw):
         if not isinstance(m_dict, dict):
@@ -221,6 +223,9 @@ def parse_merchants(data: Any, strict: bool = True) -> List[Merchant]:
             raise DataValidationError(f"Merchant at index {m_idx} missing valid 'id'")
         if not m_name or not isinstance(m_name, str):
             raise DataValidationError(f"Merchant '{m_id}' missing valid 'name'")
+        if ("m", m_id) in seen_ids:
+            raise DataValidationError(f"Merchant ID '{m_id}' dipakai lebih dari sekali")
+        seen_ids.add(("m", m_id))
         if not canteen_name or not isinstance(canteen_name, str):
             raise DataValidationError(f"Merchant '{m_name}' missing valid 'canteen_name'")
         if not faculty or not isinstance(faculty, str):
@@ -269,6 +274,9 @@ def parse_merchants(data: Any, strict: bool = True) -> List[Merchant]:
                 raise DataValidationError(f"Item {it_idx} in merchant '{m_name}' missing valid 'id'")
             if not it_name or not isinstance(it_name, str):
                 raise DataValidationError(f"Item '{it_id}' in merchant '{m_name}' missing valid 'name'")
+            if ("i", it_id) in seen_ids:
+                raise DataValidationError(f"Item ID '{it_id}' dipakai lebih dari sekali")
+            seen_ids.add(("i", it_id))
 
             # Category validation
             if isinstance(category_raw, Category):
