@@ -116,3 +116,40 @@ def test_home_does_not_promise_rp_0_when_a_canteen_is_sold_out(tmp_path):
     html = create_app({"DATA_PATH": str(path)}).test_client().get("/").get_data(as_text=True)
     assert "mulai Rp 0" not in html
     assert "semua menu habis" in html
+
+
+def test_pages_keep_working_on_old_data_when_the_database_fails_once():
+    """Data sudah pernah terbaca, lalu database gagal sesaat: halaman tetap tampil, bukan error 500."""
+    from app import create_app
+
+    app = create_app({"TESTING": True, "DATA_CACHE_SECONDS": 0})
+    client = app.test_client()
+    assert client.get("/merchants").status_code == 200
+
+    def broken():
+        raise OSError("database down")
+
+    app.store.latest = broken
+    assert client.get("/merchants").status_code == 200
+    assert client.get("/api/recommend?budget=20000").status_code == 200
+
+
+def test_duplicate_item_ids_are_rejected():
+    import pytest
+    from core.loader import DataValidationError, parse_merchants
+
+    item = {"id": "x1", "name": "Nasi", "category": "food", "price": 10000, "satisfaction_score": 70}
+    data = [
+        {"id": "m1", "name": "A", "canteen_name": "K", "faculty": "F", "rating": 4, "items": [item]},
+        {"id": "m2", "name": "B", "canteen_name": "K", "faculty": "F", "rating": 4, "items": [item]},
+    ]
+    with pytest.raises(DataValidationError):
+        parse_merchants(data)
+
+
+def test_ticker_shows_real_numbers_and_nav_says_profil():
+    from app import create_app
+
+    html = create_app({"TESTING": True}).test_client().get("/").get_data(as_text=True)
+    assert "menu siap dipilih" in html and "built-in method" not in html
+    assert ">Profil</a>" in html

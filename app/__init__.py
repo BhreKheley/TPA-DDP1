@@ -6,6 +6,7 @@ Johannes Praba Aji (NPM 2606748465)
 
 import os
 import time
+from datetime import date
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 from markupsafe import Markup, escape
@@ -13,6 +14,7 @@ from flask import Flask, jsonify, render_template, request
 
 from core.loader import Merchant, parse_merchants
 from core.store import FileStore, PostgresStore
+from .pandu import MOODS as PANDU_MOODS
 
 
 DIET_LABELS = {
@@ -47,6 +49,18 @@ def format_rupiah(value: Any) -> str:
         return f"Rp {value}"
 
 
+_BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"]
+
+
+def tanggal(value: Any) -> str:
+    """Jinja filter: tanggal ISO (YYYY-MM-DD) menjadi bentuk Indonesia, misalnya "8 Des 2026"."""
+    try:
+        d = date.fromisoformat(str(value))
+    except ValueError:
+        return str(value)
+    return f"{d.day} {_BULAN[d.month - 1]} {d.year}"
+
+
 def create_app(test_config: Optional[Dict[str, Any]] = None) -> Flask:
     """Creates and configures the Flask application instance."""
     app = Flask(__name__)
@@ -71,7 +85,9 @@ def create_app(test_config: Optional[Dict[str, Any]] = None) -> Flask:
     # Register custom Jinja filters
     app.jinja_env.filters["format_rupiah"] = format_rupiah
     app.jinja_env.filters["rupiah"] = format_rupiah
+    app.jinja_env.filters["tanggal"] = tanggal
     app.jinja_env.filters["diet_labels"] = diet_labels
+    app.jinja_env.globals["PANDU_MOODS"] = PANDU_MOODS
     app.jinja_env.filters["rupiah_nowrap"] = lambda value: Markup(
         '<span class="nowrap">{}</span>'.format(escape(format_rupiah(value)))
     )
@@ -94,8 +110,14 @@ def create_app(test_config: Optional[Dict[str, Any]] = None) -> Flask:
         ttl = app.config["DATA_CACHE_SECONDS"]
         stale = ttl is not None and time.monotonic() - cache.get("at", 0.0) >= ttl
         if "merchants" not in cache or stale:
-            data = app.store.latest() if not isinstance(app.store, FileStore) or app.store.path.is_file() else []
-            cache["merchants"] = parse_merchants(data, strict=not app.config.get("TESTING")) if data else []
+            try:
+                data = app.store.latest() if not isinstance(app.store, FileStore) or app.store.path.is_file() else []
+                cache["merchants"] = parse_merchants(data, strict=not app.config.get("TESTING")) if data else []
+            except Exception:
+                # Database sempat gagal: tetap pakai data terakhir yang berhasil dibaca, kalau ada
+                if "merchants" not in cache:
+                    raise
+                app.logger.exception("Gagal membaca data kantin; memakai data lama")
             cache["at"] = time.monotonic()
         return cache["merchants"]
 
@@ -103,8 +125,26 @@ def create_app(test_config: Optional[Dict[str, Any]] = None) -> Flask:
     app.clear_data_cache = lambda: cache.pop("merchants", None)
 
     # Register routes blueprint
-    from app.routes import main_bp
+    from app.routes import TEAM, TEAM_NAME, main_bp
     app.register_blueprint(main_bp)
+    app.jinja_env.globals["TEAM"] = TEAM  # footer dan halaman Tentang memakai data tim yang sama
+    app.jinja_env.globals["TEAM_NAME"] = TEAM_NAME
+
+    @app.context_processor
+    def ticker():
+        """Angka untuk strip berjalan di atas navbar, diambil dari data yang sedang dipakai."""
+        try:
+            merchants = get_merchants()
+        except Exception:
+            return {"ticker": None}  # halaman galat tetap tampil walau data gagal dibaca
+        prices = [it.price for m in merchants for it in m.items if it.is_available]
+        if not prices:
+            return {"ticker": None}
+        return {"ticker": {
+            "canteens": len({m.canteen_name for m in merchants}),
+            "menus": len(prices),
+            "cheapest": min(prices),
+        }}
     from app.admin import admin_bp
     app.register_blueprint(admin_bp)
 
@@ -114,27 +154,27 @@ def create_app(test_config: Optional[Dict[str, Any]] = None) -> Flask:
         msg = getattr(error, "description", "Permintaan tidak valid.")
         if request.path.startswith("/api/"):
             return jsonify({"status": "ERROR", "message": msg, "error": msg}), 400
-        return render_template("error.html", code=400, title="Ada isian yang belum benar", message="Coba isi lagi dari beranda."), 400
+        return render_template("error.html", code=400, mood="pusing", say="Aduh, ada yang error. Coba lagi sebentar ya.", title="Ada isian yang belum benar", message="Coba isi lagi dari beranda."), 400
 
     @app.errorhandler(404)
     def not_found(error):
         msg = "Mungkin alamatnya salah ketik. Coba mulai lagi dari beranda."
         if request.path.startswith("/api/"):
             return jsonify({"status": "ERROR", "error": msg, "message": msg}), 404
-        return render_template("error.html", code=404, title="Halamannya tidak ada", message=msg), 404
+        return render_template("error.html", code=404, mood="tidur", say="Zzz... halaman ini nggak ada.", title="Halamannya tidak ada", message=msg), 404
 
     @app.errorhandler(405)
     def method_not_allowed(error):
         msg = "Buka MakSi dari beranda, lalu cari makan seperti biasa."
         if request.path.startswith("/api/"):
             return jsonify({"status": "ERROR", "error": msg, "message": msg}), 405
-        return render_template("error.html", code=405, title="Halaman ini tidak bisa dibuka begitu", message=msg), 405
+        return render_template("error.html", code=405, mood="tidur", say="Zzz... halaman ini nggak ada.", title="Halaman ini tidak bisa dibuka begitu", message=msg), 405
 
     @app.errorhandler(500)
     def internal_error(error):
         msg = "Coba lagi sebentar lagi."
         if request.path.startswith("/api/"):
             return jsonify({"status": "ERROR", "error": msg, "message": msg}), 500
-        return render_template("error.html", code=500, title="MakSi sedang bermasalah", message=msg), 500
+        return render_template("error.html", code=500, mood="pusing", say="Aduh, ada yang error. Coba lagi sebentar ya.", title="MakSi sedang bermasalah", message=msg), 500
 
     return app

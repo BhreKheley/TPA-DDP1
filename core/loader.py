@@ -18,6 +18,7 @@ Kontributor:
 """
 
 from dataclasses import dataclass, field
+from datetime import date
 from enum import Enum
 import json
 import re
@@ -137,6 +138,7 @@ class Merchant:
         rating: Customer rating between 0.0 and 5.0.
         items: List of MenuItem objects offered by this merchant.
         description: Brief description of the merchant stall and specialties.
+        checked_at: Optional ISO date (YYYY-MM-DD) when the stall data was last checked.
     """
     id: str
     name: str
@@ -146,6 +148,7 @@ class Merchant:
     rating: float
     items: List[MenuItem] = field(default_factory=list)
     description: str = ""
+    checked_at: Optional[str] = None
 
 
 def load_merchants(filepath: Union[str, Path], strict: bool = True) -> List[Merchant]:
@@ -199,6 +202,8 @@ def parse_merchants(data: Any, strict: bool = True) -> List[Merchant]:
         return []
 
     merchants: List[Merchant] = []
+    # ID harus unik: paket dibedakan lewat ID menu, dan admin mengganti stan lewat ID-nya
+    seen_ids: Set[tuple] = set()
 
     for m_idx, m_dict in enumerate(merchants_raw):
         if not isinstance(m_dict, dict):
@@ -212,15 +217,29 @@ def parse_merchants(data: Any, strict: bool = True) -> List[Merchant]:
         items_raw = m_dict.get("items")
         canteen_id = m_dict.get("canteen_id")
         description = m_dict.get("description", "")
+        checked_at = m_dict.get("checked_at")
 
         if not m_id or not isinstance(m_id, str):
             raise DataValidationError(f"Merchant at index {m_idx} missing valid 'id'")
         if not m_name or not isinstance(m_name, str):
             raise DataValidationError(f"Merchant '{m_id}' missing valid 'name'")
+        if ("m", m_id) in seen_ids:
+            raise DataValidationError(f"Merchant ID '{m_id}' dipakai lebih dari sekali")
+        seen_ids.add(("m", m_id))
         if not canteen_name or not isinstance(canteen_name, str):
             raise DataValidationError(f"Merchant '{m_name}' missing valid 'canteen_name'")
         if not faculty or not isinstance(faculty, str):
             raise DataValidationError(f"Merchant '{m_name}' missing valid 'faculty'")
+
+        if checked_at is not None:
+            try:
+                if not isinstance(checked_at, str):
+                    raise ValueError
+                if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", checked_at):
+                    raise ValueError
+                date.fromisoformat(checked_at)
+            except ValueError:
+                raise DataValidationError(f"Merchant '{m_name}' has invalid 'checked_at'")
 
         if not canteen_id:
             canteen_id = canteen_name.lower().replace(" ", "_")
@@ -255,6 +274,9 @@ def parse_merchants(data: Any, strict: bool = True) -> List[Merchant]:
                 raise DataValidationError(f"Item {it_idx} in merchant '{m_name}' missing valid 'id'")
             if not it_name or not isinstance(it_name, str):
                 raise DataValidationError(f"Item '{it_id}' in merchant '{m_name}' missing valid 'name'")
+            if ("i", it_id) in seen_ids:
+                raise DataValidationError(f"Item ID '{it_id}' dipakai lebih dari sekali")
+            seen_ids.add(("i", it_id))
 
             # Category validation
             if isinstance(category_raw, Category):
@@ -320,6 +342,7 @@ def parse_merchants(data: Any, strict: bool = True) -> List[Merchant]:
             rating=rating,
             items=parsed_items,
             description=str(description),
+            checked_at=checked_at,
         )
         merchants.append(merchant)
 
@@ -348,6 +371,10 @@ def extract_all_items(merchants: List[Merchant], only_available: bool = True) ->
 TASTE_TAGS = frozenset({"spicy", "non-spicy", "pedas", "tidak pedas"})
 
 
+# Nama lama kantin yang masih sering diketik orang
+OLD_CANTEEN_NAMES = {"balgebun": "fasilkom"}
+
+
 def canteen_matches(query: str, canteen_name: str) -> bool:
     """True jika query cocok dengan nama kantin per kata utuh (tanpa beda huruf besar/kecil).
 
@@ -358,6 +385,7 @@ def canteen_matches(query: str, canteen_name: str) -> bool:
     name = canteen_name.strip().lower()
     if not q:
         return True
+    q = OLD_CANTEEN_NAMES.get(q, q)
     if re.search(r"(?<!\w)" + re.escape(q) + r"(?!\w)", name):
         return True
     return bool(re.search(r"(?<!\w)" + re.escape(name) + r"(?!\w)", q))
