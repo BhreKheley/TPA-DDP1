@@ -1,40 +1,23 @@
 /* Interaksi kecil di /admin. Semua aksi tetap jalan tanpa JavaScript, karena tiap tombol adalah formulir biasa. */
 document.addEventListener('DOMContentLoaded', function () {
-    var wrapper = document.getElementById('lte-wrapper');
     var sidebar = document.getElementById('lte-sidebar');
     var backdrop = document.getElementById('lte-sidebar-backdrop');
     var sidebarBtn = document.getElementById('lte-sidebar-toggle');
-    var desktop = window.matchMedia('(min-width: 960px)');
+    var closeBtn = document.getElementById('lte-sidebar-close');
 
-    function setMobileSidebar(open) {
+    function setSidebar(open) {
         sidebar.classList.toggle('is-open', open);
         backdrop.hidden = !open;
         sidebarBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-        if (open) {
-            var first = sidebar.querySelector('a');
-            if (first) first.focus();
-        }
+        (open ? closeBtn : sidebarBtn).focus({ preventScroll: true });
     }
 
-    if (sidebarBtn && sidebar && backdrop) {
-        sidebarBtn.setAttribute('aria-expanded', desktop.matches ? 'true' : 'false');
-        sidebarBtn.addEventListener('click', function () {
-            if (desktop.matches) {
-                var collapsed = wrapper.classList.toggle('is-sidebar-collapsed');
-                sidebarBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-            } else {
-                setMobileSidebar(!sidebar.classList.contains('is-open'));
-            }
-        });
-        backdrop.addEventListener('click', function () { setMobileSidebar(false); });
-        sidebar.addEventListener('click', function (event) {
-            if (!desktop.matches && event.target.closest('a')) setMobileSidebar(false);
-        });
+    if (sidebarBtn && sidebar && backdrop && closeBtn) {
+        sidebarBtn.addEventListener('click', function () { setSidebar(true); });
+        closeBtn.addEventListener('click', function () { setSidebar(false); });
+        backdrop.addEventListener('click', function () { setSidebar(false); });
         document.addEventListener('keydown', function (event) {
-            if (event.key === 'Escape' && sidebar.classList.contains('is-open')) {
-                setMobileSidebar(false);
-                sidebarBtn.focus();
-            }
+            if (event.key === 'Escape' && sidebar.classList.contains('is-open')) setSidebar(false);
         });
     }
 

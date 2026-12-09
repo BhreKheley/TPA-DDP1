@@ -17,20 +17,24 @@
         </form>
         <p class="muted tabular-nums">{{ pager.total }} stan</p>
         <div class="lte-table-wrap"><table class="lte-table">
-            <thead><tr><th scope="col">Stan</th><th scope="col">Kantin</th><th scope="col" class="num">Rating</th><th scope="col" class="num">Menu</th><th scope="col"><span class="sr-only">Aksi</span></th></tr></thead>
+            <thead><tr><th scope="col">Stan</th><th scope="col">Kantin</th><th scope="col" class="num">Rating</th><th scope="col" class="num">Menu</th><th scope="col" class="num">Habis</th><th scope="col">Diperiksa</th><th scope="col" class="lte-actions-col">Aksi</th></tr></thead>
             <tbody>
             {% for m in pager.rows %}
             <tr>
-                <td class="lte-cell-name"><a href="{{ url_for('admin.merchant', merchant_id=m.id) }}">{{ m.name }}</a></td>
-                <td><a href="{{ url_for('admin.canteen', canteen_id=m.canteen_id) }}">{{ m.canteen_name }}</a></td>
-                <td class="num tabular-nums">{{ m.rating }}</td>
-                <td class="num tabular-nums"><a href="{{ url_for('admin.items', merchant=m.id) }}">{{ m['items'] | length }}</a>{% if m.soldout %} <span class="lte-status is-off">{{ m.soldout }} habis</span>{% endif %}</td>
-                <td class="lte-actions">
+                <td data-label="Stan" class="lte-cell-name"><a href="{{ url_for('admin.merchant', merchant_id=m.id) }}">{{ m.name }}</a></td>
+                <td data-label="Kantin"><a href="{{ url_for('admin.canteen', canteen_id=m.canteen_id) }}">{{ m.canteen_name }}</a></td>
+                <td data-label="Rating" class="num tabular-nums">{{ m.rating }}</td>
+                <td data-label="Menu" class="num tabular-nums"><a href="{{ url_for('admin.items', merchant=m.id) }}">{{ m['items'] | length }}</a></td>
+                <td data-label="Habis" class="num tabular-nums">{% if m.soldout %}<span class="lte-status is-off">{{ m.soldout }}</span>{% else %}0{% endif %}</td>
+                <td data-label="Diperiksa" class="tabular-nums">{{ m.checked_at or '-' }}</td>
+                <td data-label="Aksi"><div class="lte-actions">
+                    <a href="{{ url_for('admin.merchant', merchant_id=m.id) }}" class="btn btn-secondary lte-btn-xs">Ubah</a>
                     <a href="{{ url_for('admin.item', merchant_id=m.id, item_id='new') }}" class="btn btn-secondary lte-btn-xs">Tambah menu</a>
-                    {% if m.soldout %}{{ post_button(url_for('admin.restock_merchant', merchant_id=m.id), 'Tandai semua tersedia') }}{% endif %}
-                </td>
+                    {% if m.soldout %}{{ post_button(url_for('admin.restock_merchant', merchant_id=m.id), 'Semua tersedia') }}{% endif %}
+                    {{ post_button(url_for('admin.delete_merchant', merchant_id=m.id), 'Hapus', 'btn btn-danger lte-btn-xs', 'Hapus stan ' ~ m.name ~ ' beserta semua menunya?') }}
+                </div></td>
             </tr>
-            {% else %}<tr><td colspan="5" class="muted">Tidak ada stan yang cocok.</td></tr>
+            {% else %}<tr><td colspan="7" class="muted">Tidak ada stan yang cocok. <a href="{{ url_for('admin.merchants') }}">Hapus saringan</a></td></tr>
             {% endfor %}
             </tbody>
         </table></div>

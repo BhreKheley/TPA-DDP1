@@ -6,7 +6,8 @@
 {% set a = request.args %}
 <div class="lte-content-header">
     <h1 class="lte-page-h1">Menu</h1>
-    {% if a.get('merchant') %}<a href="{{ url_for('admin.item', merchant_id=a.get('merchant'), item_id='new') }}" class="btn btn-primary lte-btn-sm">Tambah menu di stan ini</a>{% endif %}
+    {% set new_for = a.get('merchant') or merchants[0].id %}
+    <a href="{{ url_for('admin.item', merchant_id=new_for, item_id='new') }}" class="btn btn-primary lte-btn-sm">Tambah menu</a>
 </div>
 <section class="lte-card">
     <div class="lte-card-body">
@@ -25,18 +26,23 @@
         </form>
         <p class="muted tabular-nums">{{ pager.total }} menu</p>
         <div class="lte-table-wrap"><table class="lte-table">
-            <thead><tr><th scope="col">Menu</th><th scope="col">Stan</th><th scope="col">Kategori</th><th scope="col" class="num">Harga</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Aksi</span></th></tr></thead>
+            <thead><tr><th scope="col">Menu</th><th scope="col">Stan</th><th scope="col">Kategori</th><th scope="col">Label</th><th scope="col" class="num">Harga</th><th scope="col">Status</th><th scope="col" class="lte-actions-col">Aksi</th></tr></thead>
             <tbody>
             {% for r in pager.rows %}
             <tr class="{% if not r.is_available %}is-soldout{% endif %}">
-                <td class="lte-cell-name"><a href="{{ url_for('admin.item', merchant_id=r.merchant_id, item_id=r.item_id) }}">{{ r.name }}</a></td>
-                <td><a href="{{ url_for('admin.merchant', merchant_id=r.merchant_id) }}">{{ r.merchant_name }}</a><div class="muted">{{ r.canteen_name }}</div></td>
-                <td>{{ r.category_label }}</td>
-                <td class="num tabular-nums">{{ r.price | format_rupiah }}</td>
-                <td><span class="lte-status {% if not r.is_available %}is-off{% endif %}">{{ 'Tersedia' if r.is_available else 'Habis' }}</span></td>
-                <td class="lte-actions">{{ post_button(url_for('admin.toggle_item', merchant_id=r.merchant_id, item_id=r.item_id), 'Tandai tersedia' if not r.is_available else 'Tandai habis') }}</td>
+                <td data-label="Menu" class="lte-cell-name"><a href="{{ url_for('admin.item', merchant_id=r.merchant_id, item_id=r.item_id) }}">{{ r.name }}</a></td>
+                <td data-label="Stan"><a href="{{ url_for('admin.merchant', merchant_id=r.merchant_id) }}">{{ r.merchant_name }}</a><div class="muted">{{ r.canteen_name }}</div></td>
+                <td data-label="Kategori">{{ r.category_label }}</td>
+                <td data-label="Label" class="muted">{{ r.tags | join(', ') or '-' }}</td>
+                <td data-label="Harga" class="num tabular-nums">{{ r.price | format_rupiah }}</td>
+                <td data-label="Status"><span class="lte-status {% if not r.is_available %}is-off{% endif %}">{{ 'Tersedia' if r.is_available else 'Habis' }}</span></td>
+                <td data-label="Aksi"><div class="lte-actions">
+                    <a href="{{ url_for('admin.item', merchant_id=r.merchant_id, item_id=r.item_id) }}" class="btn btn-secondary lte-btn-xs">Ubah</a>
+                    {{ post_button(url_for('admin.toggle_item', merchant_id=r.merchant_id, item_id=r.item_id), 'Tandai tersedia' if not r.is_available else 'Tandai habis') }}
+                    {{ post_button(url_for('admin.delete_item', merchant_id=r.merchant_id, item_id=r.item_id), 'Hapus', 'btn btn-danger lte-btn-xs', 'Hapus menu ' ~ r.name ~ '?') }}
+                </div></td>
             </tr>
-            {% else %}<tr><td colspan="6" class="muted">Tidak ada menu yang cocok. <a href="{{ url_for('admin.items') }}">Hapus saringan</a></td></tr>
+            {% else %}<tr><td colspan="7" class="muted">Tidak ada menu yang cocok. <a href="{{ url_for('admin.items') }}">Hapus saringan</a></td></tr>
             {% endfor %}
             </tbody>
         </table></div>

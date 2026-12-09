@@ -84,6 +84,16 @@ def _guard():
     return None
 
 
+@admin_bp.after_request
+def _no_framing(response):
+    # Admin pages hold delete buttons and live data: never inside another site's frame, never cached.
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Content-Security-Policy"] = "frame-ancestors 'none'"
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Referrer-Policy"] = "same-origin"
+    return response
+
+
 # shortcut: no limit on login attempts, because serverless instances share no memory;
 # use long passwords, and add a limit in the database if the dashboard gets abused.
 @admin_bp.route("/login", methods=["GET", "POST"])
@@ -133,7 +143,7 @@ def _item_rows(data: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         "merchant_id": m["id"], "merchant_name": m["name"], "canteen_id": m["canteen_id"],
         "canteen_name": m["canteen_name"], "item_id": i["id"], "name": i["name"], "price": i["price"],
         "category": i["category"], "category_label": labels.get(i["category"], i["category"]),
-        "is_available": i.get("is_available", True),
+        "is_available": i.get("is_available", True), "tags": i.get("dietary_tags", []),
     } for m in sorted(data, key=lambda m: (m["canteen_name"], m["name"])) for i in m["items"]]
 
 
@@ -243,7 +253,7 @@ def delete_canteen(canteen_id: str):
     error = _save(lambda current: [m for m in current if m["canteen_id"] != canteen_id],
                   f"Hapus kantin {info['name']} beserta {info['merchant_count']} stan")
     flash(error or f"Kantin {info['name']} dan semua stannya dihapus.")
-    return redirect(url_for("admin.canteens"))
+    return _back("admin.canteens")
 
 
 def _canteen_fields(m: Dict[str, Any]) -> Dict[str, str]:
@@ -310,7 +320,7 @@ def delete_merchant(merchant_id: str):
     target = _find(current_app.store.latest(), merchant_id) or abort(404)
     error = _save(lambda current: [m for m in current if m["id"] != merchant_id], f"Hapus stan {target['name']}")
     flash(error or f"Stan {target['name']} dihapus.")
-    return redirect(url_for("admin.merchants"))
+    return _back("admin.merchants")
 
 
 @admin_bp.route("/merchant/<merchant_id>/restock", methods=["POST"])
@@ -407,7 +417,7 @@ def delete_item(merchant_id: str, item_id: str):
 
     error = _save(change, f"Hapus menu {item_id}")
     flash(error or "Menu dihapus.")
-    return redirect(url_for("admin.items", merchant=merchant_id))
+    return _back("admin.items")
 
 
 @admin_bp.route("/item/<merchant_id>/<item_id>/toggle", methods=["POST"])
@@ -551,8 +561,10 @@ def _gone(what: str):
 
 def _back(fallback: str):
     """Return to the list page the admin came from, never to another site."""
+    # Only list pages: an edit page may no longer exist after a delete, and no other site is ever a target.
     target = request.form.get("next", "")
-    return redirect(target if target.startswith("/admin") and "//" not in target else url_for(fallback))
+    lists = {"/admin", "/admin/canteens", "/admin/merchants", "/admin/items", "/admin/history"}
+    return redirect(target if target.split("?")[0] in lists else url_for(fallback))
 
 
 def _stamp(merchant_data: Dict[str, Any]) -> None:
@@ -653,6 +665,8 @@ def _merchant_from_form(form, existing, data, canteens) -> Tuple[Dict[str, Any],
             errors.append(f"Kantin \"{canteen_name}\" sudah ada atau namanya terlalu mirip. Pilih dari daftar kantin.")
         merchant_data.update(canteen_id=_slug(canteen_name), canteen_name=canteen_name, faculty=faculty)
         merchant_data.pop("map_query", None)
+        if form.get("new_map_query", "").strip():
+            merchant_data["map_query"] = form["new_map_query"].strip()
     else:
         canteen = next((c for c in canteens if c["id"] == choice), None)
         if canteen is None:
