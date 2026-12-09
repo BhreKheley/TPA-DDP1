@@ -42,6 +42,21 @@
 
     <a href="#main-content" class="skip-link">Langsung ke konten</a>
 
+    {% if ticker %}
+    {% set ticker_lines = [
+        ticker.canteens ~ " kantin di UI Depok",
+        ticker.menus ~ " menu siap dipilih",
+        "Menu termurah " ~ (ticker.cheapest | rupiah),
+        "Makanan dan minuman satu paket selalu satu kantin",
+        "Ketik uangmu, Pandu yang hitung",
+    ] %}
+    <div class="ticker">
+        <p class="sr-only">{{ ticker_lines | join(". ") }}.</p>
+        <div class="ticker-track" aria-hidden="true">
+            {% for _ in range(2) %}{% for line in ticker_lines %}<span>{{ line }}</span>{% endfor %}{% endfor %}
+        </div>
+    </div>
+    {% endif %}
     <header class="topbar">
         <nav class="topbar-inner container" aria-label="Navigasi utama">
             <a href="/" class="brand" aria-label="MakSi, ke beranda">
@@ -56,7 +71,7 @@
                     <a href="/merchants" class="nav-link" {% if request.path == '/merchants' %}aria-current="page"{% endif %}>Kantin</a>
                 </li>
                 <li>
-                    <a href="/about" class="nav-link" {% if request.path == '/about' %}aria-current="page"{% endif %}>Tentang</a>
+                    <a href="/about" class="nav-link" {% if request.path == '/about' %}aria-current="page"{% endif %}>Profil</a>
                 </li>
                 <li>
                     <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Ganti tema" hidden>
@@ -82,7 +97,7 @@
                 <p>Makan siang sesuai uang saku. Proyek DDP1 Gasal 2026/2027, Fasilkom Universitas Indonesia. Bukan aplikasi resmi UI.</p>
             </div>
             <div class="footer-team">
-                <h2><a href="/about#tim" class="footer-team-link">Kelompok 5</a></h2>
+                <h2><a href="/about#tim" class="footer-team-link">{{ TEAM_NAME }}</a></h2>
                 <ul>
                     {% for m in TEAM %}
                     <li><span>{{ m.name }}</span><span class="muted">{{ m.role }}</span></li>

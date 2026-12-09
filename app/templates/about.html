@@ -10,7 +10,7 @@
 <section class="profile-hero" aria-labelledby="about-heading" data-scene>
     {{ food_field("about") }}
     <div class="profile-hero-text" data-reveal>
-        <p class="eyebrow">Profil proyek · Kelompok 5 DDP1</p>
+        <p class="eyebrow">Profil proyek · {{ TEAM_NAME }}</p>
         <h1 class="display" id="about-heading">Kenapa MakSi Ada</h1>
         <p class="lead">Uang makan siang mahasiswa sering pas-pasan, dan harga menu tiap kantin UI berbeda. MakSi mencarikan menu yang muat di uangmu sebelum kamu jalan ke kantin.</p>
         <div class="profile-cta">
@@ -40,24 +40,24 @@
 </dl>
 
 <section class="about-section" id="masalah" aria-labelledby="problem-heading">
-    <h2 class="section-title" id="problem-heading">Masalahnya, dan Jawaban Kami</h2>
+    <h2 class="section-title" id="problem-heading">Masalah dan Solusinya</h2>
     <div class="ps-grid">
         <div class="ps-col ps-col--problem" data-reveal>
             {{ pandu("pusing", 72, None, "ps-pandu") }}
-            <h3>Yang sering terjadi</h3>
+            <h3>Masalahnya</h3>
             <ul>
-                <li>Bolak-balik antar kantin cuma buat cek harga.</li>
-                <li>Uang tinggal Rp 12.000, bingung bisa makan apa.</li>
-                <li>Sudah antre, ternyata minumnya beda kantin.</li>
+                <li>Harga menu tersebar di banyak stan pada {{ metrics.canteen_count }} kantin, dan tidak ada satu daftar yang bisa dicek sebelum berangkat.</li>
+                <li>Dengan uang terbatas, sulit menghitung sendiri pasangan makanan dan minuman yang masih cukup.</li>
+                <li>Makanan dan minuman yang cocok sering ada di kantin berbeda, jadi waktu istirahat habis di jalan.</li>
             </ul>
         </div>
         <div class="ps-col ps-col--answer" data-reveal style="--i:1">
             {{ pandu("semangat", 72, None, "ps-pandu") }}
-            <h3>Yang MakSi lakukan</h3>
+            <h3>Solusi MakSi</h3>
             <ul>
-                <li>Harga semua stan ada di satu tempat.</li>
-                <li>Ketik uangmu, langsung dapat paket yang muat.</li>
-                <li>Makanan dan minuman satu paket selalu satu kantin.</li>
+                <li>Menu dan harga dari tiap stan dikumpulkan dalam satu daftar yang dicek langsung oleh tim.</li>
+                <li>MakSi menghitung semua pasangan menu yang muat di uangmu, lalu mengurutkannya dari yang paling mengenyangkan.</li>
+                <li>Makanan dan minuman dalam satu paket selalu dari kantin yang sama.</li>
             </ul>
         </div>
     </div>
@@ -152,7 +152,7 @@
 
 <section class="about-section" id="tim" aria-labelledby="team-heading">
     <h2 class="section-title" id="team-heading">Tim Kami</h2>
-    <p class="page-sub muted">Kelompok 5, Dasar-Dasar Pemrograman 1, Fasilkom Universitas Indonesia</p>
+    <p class="page-sub muted">{{ TEAM_NAME }} · Kelompok 5, Dasar-Dasar Pemrograman 1, Fasilkom Universitas Indonesia</p>
     <div class="team-grid">
         {% for m in team %}
         <article class="team-card" data-tilt data-reveal style="--i:{{ loop.index0 }}">
@@ -170,7 +170,12 @@
                 <h3 class="team-name">{{ m.name }}</h3>
                 <p class="team-role">{{ m.role }}</p>
                 <p>{{ m.line }}</p>
-                <p class="team-npm tabular-nums">NPM {{ m.npm }}</p>
+                {% set labels = {"github": "GitHub", "instagram": "Instagram", "linkedin": "LinkedIn"} %}
+                <ul class="team-links">
+                    {% for kind, url in m.links.items() if url %}
+                    <li><a class="team-link" href="{{ url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ labels[kind] }} {{ m.name }}">{{ icon(kind, 20) }}</a></li>
+                    {% endfor %}
+                </ul>
             </div>
         </article>
         {% endfor %}

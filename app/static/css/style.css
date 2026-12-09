@@ -122,17 +122,27 @@ p { line-height: 1.6; }
 .brand-word { font-family: var(--font-pixel); font-weight: 700; font-size: var(--t-lg); line-height: 1; }
 .maksi-mark { image-rendering: pixelated; flex-shrink: 0; }
 .nav { display: flex; align-items: center; gap: 4px; }
+.nav { align-self: stretch; align-items: flex-end; }
+.nav > li:last-child { align-self: center; }
+/* Tab piksel: menu aktif jadi tab kuning bersudut tangga yang duduk di garis bawah navbar */
 .nav-link {
-    position: relative; display: inline-flex; align-items: center; height: 40px; padding: 0 12px;
-    border-radius: var(--r-sm); text-decoration: none; color: var(--ink-2); font-weight: 600;
+    display: inline-flex; align-items: center; height: 44px; padding: 0 14px;
+    border: var(--edge); border-color: transparent; border-bottom: 0; text-decoration: none; color: var(--ink-2); font-weight: 600;
+    clip-path: polygon(0 4px, 4px 4px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px, 100% 100%, 0 100%);
     transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease);
 }
 .nav-link:hover { background: var(--surface-2); color: var(--ink); }
-.nav-link[aria-current="page"] { color: var(--ink); }
-.nav-link[aria-current="page"]::after {
-    content: ""; position: absolute; left: 12px; right: 12px; bottom: 4px; height: 4px;
-    background: var(--yellow); border-radius: var(--r-sm);
+.nav-link[aria-current="page"] { background: var(--yellow); color: var(--on-yellow); border-color: var(--edge-color); }
+/* Strip berjalan di atas navbar; ikut tergulir, jadi navbar lengket tetap setinggi 56px */
+.ticker { overflow: hidden; background: var(--yellow); color: var(--on-yellow); border-bottom: var(--edge); font-family: var(--font-pixel); font-size: var(--t-xs); line-height: 28px; white-space: nowrap; }
+.ticker-track { display: flex; width: max-content; }
+.ticker-track span { padding-inline: 20px; }
+.ticker-track span::before { content: "■"; margin-right: 20px; font-size: 8px; vertical-align: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+    .ticker-track { animation: maksi-ticker 40s linear infinite; }
+    .ticker:hover .ticker-track { animation-play-state: paused; }
 }
+@keyframes maksi-ticker { to { transform: translateX(-50%); } }
 .theme-toggle {
     display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 40px; margin-left: 4px;
     border: var(--edge); border-radius: var(--r-md); background: var(--paper); color: var(--ink);
@@ -410,6 +420,10 @@ details[open] > summary .more-chevron { transform: rotate(180deg); }
     animation: maksi-nota-in 0.32s var(--ease) both; animation-delay: calc(var(--i, 0) * 70ms);
 }
 .nota-lead { box-shadow: inset 0 8px 0 var(--yellow); }
+/* Nota satu baris sama tinggi: daftar menu mengisi ruang, total dan sisa sejajar di bawah */
+.nota { display: flex; flex-direction: column; }
+.nota .nota-items { flex: 1; border-bottom: 2px dashed var(--edge-color); }
+.nota .nota-item:last-child { border-bottom: 0; }
 .nota-head { display: flex; flex-direction: column; gap: 4px; padding-bottom: 12px; border-bottom: 2px dashed var(--edge-color); }
 .nota-label { font-weight: 700; font-size: var(--t-md); }
 .nota-place { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-sm); color: var(--ink-3); }
@@ -572,7 +586,14 @@ a.nota-place:hover .nota-place-arrow, a.nota-place:focus-visible .nota-place-arr
 .team-name { font-size: var(--t-md); font-weight: 800; }
 .team-role { font-size: var(--t-sm); color: var(--ink-2); }
 .team-card p { font-size: var(--t-sm); color: var(--ink-2); }
-.team-npm { margin-top: auto; font-size: var(--t-xs); color: var(--ink-3); }
+.team-links { margin-top: auto; padding-top: 6px; display: flex; gap: 8px; list-style: none; }
+.team-link {
+    display: grid; place-items: center; width: 44px; height: 44px; color: var(--ink);
+    background: var(--surface); border: var(--edge); border-radius: var(--r-md); box-shadow: var(--hard-sm);
+    transition: transform var(--fast) var(--ease), box-shadow var(--fast) var(--ease), background var(--fast) var(--ease);
+}
+.team-link:hover { background: var(--yellow); color: var(--on-yellow); }
+.team-link:active { transform: translate(3px, 3px); box-shadow: none; }
 
 .faq { display: grid; gap: 10px; margin-top: 16px; max-width: 46rem; }
 .faq-item summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: var(--tap); padding: 12px 16px; font-weight: 700; cursor: pointer; list-style: none; }
@@ -711,7 +732,6 @@ html.is-loading .page-progress { opacity: 1; animation: maksi-progress 2.4s cubi
     .brand-word { font-size: var(--t-md); }
     .nav { gap: 0; }
     .nav-link { padding: 0 8px; }
-    .nav-link[aria-current="page"]::after { left: 8px; right: 8px; }
     .theme-toggle { margin-left: 2px; width: 40px; }
 }
 @media (max-width: 369px) { .brand-word { display: none; } }
@@ -757,7 +777,7 @@ html.is-loading .page-progress { opacity: 1; animation: maksi-progress 2.4s cubi
     .search { flex: 1; }
     .canteen-row { flex-direction: row; justify-content: space-between; align-items: center; padding: 16px 8px; }
     .canteen-meta { flex-direction: column; align-items: flex-end; gap: 2px; flex-shrink: 0; }
-    .nota-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+    .nota-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .merchants { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .refine-grid { grid-template-columns: repeat(3, 1fr); }
     .actions { flex-direction: row; flex-wrap: wrap; }

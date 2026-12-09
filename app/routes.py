@@ -311,27 +311,41 @@ def merchants_catalog():
 
 
 # Foto tim: taruh bhre/naisya/johannes(.webp/.jpg/.png) di app/static/img/team/. Tanpa file, kartu memakai inisial.
-TEAM: List[Dict[str, str]] = [
+# Tautan yang dikosongkan tidak ditampilkan.
+TEAM_NAME = "Tim Seribu Perak"
+TEAM: List[Dict[str, Any]] = [
     {
         "name": "Bhre Nabil Faeyza",
-        "role": "Logika hitung dan pengujian",
-        "line": "Menulis cara MakSi menyusun paket dan menghitung sisa uang, beserta tes otomatisnya.",
-        "npm": "2606887563",
+        "role": "Ketua · Logika hitung dan pengujian",
+        "line": "Merancang cara MakSi memilih paket terbaik dari uangmu, lalu menulis tes otomatis supaya hitungannya selalu benar.",
         "photo": "img/team/bhre",
+        "links": {
+            "github": "https://github.com/BhreKheley",
+            "instagram": "https://www.instagram.com/bhrenabil",
+            "linkedin": "https://www.linkedin.com/in/bhrenabil/",
+        },
     },
     {
         "name": "Naisya Alikha Putri",
-        "role": "Data kantin dan alur layar",
-        "line": "Mendata stan, menu, dan harga di kantin UI, lalu memastikan datanya valid sebelum dipakai.",
-        "npm": "2606888276",
+        "role": "Data dan desain UX",
+        "line": "Mengumpulkan menu dan harga langsung dari kantin, menjaga datanya rapi, dan merancang tampilan serta teks aplikasi.",
         "photo": "img/team/naisya",
+        "links": {
+            "github": "https://github.com/naisyaalika",
+            "instagram": "https://www.instagram.com/naisyaalikhaa",
+            "linkedin": "https://www.linkedin.com/in/naisya-alikha-putri-b64805428/",
+        },
     },
     {
         "name": "Johannes Praba Aji",
-        "role": "Tampilan web dan rilis",
-        "line": "Membangun halaman web dan tampilannya di HP, serta pengecekan otomatis di setiap perubahan kode.",
-        "npm": "2606748465",
+        "role": "Pengembangan web dan rilis",
+        "line": "Membangun aplikasi web agar nyaman di HP maupun laptop, serta menyiapkan pengujian dan rilis otomatis tiap ada perubahan.",
         "photo": "img/team/johannes",
+        "links": {
+            "github": "https://github.com/Ojokz",
+            "instagram": "https://www.instagram.com/ojokz",
+            "linkedin": "https://www.linkedin.com/in/johannes-praba-aji-25627a281/",
+        },
     },
 ]
 
@@ -350,7 +364,7 @@ def about():
     )
 
 
-def _team_with_photos() -> List[Dict[str, str]]:
+def _team_with_photos() -> List[Dict[str, Any]]:
     """Pakai foto anggota kalau filenya ada di static/img/team (jpg, webp, atau png)."""
     team = []
     for member in TEAM:

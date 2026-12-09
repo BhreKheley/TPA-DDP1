@@ -125,9 +125,26 @@ def create_app(test_config: Optional[Dict[str, Any]] = None) -> Flask:
     app.clear_data_cache = lambda: cache.pop("merchants", None)
 
     # Register routes blueprint
-    from app.routes import TEAM, main_bp
+    from app.routes import TEAM, TEAM_NAME, main_bp
     app.register_blueprint(main_bp)
     app.jinja_env.globals["TEAM"] = TEAM  # footer dan halaman Tentang memakai data tim yang sama
+    app.jinja_env.globals["TEAM_NAME"] = TEAM_NAME
+
+    @app.context_processor
+    def ticker():
+        """Angka untuk strip berjalan di atas navbar, diambil dari data yang sedang dipakai."""
+        try:
+            merchants = get_merchants()
+        except Exception:
+            return {"ticker": None}  # halaman galat tetap tampil walau data gagal dibaca
+        prices = [it.price for m in merchants for it in m.items if it.is_available]
+        if not prices:
+            return {"ticker": None}
+        return {"ticker": {
+            "canteens": len({m.canteen_name for m in merchants}),
+            "menus": len(prices),
+            "cheapest": min(prices),
+        }}
     from app.admin import admin_bp
     app.register_blueprint(admin_bp)
 

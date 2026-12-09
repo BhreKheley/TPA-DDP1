@@ -145,3 +145,11 @@ def test_duplicate_item_ids_are_rejected():
     ]
     with pytest.raises(DataValidationError):
         parse_merchants(data)
+
+
+def test_ticker_shows_real_numbers_and_nav_says_profil():
+    from app import create_app
+
+    html = create_app({"TESTING": True}).test_client().get("/").get_data(as_text=True)
+    assert "menu siap dipilih" in html and "built-in method" not in html
+    assert ">Profil</a>" in html
