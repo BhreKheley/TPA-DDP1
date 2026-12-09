@@ -11,6 +11,7 @@ inti (core/budget.py). Bertanggung jawab atas:
 Kontributor:
 - Johannes Praba Aji (NPM: 2606748465) - Pengembang Utama Web App & CI/CD
 - Bhre Nabil Faeyza (NPM: 2606887563) - Reviewer PR #3 & Integrasi Logika
+- Naisya Alikha Putri (NPM: 2606888276) - Data Kantin 
 """
 
 import os
@@ -26,7 +27,7 @@ from flask import (
 )
 
 from core.budget import recommend_meals
-from core.loader import canteen_matches
+from core.loader import OLD_CANTEEN_NAMES, canteen_matches
 from .pandu import result_mood
 
 # Inisialisasi Blueprint Flask untuk modularitas rute aplikasi
@@ -149,6 +150,15 @@ def _resolve_dining_mode(source) -> tuple[bool, bool, str]:
     return require_combo, False, active_mode
 
 
+def _match_canteen(query: str, merchants) -> List[Any]:
+    """Stan di kantin yang dicari. ID kantin yang persis sama menang, supaya "fasilkom"
+    tidak ikut menyeret kantin lain yang namanya memuat kata Fasilkom."""
+    q = query.strip().lower()
+    q = OLD_CANTEEN_NAMES.get(q, q)
+    by_id = [m for m in merchants if m.canteen_id.lower() == q]
+    return by_id or [m for m in merchants if canteen_matches(q, m.canteen_name) or canteen_matches(q, m.faculty)]
+
+
 def _compute_dataset_metrics(merchants) -> Dict[str, int]:
     """Menghitung metrik terverifikasi langsung dari dataset aktif (tanpa angka fiktif)."""
     canteens = {m.canteen_name for m in merchants}
@@ -211,7 +221,9 @@ def index():
     merchants = current_app.get_merchants()
     canteen = request.args.get("canteen", "").strip()
     names = _extract_canteen_list(merchants)
-    match = canteen if canteen in names else next((n for n in names if canteen and canteen_matches(canteen, n)), "")
+    match = canteen if canteen in names else (
+        min((m.canteen_name for m in _match_canteen(canteen, merchants)), default="") if canteen else ""
+    )
     form = {"canteen": match} if match else {}
     return _render_home(merchants, form=form)
 
@@ -280,14 +292,7 @@ def merchants_catalog():
     canteens = _extract_canteen_list(merchants)
     selected_canteen = request.args.get("canteen", "").strip()
 
-    if selected_canteen:
-        q = selected_canteen.lower()
-        filtered_merchants = [
-            m for m in merchants
-            if q == m.canteen_id.lower() or canteen_matches(q, m.canteen_name) or canteen_matches(q, m.faculty)
-        ]
-    else:
-        filtered_merchants = merchants
+    filtered_merchants = _match_canteen(selected_canteen, merchants) if selected_canteen else merchants
 
     # Tab yang menyala: kantin yang tersaring, kalau hanya satu (link beranda memakai ID, misalnya texas)
     shown_canteens = {m.canteen_name for m in filtered_merchants}
