@@ -266,3 +266,22 @@ class TestRecommendMeals:
         assert len(result.recommendations) > 0
         for c in result.recommendations:
             assert c.total_cost <= 10_000_000
+
+
+def test_hemat_label_only_goes_to_a_package_cheaper_than_the_top_one():
+    """Paket "Paling hemat" harus lebih murah dari paket teratas; kalau tidak ada, tidak ada label hemat."""
+    from core.loader import Category, MenuItem
+    from core.budget import recommend_meals
+
+    def item(i, cat, price, score):
+        return MenuItem(i, i, cat, price, score, frozenset(), "m", "M", "K", "F")
+
+    items = [item("f1", Category.FOOD, 8000, 90), item("f2", Category.FOOD, 9000, 60),
+             item("b1", Category.BEVERAGE, 2000, 40), item("b2", Category.BEVERAGE, 3000, 30)]
+    recs = recommend_meals(items, 20000).recommendations
+    top = recs[0]
+    assert top.package_type == "optimal"
+    for c in recs[1:]:
+        if c.package_type == "hemat":
+            assert c.total_cost < top.total_cost
+    assert all(c.package_type != "hemat" for c in recs if c.total_cost >= top.total_cost)
