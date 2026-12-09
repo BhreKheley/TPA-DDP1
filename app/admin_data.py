@@ -1,0 +1,377 @@
+"""Admin pages for canteens, stalls and menus. Every write goes through core.db, which checks the
+row's version (so two admins never overwrite each other) and logs the change for the history page."""
+
+import json
+import re
+from datetime import datetime, timedelta, timezone
+from typing import Any, Callable, Dict, List, Optional
+
+from flask import abort, current_app, flash, g, redirect, render_template, request, url_for
+from sqlalchemy import select
+from sqlalchemy import update as sa_update
+from sqlalchemy.exc import IntegrityError
+
+from app.admin import CATEGORIES, TAGS, admin_bp, back, db, load_all, paginate
+from app.routes import maps_urls, parse_budget
+from core.db import Blocked, Conflict, audit_log, canteens, insert, items, merchants, remove, row, set_active, update
+
+LIMITS = {"name": 120, "faculty": 120, "map_query": 200, "description": 1000}
+STATUSES = [("active", "Aktif"), ("inactive", "Nonaktif")]
+
+
+def _write(change: Callable[[Any], None]) -> Optional[str]:
+    """Run one change in one transaction. Returns a message for the admin, or None when saved."""
+    try:
+        with db() as conn:
+            change(conn)
+    except (Conflict, Blocked) as err:
+        return str(err)
+    except IntegrityError:
+        return "Data bentrok dengan data lain: nama atau ID sudah dipakai, atau induknya sudah dihapus."
+    current_app.clear_data_cache()
+    return None
+
+
+def _text(form, key: str, errors: List[str], label: str, required: bool = True) -> str:
+    value = form.get(key, "").strip()
+    if required and not value:
+        errors.append(f"{label} wajib diisi.")
+    if len(value) > LIMITS[key]:
+        errors.append(f"{label} paling banyak {LIMITS[key]} huruf.")
+    return value
+
+
+def _number(raw: str, lo: float, hi: float, errors: List[str], message: str):
+    try:
+        value = float(raw.strip().replace(",", "."))
+        if lo <= value <= hi:
+            return value
+    except ValueError:
+        pass
+    errors.append(message)
+    return raw
+
+
+def _slug(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "_", text.lower()).strip("_") or "baru"
+
+
+def _unique(base: str, taken: set) -> str:
+    if base not in taken:
+        return base
+    n = 1
+    while f"{base}_{n}" in taken:
+        n += 1
+    return f"{base}_{n}"
+
+
+def _taken(table, rows: List[Dict[str, Any]]) -> set:
+    """IDs a new row may not take: current ones, any the history ever named (so an old undo never hits
+    a new row), and "new", which the URLs use for the add form."""
+    with db() as conn:
+        logged = conn.execute(select(audit_log.c.entity_id).where(audit_log.c.entity == table.name)).scalars()
+        return {r["id"] for r in rows} | set(logged) | {"new"}
+
+
+def _stamp(conn, merchant_id: str) -> None:
+    """Record today (WIB) as the day the stall's data was checked. Not a form field, so no version bump."""
+    today = datetime.now(timezone(timedelta(hours=7))).date().isoformat()
+    conn.execute(sa_update(merchants).where(merchants.c.id == merchant_id).values(checked_at=today))
+
+
+def _status_ok(r: Dict[str, Any], status: str) -> bool:
+    if status in ("active", "inactive"):
+        return r["is_active"] == (status == "active")
+    if status in ("available", "soldout"):
+        return r["is_active"] and r["is_available"] == (status == "available")
+    return True
+
+
+def _toggle_active(table, key: str, what: str, fallback: str):
+    active = request.form.get("active") == "1"
+    error = _write(lambda conn: set_active(conn, table, key, active, request.form.get("version", 0, type=int),
+                                           g.admin["username"]))
+    flash(error or f"{what} {'diaktifkan' if active else 'dinonaktifkan'}.")
+    return back(fallback)
+
+
+def _remove(table, key: str, what: str, fallback: str):
+    error = _write(lambda conn: remove(conn, table, key, request.form.get("version", 0, type=int), g.admin["username"]))
+    flash(error or f"{what} dihapus permanen. Bisa dikembalikan dari Riwayat.")
+    return back(fallback)
+
+
+# ---- Kantin -----------------------------------------------------------------------------------
+
+def _canteen_rows(everything) -> List[Dict[str, Any]]:
+    rows = {c["id"]: dict(c, merchant_count=0, total_items=0, available_items=0, min_price=None)
+            for c in everything["canteens"]}
+    owner = {m["id"]: m["canteen_id"] for m in everything["merchants"]}
+    for m in everything["merchants"]:
+        rows[m["canteen_id"]]["merchant_count"] += 1
+    for it in everything["items"]:
+        c = rows[owner[it["merchant_id"]]]
+        c["total_items"] += 1
+        if it["is_active"] and it["is_available"]:
+            c["available_items"] += 1
+            c["min_price"] = it["price"] if c["min_price"] is None else min(c["min_price"], it["price"])
+    return sorted(rows.values(), key=lambda c: c["name"].lower())
+
+
+@admin_bp.route("/canteens")
+def canteens_list():
+    with db() as conn:
+        rows = _canteen_rows(load_all(conn))
+    q, status = request.args.get("q", "").strip().lower(), request.args.get("status", "")
+    rows = [c for c in rows if (not q or q in f"{c['name']} {c['faculty']}".lower()) and _status_ok(c, status)]
+    return render_template("admin/canteens.html", pager=paginate(rows), statuses=STATUSES)
+
+
+@admin_bp.route("/canteen/<canteen_id>", methods=["GET", "POST"])
+def canteen(canteen_id: str):
+    with db() as conn:
+        everything = load_all(conn)
+    info = next((c for c in _canteen_rows(everything) if c["id"] == canteen_id), None)
+    if info is None and canteen_id != "new":
+        abort(404)
+    info = info or {"id": "", "name": "", "faculty": "", "map_query": "", "is_active": True, "version": 0,
+                    "merchant_count": 0, "total_items": 0}
+    errors: List[str] = []
+    if request.method == "POST":
+        f = request.form
+        values = {"name": _text(f, "name", errors, "Nama kantin"), "faculty": _text(f, "faculty", errors, "Fakultas"),
+                  "map_query": _text(f, "map_query", errors, "Posisi peta", required=False)}
+        if any(c["name"].lower() == values["name"].lower() and c["id"] != info["id"] for c in everything["canteens"]):
+            errors.append(f"Nama kantin \"{values['name']}\" sudah dipakai kantin lain.")
+        if not errors:
+            user, version = g.admin["username"], f.get("version", 0, type=int)
+            if info["id"]:
+                error = _write(lambda conn: update(conn, canteens, info["id"], values, version, user))
+            else:
+                new_id = _unique(_slug(values["name"]), _taken(canteens, everything["canteens"]))
+                error = _write(lambda conn: insert(conn, canteens, dict(
+                    values, id=new_id, position=len(everything["canteens"])), user))
+            if error is None:
+                flash(f"Kantin {values['name']} tersimpan.")
+                return redirect(url_for("admin.canteens_list"))
+            errors.append(error)
+        info = dict(info, **values, version=f.get("version", 0, type=int))
+    maps = maps_urls(info["id"], info["name"], info["map_query"]) if info["id"] else None
+    return render_template("admin/canteen.html", canteen=info, maps=maps, errors=errors), 400 if errors else 200
+
+
+@admin_bp.route("/canteen/<canteen_id>/active", methods=["POST"])
+def canteen_active(canteen_id: str):
+    return _toggle_active(canteens, canteen_id, "Kantin", "admin.canteens_list")
+
+
+@admin_bp.route("/canteen/<canteen_id>/delete", methods=["POST"])
+def canteen_delete(canteen_id: str):
+    return _remove(canteens, canteen_id, "Kantin", "admin.canteens_list")
+
+
+# ---- Stan -------------------------------------------------------------------------------------
+
+def _merchant_rows(everything) -> List[Dict[str, Any]]:
+    by_canteen = {c["id"]: c for c in everything["canteens"]}
+    rows = {m["id"]: dict(m, canteen_name=by_canteen[m["canteen_id"]]["name"],
+                          canteen_active=by_canteen[m["canteen_id"]]["is_active"], total_items=0, soldout=0)
+            for m in everything["merchants"]}
+    for it in everything["items"]:
+        if it["is_active"]:
+            rows[it["merchant_id"]]["total_items"] += 1
+            rows[it["merchant_id"]]["soldout"] += not it["is_available"]
+    return sorted(rows.values(), key=lambda m: (m["canteen_name"].lower(), m["name"].lower()))
+
+
+@admin_bp.route("/merchants")
+def merchants_list():
+    with db() as conn:
+        everything = load_all(conn)
+    a = request.args
+    q, status = a.get("q", "").strip().lower(), a.get("status", "")
+    rows = [m for m in _merchant_rows(everything)
+            if (not q or q in m["name"].lower()) and (not a.get("canteen") or m["canteen_id"] == a["canteen"])
+            and _status_ok(m, status)]
+    return render_template("admin/merchants.html", pager=paginate(rows), statuses=STATUSES,
+                           canteens=sorted(everything["canteens"], key=lambda c: c["name"].lower()))
+
+
+@admin_bp.route("/merchant/<merchant_id>", methods=["GET", "POST"])
+def merchant(merchant_id: str):
+    with db() as conn:
+        everything = load_all(conn)
+    info = next((m for m in _merchant_rows(everything) if m["id"] == merchant_id), None)
+    if info is None and merchant_id != "new":
+        abort(404)
+    info = info or {"id": "", "name": "", "canteen_id": request.args.get("canteen", ""), "rating": "",
+                    "description": "", "is_active": True, "version": 0, "total_items": 0}
+    errors: List[str] = []
+    if request.method == "POST":
+        f = request.form
+        values = {"name": _text(f, "name", errors, "Nama stan"),
+                  "description": _text(f, "description", errors, "Deskripsi", required=False),
+                  "canteen_id": f.get("canteen_id", ""),
+                  "rating": _number(f.get("rating", ""), 0, 5, errors, "Rating harus angka 0 sampai 5, misalnya 4.5.")}
+        if values["canteen_id"] not in {c["id"] for c in everything["canteens"]}:
+            errors.append("Pilih kantin.")
+        if not errors:
+            user, version = g.admin["username"], f.get("version", 0, type=int)
+            key = info["id"] or _unique(f"m_{values['canteen_id']}", _taken(merchants, everything["merchants"]))
+
+            def change(conn):
+                if info["id"]:
+                    update(conn, merchants, key, values, version, user)
+                else:
+                    insert(conn, merchants, dict(values, id=key, position=len(everything["merchants"])), user)
+                _stamp(conn, key)
+
+            error = _write(change)
+            if error is None:
+                flash(f"Stan {values['name']} tersimpan." + ("" if info["id"] else " Sekarang tambahkan menunya."))
+                return redirect(url_for("admin.merchants_list") if info["id"]
+                                else url_for("admin.item", item_id="new", merchant=key))
+            errors.append(error)
+        info = dict(info, **values, version=f.get("version", 0, type=int))
+    return render_template("admin/merchant.html", merchant=info, errors=errors,
+                           canteens=sorted(everything["canteens"], key=lambda c: c["name"].lower())), \
+        400 if errors else 200
+
+
+@admin_bp.route("/merchant/<merchant_id>/active", methods=["POST"])
+def merchant_active(merchant_id: str):
+    return _toggle_active(merchants, merchant_id, "Stan", "admin.merchants_list")
+
+
+@admin_bp.route("/merchant/<merchant_id>/delete", methods=["POST"])
+def merchant_delete(merchant_id: str):
+    return _remove(merchants, merchant_id, "Stan", "admin.merchants_list")
+
+
+@admin_bp.route("/merchant/<merchant_id>/restock", methods=["POST"])
+def restock_merchant(merchant_id: str):
+    """Mark every active menu of one stall available again in one click."""
+    def change(conn):
+        stall = row(conn, merchants, merchant_id) or abort(404)
+        for it in conn.execute(items.select().where(items.c.merchant_id == merchant_id, items.c.is_active,
+                                                    items.c.is_available.is_(False))).mappings().all():
+            update(conn, items, it["id"], {"is_available": True}, it["version"], g.admin["username"])
+        _stamp(conn, stall["id"])
+
+    flash(_write(change) or "Semua menu stan ini ditandai tersedia.")
+    return back("admin.merchants_list")
+
+
+# ---- Menu -------------------------------------------------------------------------------------
+
+def _item_rows(everything) -> List[Dict[str, Any]]:
+    stalls = {m["id"]: m for m in _merchant_rows(everything)}
+    labels = dict(CATEGORIES)
+    return sorted((dict(it, merchant_name=stalls[it["merchant_id"]]["name"],
+                        canteen_id=stalls[it["merchant_id"]]["canteen_id"],
+                        canteen_name=stalls[it["merchant_id"]]["canteen_name"],
+                        category_label=labels.get(it["category"], it["category"]),
+                        tags=json.loads(it["dietary_tags"])) for it in everything["items"]),
+                  key=lambda r: (r["canteen_name"].lower(), r["merchant_name"].lower(), r["position"]))
+
+
+@admin_bp.route("/items")
+def items_list():
+    with db() as conn:
+        everything = load_all(conn)
+    a = request.args
+    q = a.get("q", "").strip().lower()
+    rows = [r for r in _item_rows(everything)
+            if (not q or q in f"{r['name']} {r['merchant_name']}".lower())
+            and (not a.get("canteen") or r["canteen_id"] == a["canteen"])
+            and (not a.get("merchant") or r["merchant_id"] == a["merchant"])
+            and (not a.get("category") or r["category"] == a["category"]) and _status_ok(r, a.get("status", ""))]
+    return render_template("admin/items.html", pager=paginate(rows), categories=CATEGORIES,
+                           canteens=sorted(everything["canteens"], key=lambda c: c["name"].lower()),
+                           merchants=_merchant_rows(everything))
+
+
+def _item_from_form(form, errors: List[str]) -> Dict[str, Any]:
+    name = _text(form, "name", errors, "Nama menu")
+    out: Dict[str, Any] = {"name": name, "category": form.get("category", ""),
+                           "description": _text(form, "description", errors, "Deskripsi", required=False),
+                           "is_available": bool(form.get("available")),
+                           "dietary_tags": sorted({t for t in form.getlist("tags") if t in dict(TAGS)})}
+    if out["category"] not in dict(CATEGORIES):
+        errors.append("Pilih kategori.")
+    price, price_error = parse_budget(form.get("price", "").strip())
+    out["price"] = form.get("price", "") if price_error else price
+    if price_error:
+        errors.append("Harga harus angka bulat lebih dari 0, misalnya 12000 atau 12.000.")
+    out["satisfaction_score"] = _number(form.get("satisfaction_score", ""), 0, 100, errors,
+                                        "Skor kepuasan harus angka 0 sampai 100.")
+    calories = form.get("calories", "").strip()
+    out["calories"] = int(calories) if calories.isdigit() else (calories or None)
+    if calories and not calories.isdigit():
+        errors.append("Kalori harus angka bulat atau dikosongkan.")
+    return out
+
+
+@admin_bp.route("/item/<item_id>", methods=["GET", "POST"])
+def item(item_id: str):
+    with db() as conn:
+        everything = load_all(conn)
+    stalls = _merchant_rows(everything)
+    info = next((dict(i, dietary_tags=json.loads(i["dietary_tags"])) for i in everything["items"]
+                 if i["id"] == item_id), None)
+    if info is None and item_id != "new":
+        abort(404)
+    info = info or {"id": "", "merchant_id": request.args.get("merchant", ""), "is_available": True,
+                    "dietary_tags": [], "version": 0}
+    errors: List[str] = []
+    if request.method == "POST":
+        values = _item_from_form(request.form, errors)
+        values["merchant_id"] = request.form.get("merchant_id", "")
+        if values["merchant_id"] not in {m["id"] for m in stalls}:
+            errors.append("Pilih stan.")
+        if not errors:
+            user, version = g.admin["username"], request.form.get("version", 0, type=int)
+            stored = dict(values, dietary_tags=json.dumps(values["dietary_tags"]))
+            key = info["id"] or _unique(f"{values['merchant_id']}_item", _taken(items, everything["items"]))
+
+            def change(conn):
+                if info["id"]:
+                    update(conn, items, key, stored, version, user)
+                    _stamp(conn, info["merchant_id"])
+                else:
+                    insert(conn, items, dict(stored, id=key, position=len(everything["items"])), user)
+                _stamp(conn, values["merchant_id"])
+
+            error = _write(change)
+            if error is None:
+                flash(f"Menu {values['name']} tersimpan.")
+                return redirect(url_for("admin.items_list", merchant=values["merchant_id"]))
+            errors.append(error)
+        info = dict(info, **values, version=request.form.get("version", 0, type=int))
+    return render_template("admin/item.html", item=info, merchants=stalls, categories=CATEGORIES, tags=TAGS,
+                           errors=errors), 400 if errors else 200
+
+
+@admin_bp.route("/item/<item_id>/active", methods=["POST"])
+def item_active(item_id: str):
+    return _toggle_active(items, item_id, "Menu", "admin.items_list")
+
+
+@admin_bp.route("/item/<item_id>/delete", methods=["POST"])
+def item_delete(item_id: str):
+    return _remove(items, item_id, "Menu", "admin.items_list")
+
+
+@admin_bp.route("/item/<item_id>/toggle", methods=["POST"])
+def toggle_item(item_id: str):
+    """Sold out <-> available, the one change made every day."""
+    def change(conn):
+        it = row(conn, items, item_id) or abort(404)
+        update(conn, items, item_id, {"is_available": not it["is_available"]},
+               request.form.get("version", 0, type=int), g.admin["username"])
+        _stamp(conn, it["merchant_id"])
+
+    error = _write(change)
+    if error:
+        flash(error)
+    return back("admin.items_list")

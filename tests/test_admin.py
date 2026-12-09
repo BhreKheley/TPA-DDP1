@@ -1,43 +1,30 @@
-"""Tests for the /admin data dashboard.
+"""Tests for the /admin dashboard on relational tables.
 
-They run against the file store (no DATABASE_URL): a copy of data/merchants.json
-in a temp folder, so the real data file is never touched.
+Each test gets its own SQLite file seeded from data/merchants.json, so the real data is never touched.
 """
 
 import html as html_lib
 import json
 import re
-import shutil
-from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
 from werkzeug.security import generate_password_hash
 
 from app import create_app
+from core.db import admins, canteens, items, merchants, row
 
 REAL_DATA = Path(__file__).resolve().parent.parent / "data" / "merchants.json"
 PASSWORD = "kantin-tes-123"
+OTHER_PASSWORD = "stan-tes-4567"
 
 
 @pytest.fixture
-def data_file(tmp_path):
-    path = tmp_path / "merchants.json"
-    shutil.copy(REAL_DATA, path)
-    return path
-
-
-@pytest.fixture
-def admin_app(data_file, monkeypatch):
-    monkeypatch.delenv("DATABASE_URL", raising=False)
+def admin_app(tmp_path, monkeypatch):
     monkeypatch.delenv("VERCEL", raising=False)
     users = json.dumps({"naisya": generate_password_hash(PASSWORD)})
-    return create_app({
-        "DATA_PATH": str(data_file),
-        "SECRET_KEY": "test-secret",
-        "ADMIN_USERS": users,
-        "DATA_CACHE_SECONDS": 0,
-    })
+    return create_app({"DATABASE_URL": f"sqlite:///{tmp_path / 'admin.db'}", "SECRET_KEY": "test-secret",
+                       "ADMIN_USERS": users, "DATA_CACHE_SECONDS": 0})
 
 
 @pytest.fixture
@@ -49,246 +36,22 @@ def csrf_from(html):
     return re.search(r'name="csrf_token" value="([^"]+)"', html).group(1)
 
 
-def login(client, password=PASSWORD):
+def login(client, name="naisya", password=PASSWORD):
     token = csrf_from(client.get("/admin/login").get_data(as_text=True))
-    return client.post("/admin/login", data={"username": "naisya", "password": password, "csrf_token": token})
+    return client.post("/admin/login", data={"username": name, "password": password, "csrf_token": token})
 
 
-def test_admin_is_off_without_admin_users(data_file):
-    app = create_app({"DATA_PATH": str(data_file), "SECRET_KEY": "x"})
-    assert app.test_client().get("/admin").status_code == 404
+def _post(client, url, **extra):
+    return client.post(url, data={"csrf_token": csrf_from(client.get("/admin").get_data(as_text=True)), **extra})
 
 
-def test_admin_is_off_on_vercel_without_a_database(data_file, monkeypatch):
-    monkeypatch.setenv("VERCEL", "1")
-    monkeypatch.delenv("DATABASE_URL", raising=False)
-    users = json.dumps({"naisya": generate_password_hash(PASSWORD)})
-    app = create_app({"DATA_PATH": str(data_file), "SECRET_KEY": "x", "ADMIN_USERS": users})
-    assert app.test_client().get("/admin").status_code == 404
+def version(app, table, key):
+    with app.store.begin() as conn:
+        return row(conn, table, key)["version"]
 
 
-def test_dashboard_requires_login(client):
-    response = client.get("/admin")
-    assert response.status_code == 302
-    assert "/admin/login" in response.headers["Location"]
-
-
-def test_wrong_password_is_rejected(client):
-    response = login(client, password="salah")
-    assert response.status_code == 401
-    assert client.get("/admin").status_code == 302
-
-
-def test_login_opens_the_dashboard(client):
-    assert login(client).status_code == 302
-    html = client.get("/admin").get_data(as_text=True)
-    assert "naisya" in html and "Menu per kategori" in html
-    assert "Warung Penyetan Mas Brow" in client.get("/admin/merchants").get_data(as_text=True)
-
-
-def test_post_without_csrf_token_is_refused(client):
-    login(client)
-    response = client.post("/admin/merchant/m_dallas_01", data={"name": "Diubah"})
-    assert response.status_code == 400
-
-
-def test_toggle_marks_item_sold_out_on_the_public_site(client, data_file):
-    login(client)
-    token = csrf_from(client.get("/admin").get_data(as_text=True))
-    response = client.post("/admin/item/m_dallas_01/dallas_food_01/toggle", data={"csrf_token": token})
-    assert response.status_code == 302
-    saved = json.loads(data_file.read_text(encoding="utf-8"))
-    item = next(i for m in saved if m["id"] == "m_dallas_01" for i in m["items"] if i["id"] == "dallas_food_01")
-    assert item["is_available"] is False
-    assert "habis" in client.get("/merchants").get_data(as_text=True)
-
-
-def test_edit_merchant_adds_a_menu_item(client, data_file):
-    login(client)
-    page = client.get("/admin/merchant/m_dallas_01").get_data(as_text=True)
-    form = form_fields(page)
-    blank = next(i for i in range(50) if f"items-{i}-name" in form and not form[f"items-{i}-name"])
-    form[f"items-{blank}-name"] = "Es Kelapa Muda"
-    form[f"items-{blank}-category"] = "beverage"
-    form[f"items-{blank}-price"] = "6.000"
-    form[f"items-{blank}-satisfaction_score"] = "70"
-    response = client.post("/admin/merchant/m_dallas_01", data=form)
-    assert response.status_code == 302
-    saved = json.loads(data_file.read_text(encoding="utf-8"))
-    names = {i["name"]: i for m in saved if m["id"] == "m_dallas_01" for i in m["items"]}
-    assert names["Es Kelapa Muda"]["price"] == 6000
-    assert "Es Kelapa Muda" in client.get("/merchants").get_data(as_text=True)
-
-
-def test_saving_unchanged_form_keeps_every_field(client, data_file):
-    before = {m["id"]: m for m in json.loads(data_file.read_text(encoding="utf-8"))}
-    login(client)
-    for merchant_id in before:
-        form = form_fields(client.get(f"/admin/merchant/{merchant_id}").get_data(as_text=True))
-        assert client.post(f"/admin/merchant/{merchant_id}", data=form).status_code == 302
-    after = {m["id"]: m for m in json.loads(data_file.read_text(encoding="utf-8"))}
-    for merchant_id, merchant in before.items():
-        for key in ("name", "canteen_id", "canteen_name", "faculty", "rating", "description"):
-            assert after[merchant_id][key] == merchant[key], (merchant_id, key)
-        old_items = {i["id"]: i for i in merchant["items"]}
-        new_items = {i["id"]: i for i in after[merchant_id]["items"]}
-        assert old_items.keys() == new_items.keys()
-        for item_id, item in old_items.items():
-            for key in ("name", "category", "price", "satisfaction_score", "calories", "description", "is_available"):
-                assert new_items[item_id].get(key) == item.get(key), (item_id, key)
-            assert sorted(new_items[item_id]["dietary_tags"]) == sorted(item["dietary_tags"]), item_id
-
-
-def test_invalid_price_is_shown_and_nothing_is_saved(client, data_file):
-    before = data_file.read_text(encoding="utf-8")
-    login(client)
-    form = form_fields(client.get("/admin/merchant/m_dallas_01").get_data(as_text=True))
-    form["items-0-price"] = "-500"
-    response = client.post("/admin/merchant/m_dallas_01", data=form)
-    assert response.status_code == 400
-    assert "harga" in response.get_data(as_text=True).lower()
-    assert data_file.read_text(encoding="utf-8") == before
-
-
-def test_new_merchant_in_an_existing_canteen(client, data_file):
-    login(client)
-    form = form_fields(client.get("/admin/merchant/new").get_data(as_text=True))
-    form.update({
-        "name": "Kedai Tes Baru",
-        "canteen_id": "kansas",
-        "rating": "4.2",
-        "items-0-name": "Nasi Uduk",
-        "items-0-category": "food",
-        "items-0-price": "10000",
-        "items-0-satisfaction_score": "75",
-    })
-    assert client.post("/admin/merchant/new", data=form).status_code == 302
-    saved = json.loads(data_file.read_text(encoding="utf-8"))
-    merchant = next(m for m in saved if m["name"] == "Kedai Tes Baru")
-    assert merchant["canteen_name"] == "Kansas (Kantin Sastra)"
-    assert len({m["id"] for m in saved}) == len(saved), "merchant ids stay unique"
-
-
-def _new_stall_form(client, **extra):
-    form = form_fields(client.get("/admin/merchant/new").get_data(as_text=True))
-    form.update({
-        "name": "Kedai Tes Baru",
-        "canteen_id": "kansas",
-        "rating": "4.2",
-        "items-0-name": "Nasi Uduk",
-        "items-0-category": "food",
-        "items-0-price": "10000",
-        "items-0-satisfaction_score": "75",
-    }, **extra)
-    return form
-
-
-def test_two_admins_adding_a_stall_at_once_never_erase_each_other(client, admin_app, data_file):
-    """Admin lain keburu menyimpan stan baru dengan ID yang sama: simpanan kedua ditolak, bukan menimpa."""
-    login(client)
-    form = _new_stall_form(client)
-    store = admin_app.store
-    real_update = store.update
-
-    def racing_update(change, author, note):
-        def other_admin_first(current):
-            taken = {m["id"] for m in current}
-            n = 1
-            while f"m_kansas_{n}" in taken:
-                n += 1
-            rival = dict(current[0], id=f"m_kansas_{n}", name="Stan Admin Lain", items=[
-                dict(current[0]["items"][0], id="rival_item_1")])
-            return change(current + [rival])
-        store.update = real_update
-        return real_update(other_admin_first, author, note)
-
-    store.update = racing_update
-    assert client.post("/admin/merchant/new", data=form).status_code == 400
-    saved = json.loads(data_file.read_text(encoding="utf-8"))
-    assert not any(m["name"] == "Stan Admin Lain" for m in saved), "nothing was saved"
-    assert client.post("/admin/merchant/new", data=_new_stall_form(client)).status_code == 302
-
-
-def test_new_canteen_cannot_reuse_an_existing_canteen_id(client, data_file):
-    login(client)
-    before = data_file.read_text(encoding="utf-8")
-    form = _new_stall_form(client, canteen_id="__new__", new_canteen_name="Kansas", new_faculty="FIB UI")
-    response = client.post("/admin/merchant/new", data=form)
-    assert response.status_code == 400
-    assert "sudah ada" in response.get_data(as_text=True)
-    assert data_file.read_text(encoding="utf-8") == before
-
-
-def test_restock_merchant_marks_all_items_available(client, data_file):
-    login(client)
-    token = csrf_from(client.get("/admin").get_data(as_text=True))
-    client.post("/admin/item/m_dallas_01/dallas_food_01/toggle", data={"csrf_token": token})
-    saved_mid = json.loads(data_file.read_text(encoding="utf-8"))
-    item_mid = next(
-        i for m in saved_mid if m["id"] == "m_dallas_01"
-        for i in m["items"] if i["id"] == "dallas_food_01"
-    )
-    assert item_mid["is_available"] is False
-
-    token = csrf_from(client.get("/admin").get_data(as_text=True))
-    res = client.post("/admin/merchant/m_dallas_01/restock", data={"csrf_token": token})
-    assert res.status_code == 302
-    saved_after = json.loads(data_file.read_text(encoding="utf-8"))
-    merchant_after = next(m for m in saved_after if m["id"] == "m_dallas_01")
-    assert all(i["is_available"] is True for i in merchant_after["items"])
-
-
-def _saved(data_file):
-    return {m["id"]: m for m in json.loads(data_file.read_text(encoding="utf-8"))}
-
-
-def _wib_today():
-    return datetime.now(timezone(timedelta(hours=7))).date().isoformat()
-
-
-def test_toggle_stamps_checked_at(client, data_file):
-    login(client)
-    token = csrf_from(client.get("/admin").get_data(as_text=True))
-    client.post("/admin/item/m_dallas_01/dallas_food_01/toggle", data={"csrf_token": token})
-    saved = _saved(data_file)
-    assert saved["m_dallas_01"]["checked_at"] == _wib_today()
-    assert "checked_at" not in saved["m_fasilkom_01"]
-
-
-def test_form_save_and_restock_stamp_checked_at(client, data_file):
-    login(client)
-    form = form_fields(client.get("/admin/merchant/m_dallas_01").get_data(as_text=True))
-    client.post("/admin/merchant/m_dallas_01", data=form)
-    assert _saved(data_file)["m_dallas_01"]["checked_at"] == _wib_today()
-
-    token = csrf_from(client.get("/admin").get_data(as_text=True))
-    client.post("/admin/merchant/m_fasilkom_01/restock", data={"csrf_token": token})
-    assert _saved(data_file)["m_fasilkom_01"]["checked_at"] == _wib_today()
-
-
-def test_restore_keeps_old_dates(client, admin_app, data_file, monkeypatch):
-    # The file store keeps no history, so hand the restore route an old snapshot.
-    old = json.loads(data_file.read_text(encoding="utf-8"))
-    monkeypatch.setattr(admin_app.store, "version", lambda version_id: old)
-    login(client)
-    token = csrf_from(client.get("/admin").get_data(as_text=True))
-    client.post("/admin/item/m_dallas_01/dallas_food_01/toggle", data={"csrf_token": token})
-    assert "checked_at" in _saved(data_file)["m_dallas_01"]
-
-    token = csrf_from(client.get("/admin").get_data(as_text=True))
-    response = client.post("/admin/versions/1/restore", data={"csrf_token": token})
-    assert response.status_code == 302
-    assert "checked_at" not in _saved(data_file)["m_dallas_01"]
-
-
-def test_export_csv_returns_menu_rows(client):
-    login(client)
-    res = client.get("/admin/export.csv")
-    assert res.status_code == 200
-    assert "text/csv" in res.content_type
-    body = res.get_data(as_text=True)
-    assert "canteen_id,canteen_name,faculty" in body
-    assert "Warung Penyetan Mas Brow" in body
+def public(app):
+    return app.store.latest()
 
 
 def form_fields(html):
@@ -306,15 +69,110 @@ def form_fields(html):
                 fields.setdefault(name, []).append(html_lib.unescape(value.group(1)) if value else "on")
             continue
         if tag.startswith("<select"):
-            # Like a browser: the selected option, else the first one
             chosen = re.search(r'<option value="([^"]*)"[^>]*selected', tag) or re.search(r'<option value="([^"]*)"', tag)
             fields[name] = html_lib.unescape(chosen.group(1)) if chosen else ""
-        elif tag.startswith("<textarea"):
-            fields[name] = html_lib.unescape(re.search(r">(.*?)</textarea>", tag, re.S).group(1))
         else:
             value = re.search(r'value="([^"]*)"', tag)
             fields[name] = html_lib.unescape(value.group(1)) if value else ""
     return fields
+
+
+def make_account(client, name, role, password=OTHER_PASSWORD):
+    return _post(client, "/admin/accounts", username=name, role=role, password=password, password2=password)
+
+
+# ---- Masuk dan keamanan -----------------------------------------------------------------------
+
+def test_admin_is_off_without_a_database(monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    users = json.dumps({"naisya": generate_password_hash(PASSWORD)})
+    app = create_app({"DATA_PATH": str(REAL_DATA), "SECRET_KEY": "x", "ADMIN_USERS": users})
+    assert app.test_client().get("/admin").status_code == 404
+
+
+def test_dashboard_requires_login(client):
+    response = client.get("/admin")
+    assert response.status_code == 302 and "/admin/login" in response.headers["Location"]
+
+
+def test_wrong_password_is_rejected(client):
+    assert login(client, password="salah-sekali-123").status_code == 401
+    assert client.get("/admin").status_code == 302
+
+
+def test_first_login_creates_owner_from_env(client, admin_app):
+    assert login(client).status_code == 302
+    html = client.get("/admin").get_data(as_text=True)
+    assert "naisya" in html and "Menu per kategori" in html and "Akun admin" in html
+    with admin_app.store.begin() as conn:
+        assert row(conn, admins, "naisya")["role"] == "owner"
+
+
+def test_post_without_csrf_token_is_refused(client):
+    login(client)
+    assert client.post("/admin/merchant/m_dallas_01", data={"name": "Diubah"}).status_code == 400
+
+
+def test_sixth_wrong_password_is_blocked_even_if_right(client):
+    for _ in range(5):
+        assert login(client, password="salah-sekali-123").status_code == 401
+    assert login(client).status_code == 429
+    assert client.get("/admin").status_code == 302
+
+
+def test_editor_cannot_open_accounts(client, admin_app):
+    login(client)
+    assert make_account(client, "bhre", "editor").status_code == 302
+    editor = admin_app.test_client()
+    assert login(editor, "bhre", OTHER_PASSWORD).status_code == 302
+    assert editor.get("/admin/accounts").status_code == 403
+    assert "Akun admin" not in editor.get("/admin").get_data(as_text=True)
+
+
+def test_owner_cannot_change_own_role_or_disable_self(client):
+    login(client)
+    response = _post(client, "/admin/account/naisya", role="editor", is_active="1")
+    assert response.status_code == 400 and "akunmu sendiri" in response.get_data(as_text=True)
+    assert _post(client, "/admin/account/naisya", role="owner").status_code == 400
+
+
+def test_disabled_account_is_logged_out_on_next_request(client, admin_app):
+    login(client)
+    make_account(client, "bhre", "owner")
+    other = admin_app.test_client()
+    login(other, "bhre", OTHER_PASSWORD)
+    assert other.get("/admin").status_code == 200
+    assert _post(client, "/admin/account/bhre", role="owner").status_code == 302  # is_active unticked
+    assert other.get("/admin").status_code == 302
+    assert login(other, "bhre", OTHER_PASSWORD).status_code == 401
+
+
+def test_password_shorter_than_12_is_refused(client):
+    login(client)
+    response = make_account(client, "bhre", "editor", password="pendek")
+    assert response.status_code == 400 and "minimal 12" in response.get_data(as_text=True)
+
+
+def test_change_own_password(client, admin_app):
+    login(client)
+    new = "password-baru-99"
+    assert _post(client, "/admin/password", current="salah-sekali-123", password=new, password2=new).status_code == 400
+    assert _post(client, "/admin/password", current=PASSWORD, password=new, password2=new).status_code == 302
+    fresh = admin_app.test_client()
+    assert login(fresh, password=PASSWORD).status_code == 401
+    assert login(fresh, password=new).status_code == 302
+
+
+def test_admin_pages_cannot_be_framed_or_cached(client):
+    login(client)
+    response = client.get("/admin/items")
+    assert response.headers["X-Frame-Options"] == "DENY" and response.headers["Cache-Control"] == "no-store"
+
+
+def test_next_redirect_never_leaves_the_admin(client):
+    login(client)
+    response = _post(client, "/admin/item/dallas_food_01/toggle", version=1, next="//evil.example/admin")
+    assert response.headers["Location"].endswith("/admin/items")
 
 
 def test_admin_has_no_ask_pandu(client):
@@ -323,92 +181,217 @@ def test_admin_has_no_ask_pandu(client):
     assert "ask-pandu" not in client.get("/admin/login").get_data(as_text=True)
 
 
-def _post(client, url, **extra):
-    return client.post(url, data={"csrf_token": csrf_from(client.get("/admin").get_data(as_text=True)), **extra})
-
+# ---- Kantin, stan, menu -----------------------------------------------------------------------
 
 def test_every_admin_list_page_opens(client):
     login(client)
-    for url in ["/admin/canteens", "/admin/merchants?canteen=dallas", "/admin/items?status=soldout&page=9",
-                "/admin/history", "/admin/canteen/dallas", "/admin/item/m_dallas_01/dallas_food_01",
-                "/admin/item/m_dallas_01/new", "/admin/merchant/new?canteen=dallas"]:
+    for url in ("/admin", "/admin/canteens", "/admin/merchants", "/admin/items", "/admin/history",
+                "/admin/accounts", "/admin/password", "/admin/canteen/dallas", "/admin/canteen/new",
+                "/admin/merchant/m_dallas_01", "/admin/merchant/new", "/admin/item/dallas_food_01",
+                "/admin/item/new", "/admin/items?status=inactive", "/admin/history?entity=items"):
         assert client.get(url).status_code == 200, url
-    assert client.get("/admin/canteen/nope").status_code == 404
-    assert client.get("/admin/item/m_dallas_01/nope").status_code == 404
 
 
 def test_items_list_is_paginated(client):
     login(client)
-    first = client.get("/admin/items").get_data(as_text=True)
-    assert 'aria-current="page">1<' in first and "page=2" in first
-    assert first.count('class="lte-cell-name"') == 20
+    html = client.get("/admin/items").get_data(as_text=True)
+    assert 'rel="next"' in html and html.count('data-label="Menu"') == 20
 
 
-def test_editing_a_canteen_renames_it_in_every_stall_and_moves_the_map(client, data_file):
+def test_toggle_marks_item_sold_out_and_stamps_the_stall(client, admin_app):
     login(client)
-    form = form_fields(client.get("/admin/canteen/dallas").get_data(as_text=True))
-    form.update(name="Dallas Baru", map_query="-6.3646,106.8277")
-    assert client.post("/admin/canteen/dallas", data=form).status_code == 302
-    dallas = [m for m in _saved(data_file).values() if m["canteen_id"] == "dallas"]
-    assert len(dallas) > 1 and all(m["canteen_name"] == "Dallas Baru" for m in dallas)
-    assert all(m["map_query"] == "-6.3646,106.8277" for m in dallas)
-    assert "-6.3646%2C106.8277" in client.get("/merchants?canteen=dallas").get_data(as_text=True)
+    assert _post(client, "/admin/item/dallas_food_01/toggle", version=1).status_code == 302
+    item = next(i for m in public(admin_app) for i in m["items"] if i["id"] == "dallas_food_01")
+    assert item["is_available"] is False
+    with admin_app.store.begin() as conn:
+        assert row(conn, merchants, "m_dallas_01")["checked_at"]
 
 
-def test_a_form_opened_before_another_admin_saved_is_refused(client, data_file):
+def test_disabling_a_canteen_hides_it_from_the_public_site(client, admin_app):
     login(client)
-    form = form_fields(client.get("/admin/merchant/m_dallas_01").get_data(as_text=True))
-    _post(client, "/admin/item/m_dallas_01/dallas_food_01/toggle")
-    form["name"] = "Nama Lama Menimpa"
-    response = client.post("/admin/merchant/m_dallas_01", data=form)
-    assert response.status_code == 400 and "admin lain" in response.get_data(as_text=True)
-    assert _saved(data_file)["m_dallas_01"]["name"] != "Nama Lama Menimpa"
+    assert _post(client, "/admin/canteen/dallas/active", active="0", version=1).status_code == 302
+    assert not any(m.canteen_id == "dallas" for m in admin_app.get_merchants())
+    _post(client, "/admin/canteen/dallas/active", active="1", version=2)
+    assert any(m.canteen_id == "dallas" for m in admin_app.get_merchants())
+
+
+def test_canteen_can_be_created_without_stalls(client, admin_app):
+    login(client)
+    response = _post(client, "/admin/canteen/new", name="Kantin Hukum", faculty="FH UI", map_query="", version=0)
+    assert response.status_code == 302
+    assert "Kantin Hukum" in client.get("/admin/canteens").get_data(as_text=True)
+    with admin_app.store.begin() as conn:
+        assert row(conn, canteens, "kantin_hukum")["faculty"] == "FH UI"
 
 
 def test_canteen_name_must_stay_unique(client):
     login(client)
-    form = form_fields(client.get("/admin/canteen/dallas").get_data(as_text=True))
-    form["name"] = form_fields(client.get("/admin/canteen/fasilkom").get_data(as_text=True))["name"]
-    assert client.post("/admin/canteen/dallas", data=form).status_code == 400
+    fields = form_fields(client.get("/admin/canteen/kansas").get_data(as_text=True))
+    fields["name"] = form_fields(client.get("/admin/canteen/dallas").get_data(as_text=True))["name"]
+    response = client.post("/admin/canteen/kansas", data=fields)
+    assert response.status_code == 400 and "sudah dipakai" in response.get_data(as_text=True)
 
 
-def test_item_can_be_added_moved_and_deleted(client, data_file):
+def test_delete_button_only_for_inactive_rows(client, admin_app):
     login(client)
-    form = form_fields(client.get("/admin/item/m_dallas_01/new").get_data(as_text=True))
-    form.update(name="Es Jeruk", category="beverage", price="5000", satisfaction_score="80")
-    assert client.post("/admin/item/m_dallas_01/new", data=form).status_code == 302
-    new = next(i for i in _saved(data_file)["m_dallas_01"]["items"] if i["name"] == "Es Jeruk")
-
-    form = form_fields(client.get(f"/admin/item/m_dallas_01/{new['id']}").get_data(as_text=True))
-    form["merchant_id"] = "m_fasilkom_01"
-    assert client.post(f"/admin/item/m_dallas_01/{new['id']}", data=form).status_code == 302
-    saved = _saved(data_file)
-    assert new["id"] in {i["id"] for i in saved["m_fasilkom_01"]["items"]}
-    assert new["id"] not in {i["id"] for i in saved["m_dallas_01"]["items"]}
-
-    _post(client, f"/admin/item/m_fasilkom_01/{new['id']}/delete")
-    assert new["id"] not in {i["id"] for i in _saved(data_file)["m_fasilkom_01"]["items"]}
+    assert "Hapus permanen" not in client.get("/admin/merchants").get_data(as_text=True)
+    _post(client, "/admin/merchant/m_dallas_02/delete", version=1)
+    with admin_app.store.begin() as conn:
+        assert row(conn, merchants, "m_dallas_02") is not None  # still active, so not deleted
+    _post(client, "/admin/merchant/m_dallas_02/active", active="0", version=1)
+    assert client.get("/admin/merchants").get_data(as_text=True).count(">Hapus permanen<") == 1
 
 
-def test_last_menu_of_a_stall_cannot_be_deleted(client, data_file):
+def test_stale_form_is_refused(client):
     login(client)
-    items = _saved(data_file)["m_dallas_01"]["items"]
-    for it in items[:-1]:
-        _post(client, f"/admin/item/m_dallas_01/{it['id']}/delete")
-    _post(client, f"/admin/item/m_dallas_01/{items[-1]['id']}/delete")
-    assert len(_saved(data_file)["m_dallas_01"]["items"]) == 1
+    fields = form_fields(client.get("/admin/merchant/m_dallas_01").get_data(as_text=True))
+    first = dict(fields, name="Diubah duluan")
+    assert client.post("/admin/merchant/m_dallas_01", data=first).status_code == 302
+    response = client.post("/admin/merchant/m_dallas_01", data=dict(fields, name="Diubah belakangan"))
+    assert response.status_code == 400 and "admin lain" in response.get_data(as_text=True)
 
 
-def test_deleting_a_canteen_removes_its_stalls_only(client, data_file):
+def test_item_moves_between_stalls(client, admin_app):
     login(client)
-    before = _saved(data_file)
-    _post(client, "/admin/canteen/dallas/delete")
-    after = _saved(data_file)
-    assert not any(m["canteen_id"] == "dallas" for m in after.values())
-    assert len(after) == len(before) - sum(m["canteen_id"] == "dallas" for m in before.values())
+    fields = form_fields(client.get("/admin/item/dallas_food_01").get_data(as_text=True))
+    assert client.post("/admin/item/dallas_food_01", data=dict(fields, merchant_id="m_kansas_01")).status_code == 302
+    kansas = next(m for m in public(admin_app) if m["id"] == "m_kansas_01")
+    assert "dallas_food_01" in {i["id"] for i in kansas["items"]}
 
 
-def test_next_redirect_never_leaves_the_admin(client):
+def test_public_map_uses_admin_position(client, admin_app):
     login(client)
-    response = _post(client, "/admin/item/m_dallas_01/dallas_food_01/toggle", next="//evil.example/admin")
-    assert response.headers["Location"].endswith("/admin/items")
+    fields = form_fields(client.get("/admin/canteen/dallas").get_data(as_text=True))
+    client.post("/admin/canteen/dallas", data=dict(fields, map_query="-6.3601,106.8312"))
+    assert {m.map_query for m in admin_app.get_merchants() if m.canteen_id == "dallas"} == {"-6.3601,106.8312"}
+
+
+def test_invalid_price_is_shown_and_nothing_saved(client, admin_app):
+    login(client)
+    fields = form_fields(client.get("/admin/item/dallas_food_01").get_data(as_text=True))
+    response = client.post("/admin/item/dallas_food_01", data=dict(fields, price="murah"))
+    assert response.status_code == 400 and "Harga harus angka" in response.get_data(as_text=True)
+    assert version(admin_app, items, "dallas_food_01") == 1
+
+
+def test_new_stall_then_its_first_menu_shows_on_the_site(client, admin_app):
+    login(client)
+    response = _post(client, "/admin/merchant/new", name="Stan Baru", canteen_id="dallas", rating="4.2",
+                     description="", version=0)
+    assert "/admin/item/new?merchant=m_dallas" in response.headers["Location"]
+    stall_id = response.headers["Location"].split("merchant=")[1]
+    assert stall_id not in {m["id"] for m in public(admin_app)}  # no menu yet
+    _post(client, "/admin/item/new", merchant_id=stall_id, name="Nasi Uduk", category="food", price="9000",
+          satisfaction_score="80", calories="", description="", available="on", version=0)
+    assert stall_id in {m["id"] for m in public(admin_app)}
+
+
+def test_restock_merchant_marks_all_items_available(client, admin_app):
+    login(client)
+    _post(client, "/admin/item/dallas_food_01/toggle", version=1)
+    _post(client, "/admin/merchant/m_dallas_01/restock")
+    stall = next(m for m in public(admin_app) if m["id"] == "m_dallas_01")
+    assert all(i["is_available"] for i in stall["items"])
+
+
+# ---- Riwayat dan unduhan ----------------------------------------------------------------------
+
+def _last_undo_url(client):
+    return re.search(r'action="(/admin/history/\d+/undo)"', client.get("/admin/history").get_data(as_text=True)).group(1)
+
+
+def test_history_lists_changes_and_undo_works(client, admin_app):
+    login(client)
+    _post(client, "/admin/merchant/m_dallas_02/active", active="0", version=1)
+    _post(client, "/admin/merchant/m_dallas_02/delete", version=2)
+    history = client.get("/admin/history").get_data(as_text=True)
+    assert '<td data-label="Tindakan">menghapus</td>' in history and '>m_dallas_02</td>' in history
+    _post(client, _last_undo_url(client))
+    with admin_app.store.begin() as conn:
+        assert row(conn, merchants, "m_dallas_02") is not None
+    menus = json.loads(REAL_DATA.read_text(encoding="utf-8"))
+    count = len(next(m for m in menus if m["id"] == "m_dallas_02")["items"])
+    with admin_app.store.begin() as conn:
+        assert len(conn.execute(items.select().where(items.c.merchant_id == "m_dallas_02")).all()) == count
+
+
+def test_undo_refused_after_newer_change(client, admin_app):
+    login(client)
+    _post(client, "/admin/item/dallas_food_01/toggle", version=1)
+    first = _last_undo_url(client)
+    _post(client, "/admin/item/dallas_food_01/toggle", version=2)
+    response = _post(client, first)
+    assert response.status_code == 302
+    assert "sudah diubah lagi" in client.get("/admin").get_data(as_text=True)
+    assert version(admin_app, items, "dallas_food_01") == 3
+
+
+def test_dashboard_shows_recent_changes(client):
+    login(client)
+    _post(client, "/admin/item/dallas_food_01/toggle", version=1)
+    html = client.get("/admin").get_data(as_text=True)
+    assert "naisya mengubah menu" in html and 'class="lte-col-val tabular-nums">1<' in html
+
+
+def test_export_json_matches_public_data(client, admin_app):
+    login(client)
+    assert json.loads(client.get("/admin/export.json").get_data(as_text=True)) == public(admin_app)
+
+
+def test_export_csv_lists_every_menu_with_status(client):
+    login(client)
+    response = client.get("/admin/export.csv")
+    assert "text/csv" in response.content_type
+    body = response.get_data(as_text=True)
+    assert body.startswith("canteen_id,canteen_name,faculty,canteen_active") and "Warung Penyetan Mas Brow" in body
+
+
+# ---- Temuan review akhir ----------------------------------------------------------------------
+
+def test_deleted_ids_are_never_reused_so_old_undo_cannot_hit_a_new_row(client, admin_app):
+    login(client)
+    menu = dict(merchant_id="m_dallas_01", category="food", price="9000", satisfaction_score="80", calories="",
+                description="", available="on", version=0)
+    first = _post(client, "/admin/item/new", name="Menu A", **menu)
+    with admin_app.store.begin() as conn:
+        a_id = conn.execute(items.select().where(items.c.name == "Menu A")).mappings().one()["id"]
+    _post(client, f"/admin/item/{a_id}/active", active="0", version=1)
+    _post(client, f"/admin/item/{a_id}/delete", version=2)
+    _post(client, "/admin/item/new", name="Menu B", **menu)
+    with admin_app.store.begin() as conn:
+        b_id = conn.execute(items.select().where(items.c.name == "Menu B")).mappings().one()["id"]
+    assert first.status_code == 302 and b_id != a_id
+
+
+def test_canteen_called_new_does_not_take_the_new_form(client):
+    login(client)
+    _post(client, "/admin/canteen/new", name="New", faculty="FIB UI", map_query="", version=0)
+    assert "Kantin baru" in client.get("/admin/canteen/new").get_data(as_text=True)
+
+
+def test_undo_that_breaks_a_rule_shows_a_message_not_an_error_page(client, admin_app):
+    login(client)
+    _post(client, "/admin/canteen/new", name="Kantin Uji", faculty="FH UI", map_query="", version=0)
+    _post(client, "/admin/canteen/kantin_uji/active", active="0", version=1)
+    _post(client, "/admin/canteen/kantin_uji/delete", version=2)
+    delete_undo = _last_undo_url(client)
+    _post(client, "/admin/canteen/new", name="Kantin Uji", faculty="FH UI", map_query="", version=0)
+    response = _post(client, delete_undo)
+    assert response.status_code == 302
+    assert "bentrok" in client.get("/admin").get_data(as_text=True)
+
+
+def test_every_list_puts_each_field_in_its_own_column(client):
+    login(client)
+    _post(client, "/admin/item/dallas_food_01/toggle", version=1)  # so the history has a row
+    expected = {"/admin/canteens": ["ID", "Nama kantin", "Fakultas", "Posisi peta", "Status", "Diubah"],
+                "/admin/merchants": ["ID", "Nama stan", "Kantin", "Status kantin", "Rating", "Diperiksa"],
+                "/admin/items": ["ID", "Nama menu", "Stan", "Kantin", "Harga", "Kalori", "Stok", "Status"],
+                "/admin/history": ["Waktu (UTC)", "Admin", "Tindakan", "Jenis data", "ID data"],
+                "/admin/accounts": ["Nama akun", "Peran", "Dibuat", "Terakhir masuk"]}
+    for url, columns in expected.items():
+        html = client.get(url).get_data(as_text=True)
+        heads = re.findall(r'<th scope="col"[^>]*>([^<]+)</th>', html)
+        assert set(columns) <= set(heads), (url, heads)
+        first_row = re.search(r"<tbody>\s*<tr[^>]*>(.*?)</tr>", html, re.S).group(1)
+        assert first_row.count("<td") == len(heads), url

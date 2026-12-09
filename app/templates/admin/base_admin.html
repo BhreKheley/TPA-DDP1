@@ -30,6 +30,7 @@
         <div class="lte-sidebar-backdrop" id="lte-sidebar-backdrop" hidden></div>
 
         <aside class="lte-sidebar" id="lte-sidebar" aria-label="Navigasi admin">
+            <div class="lte-brand-row">
             <a href="{{ url_for('admin.dashboard') }}" class="lte-brand">
                 {{ mark(32) }}
                 <span class="lte-brand-text">
@@ -37,15 +38,23 @@
                     <span class="lte-brand-sub">Admin data kantin</span>
                 </span>
             </a>
+            <button type="button" class="lte-sidebar-close" id="lte-sidebar-close" aria-label="Tutup menu admin">{{ icon("x", 18) }}</button>
+            </div>
 
             <nav class="lte-nav-scroll">
                 <p class="lte-nav-header">Data</p>
                 <ul class="lte-nav-list">
                     <li><a href="{{ url_for('admin.dashboard') }}" class="lte-nav-link" {% if request.endpoint in ('admin.dashboard', '') %}aria-current="page"{% endif %}>{{ icon("grid", 18) }}<span>Ringkasan</span></a></li>
-                    <li><a href="{{ url_for('admin.canteens') }}" class="lte-nav-link" {% if request.endpoint in ('admin.canteens', 'admin.canteen') %}aria-current="page"{% endif %}>{{ icon("canteen", 18) }}<span>Kantin</span></a></li>
-                    <li><a href="{{ url_for('admin.merchants') }}" class="lte-nav-link" {% if request.endpoint in ('admin.merchants', 'admin.merchant') %}aria-current="page"{% endif %}>{{ icon("food", 18) }}<span>Stan</span></a></li>
-                    <li><a href="{{ url_for('admin.items') }}" class="lte-nav-link" {% if request.endpoint in ('admin.items', 'admin.item') %}aria-current="page"{% endif %}>{{ icon("receipt", 18) }}<span>Menu</span></a></li>
+                    <li><a href="{{ url_for('admin.canteens_list') }}" class="lte-nav-link" {% if request.endpoint in ('admin.canteens_list', 'admin.canteen') %}aria-current="page"{% endif %}>{{ icon("canteen", 18) }}<span>Kantin</span></a></li>
+                    <li><a href="{{ url_for('admin.merchants_list') }}" class="lte-nav-link" {% if request.endpoint in ('admin.merchants_list', 'admin.merchant') %}aria-current="page"{% endif %}>{{ icon("food", 18) }}<span>Stan</span></a></li>
+                    <li><a href="{{ url_for('admin.items_list') }}" class="lte-nav-link" {% if request.endpoint in ('admin.items_list', 'admin.item') %}aria-current="page"{% endif %}>{{ icon("receipt", 18) }}<span>Menu</span></a></li>
                     <li><a href="{{ url_for('admin.history') }}" class="lte-nav-link" {% if request.endpoint in ('admin.history', '') %}aria-current="page"{% endif %}>{{ icon("clock", 18) }}<span>Riwayat</span></a></li>
+                </ul>
+
+                <p class="lte-nav-header">Akun</p>
+                <ul class="lte-nav-list">
+                    {% if admin_role == 'owner' %}<li><a href="{{ url_for('admin.accounts') }}" class="lte-nav-link" {% if request.endpoint in ('admin.accounts', 'admin.account') %}aria-current="page"{% endif %}>{{ icon("user", 18) }}<span>Akun admin</span></a></li>{% endif %}
+                    <li><a href="{{ url_for('admin.password') }}" class="lte-nav-link" {% if request.endpoint == 'admin.password' %}aria-current="page"{% endif %}>{{ icon("lock", 18) }}<span>Ganti password</span></a></li>
                 </ul>
 
                 <p class="lte-nav-header">Unduh</p>
@@ -60,34 +69,35 @@
             </nav>
 
             <div class="lte-sidebar-foot">
-                <span class="lte-avatar" aria-hidden="true">{{ (admin_user or '?')[:1] | upper }}</span>
-                <span class="lte-user-name">{{ admin_user }}</span>
-                <a href="/" class="lte-site-link">Buka situs</a>
+                <div class="lte-user">
+                    <span class="lte-avatar" aria-hidden="true">{{ (admin_user or '?')[:1] | upper }}</span>
+                    <span class="lte-user-name">{{ admin_user }}</span>
+                </div>
+                <div class="lte-foot-actions">
+                    <a href="/" class="btn btn-secondary lte-btn-sm">Buka situs</a>
+                    <form method="post" action="{{ url_for('admin.logout') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-secondary lte-btn-sm">Keluar</button>
+                    </form>
+                </div>
             </div>
         </aside>
 
         <div class="lte-main-col">
             <header class="lte-navbar">
-                <div class="lte-navbar-left">
-                    <button type="button" class="lte-sidebar-btn" id="lte-sidebar-toggle" aria-label="Menu admin" aria-controls="lte-sidebar" aria-expanded="false">
-                        {{ icon("menu", 18) }}
-                    </button>
-                    <nav class="lte-breadcrumb" aria-label="Posisi halaman">
-                        <a href="{{ url_for('admin.dashboard') }}">Admin</a>
-                        <span aria-hidden="true">/</span>
-                        <span class="lte-breadcrumb-current">{% block breadcrumb %}Ringkasan{% endblock %}</span>
-                    </nav>
-                </div>
-
+                <nav class="lte-breadcrumb" aria-label="Posisi halaman">
+                    <a href="{{ url_for('admin.dashboard') }}">Admin</a>
+                    <span aria-hidden="true">/</span>
+                    <span class="lte-breadcrumb-current">{% block breadcrumb %}Ringkasan{% endblock %}</span>
+                </nav>
                 <div class="lte-navbar-right">
                     <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Ganti tema" hidden>
                         {{ icon("moon", 18, "theme-moon") }}
                         {{ icon("sun", 18, "theme-sun") }}
                     </button>
-                    <form method="post" action="{{ url_for('admin.logout') }}">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <button type="submit" class="btn btn-secondary lte-btn-sm">Keluar</button>
-                    </form>
+                    <button type="button" class="lte-sidebar-btn" id="lte-sidebar-toggle" aria-label="Buka menu admin" aria-controls="lte-sidebar" aria-expanded="false">
+                        {{ icon("menu", 18) }}
+                    </button>
                 </div>
             </header>
 
