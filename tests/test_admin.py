@@ -304,7 +304,8 @@ def test_history_lists_changes_and_undo_works(client, admin_app):
     login(client)
     _post(client, "/admin/merchant/m_dallas_02/active", active="0", version=1)
     _post(client, "/admin/merchant/m_dallas_02/delete", version=2)
-    assert "naisya menghapus stan" in client.get("/admin/history").get_data(as_text=True)
+    history = client.get("/admin/history").get_data(as_text=True)
+    assert '<td data-label="Tindakan">menghapus</td>' in history and '>m_dallas_02</td>' in history
     _post(client, _last_undo_url(client))
     with admin_app.store.begin() as conn:
         assert row(conn, merchants, "m_dallas_02") is not None
@@ -378,3 +379,19 @@ def test_undo_that_breaks_a_rule_shows_a_message_not_an_error_page(client, admin
     response = _post(client, delete_undo)
     assert response.status_code == 302
     assert "bentrok" in client.get("/admin").get_data(as_text=True)
+
+
+def test_every_list_puts_each_field_in_its_own_column(client):
+    login(client)
+    _post(client, "/admin/item/dallas_food_01/toggle", version=1)  # so the history has a row
+    expected = {"/admin/canteens": ["ID", "Nama kantin", "Fakultas", "Posisi peta", "Status", "Diubah"],
+                "/admin/merchants": ["ID", "Nama stan", "Kantin", "Status kantin", "Rating", "Diperiksa"],
+                "/admin/items": ["ID", "Nama menu", "Stan", "Kantin", "Harga", "Kalori", "Stok", "Status"],
+                "/admin/history": ["Waktu (UTC)", "Admin", "Tindakan", "Jenis data", "ID data"],
+                "/admin/accounts": ["Nama akun", "Peran", "Dibuat", "Terakhir masuk"]}
+    for url, columns in expected.items():
+        html = client.get(url).get_data(as_text=True)
+        heads = re.findall(r'<th scope="col"[^>]*>([^<]+)</th>', html)
+        assert set(columns) <= set(heads), (url, heads)
+        first_row = re.search(r"<tbody>\s*<tr[^>]*>(.*?)</tr>", html, re.S).group(1)
+        assert first_row.count("<td") == len(heads), url

@@ -283,7 +283,8 @@ def load_all(conn) -> Dict[str, List[Dict[str, Any]]]:
 def paginate(rows: List[Any]) -> Dict[str, Any]:
     pages = max(1, -(-len(rows) // PER_PAGE))
     page = min(max(request.args.get("page", 1, type=int), 1), pages)
-    return {"rows": rows[(page - 1) * PER_PAGE:page * PER_PAGE], "page": page, "pages": pages, "total": len(rows)}
+    return {"rows": rows[(page - 1) * PER_PAGE:page * PER_PAGE], "page": page, "pages": pages, "total": len(rows),
+            "offset": (page - 1) * PER_PAGE}
 
 
 def back(fallback: str):
@@ -293,10 +294,12 @@ def back(fallback: str):
 
 
 def describe(entry: Dict[str, Any]) -> str:
+    """Fills the history columns on the entry and returns it as one sentence for the dashboard."""
     side = json.loads(entry["after"] or entry["before"] or "{}")
-    name = side.get("name") or side.get("username") or entry["entity_id"]
-    return f"{entry['username']} {ACTIONS.get(entry['action'], entry['action'])} " \
-           f"{ENTITIES.get(entry['entity'], entry['entity'])} {name}"
+    entry["name"] = side.get("name") or side.get("username") or entry["entity_id"]
+    entry["action_label"] = ACTIONS.get(entry["action"], entry["action"])
+    entry["entity_label"] = ENTITIES.get(entry["entity"], entry["entity"])
+    return f"{entry['username']} {entry['action_label']} {entry['entity_label']} {entry['name']}"
 
 
 def _dashboard_context(public: List[Dict[str, Any]], everything: Dict[str, List[Dict[str, Any]]]) -> Dict[str, Any]:
@@ -378,7 +381,8 @@ def history():
                                               .limit(PER_PAGE).offset((page - 1) * PER_PAGE)).mappings()]
     for entry in rows:
         entry["text"] = describe(entry)
-    pager = {"rows": rows, "page": page, "pages": max(1, -(-total // PER_PAGE)), "total": total}
+    pager = {"rows": rows, "page": page, "pages": max(1, -(-total // PER_PAGE)), "total": total,
+             "offset": (page - 1) * PER_PAGE}
     return render_template("admin/history.html", pager=pager, entities=ENTITIES)
 
 
