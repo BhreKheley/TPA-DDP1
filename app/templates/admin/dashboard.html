@@ -1,212 +1,76 @@
 {% extends "admin/base_admin.html" %}
 {% from "macros/icons.html" import icon %}
-
-{% block title %}Data kantin{% endblock %}
-
+{% from "admin/_ui.html" import post_button with context %}
+{% block title %}Ringkasan{% endblock %}
 {% block content %}
 <div class="lte-content-header">
-    <h1 class="lte-page-h1">Data kantin</h1>
+    <h1 class="lte-page-h1">Ringkasan</h1>
     <a href="{{ url_for('admin.merchant', merchant_id='new') }}" class="btn btn-primary lte-btn-sm">{{ icon("plus", 18) }}<span>Tambah stan</span></a>
 </div>
 
 <section class="lte-kpi-grid" aria-label="Ringkasan">
-    <article class="lte-kpi-card">
-        <p class="lte-kpi-label">Stan</p>
-        <p class="lte-kpi-val tabular-nums">{{ kpi.total_merchants }}</p>
-        <p class="lte-kpi-sub tabular-nums">di {{ kpi.total_canteens }} kantin</p>
-    </article>
-    <article class="lte-kpi-card">
-        <p class="lte-kpi-label">Menu tersedia</p>
+    <a class="lte-kpi-card" href="{{ url_for('admin.canteens') }}"><p class="lte-kpi-label">Kantin</p><p class="lte-kpi-val tabular-nums">{{ kpi.total_canteens }}</p><p class="lte-kpi-sub">Lihat kantin</p></a>
+    <a class="lte-kpi-card" href="{{ url_for('admin.merchants') }}"><p class="lte-kpi-label">Stan</p><p class="lte-kpi-val tabular-nums">{{ kpi.total_merchants }}</p><p class="lte-kpi-sub">Lihat stan</p></a>
+    <a class="lte-kpi-card" href="{{ url_for('admin.items', status='available') }}"><p class="lte-kpi-label">Menu tersedia</p>
         <p class="lte-kpi-val tabular-nums">{{ kpi.available_items }}<span class="lte-kpi-of"> dari {{ kpi.total_items }}</span></p>
-        <div class="lte-progress" role="img" aria-label="{{ kpi.availability_pct }} persen menu tersedia">
-            <div class="lte-progress-bar" style="width: {{ kpi.availability_pct }}%"></div>
-        </div>
-    </article>
-    <article class="lte-kpi-card">
-        <p class="lte-kpi-label">Menu habis</p>
-        <p class="lte-kpi-val tabular-nums">{{ kpi.soldout_items }}</p>
-        <p class="lte-kpi-sub">{% if kpi.soldout_items %}<a href="#menu" data-show-soldout>Lihat yang habis</a>{% else %}Semua tersedia{% endif %}</p>
-    </article>
-    <article class="lte-kpi-card">
-        <p class="lte-kpi-label">Harga termurah</p>
-        <p class="lte-kpi-val tabular-nums">{{ kpi.min_price | format_rupiah }}</p>
-        <p class="lte-kpi-sub tabular-nums">rata-rata {{ kpi.avg_price | format_rupiah }}</p>
-    </article>
+        <div class="lte-progress" role="img" aria-label="{{ kpi.availability_pct }} persen menu tersedia"><div class="lte-progress-bar" style="width: {{ kpi.availability_pct }}%"></div></div></a>
+    <a class="lte-kpi-card" href="{{ url_for('admin.items', status='soldout') }}"><p class="lte-kpi-label">Menu habis</p><p class="lte-kpi-val tabular-nums">{{ kpi.soldout_items }}</p><p class="lte-kpi-sub tabular-nums">termurah {{ kpi.min_price | format_rupiah }} · rata-rata {{ kpi.avg_price | format_rupiah }}</p></a>
 </section>
 
-<section class="lte-two-col" aria-label="Kantin dan pemeriksaan data">
+<section class="lte-two-col" aria-label="Grafik">
     <article class="lte-card">
-        <header class="lte-card-header">
-            <h2 class="lte-card-title">Menu tersedia per kantin</h2>
-        </header>
-        <div class="lte-card-body">
-            <ul class="lte-bar-list">
-                {% for cs in canteen_stats %}
-                <li class="lte-bar-row">
-                    <div class="lte-bar-top">
-                        <button type="button" class="lte-bar-name" data-filter-canteen="{{ cs.canteen_id }}">{{ cs.canteen_name }}</button>
-                        <span class="muted tabular-nums">{{ cs.available_items }} dari {{ cs.total_items }}</span>
-                    </div>
-                    <div class="lte-progress">
-                        <div class="lte-progress-bar {% if cs.pct == 0 %}is-bad{% endif %}" style="width: {{ cs.pct }}%"></div>
-                    </div>
-                    <p class="lte-bar-meta muted tabular-nums">{{ cs.merchant_count }} stan{% if cs.min_price is not none %} · mulai {{ cs.min_price | format_rupiah }}{% endif %}</p>
-                </li>
-                {% endfor %}
-            </ul>
+        <header class="lte-card-header"><h2 class="lte-card-title">Menu per kategori</h2></header>
+        <div class="lte-card-body lte-donut-wrap">
+            <div class="lte-donut" style="background: conic-gradient({{ donut }})" role="img" aria-label="{% for c in by_category %}{{ c.label }} {{ c.count }}{% if not loop.last %}, {% endif %}{% endfor %}"><span class="tabular-nums">{{ kpi.total_items }}</span></div>
+            <ul class="lte-legend">{% for c in by_category %}<li><span class="lte-swatch" style="background: {{ c.color }}"></span><a href="{{ url_for('admin.items', category=c.value) }}">{{ c.label }}</a> <span class="muted tabular-nums">{{ c.count }}</span></li>{% endfor %}</ul>
         </div>
     </article>
-
     <article class="lte-card">
-        <header class="lte-card-header">
-            <h2 class="lte-card-title">Perlu dicek</h2>
-            <span class="muted tabular-nums">{{ health_warnings | length }}</span>
-        </header>
+        <header class="lte-card-header"><h2 class="lte-card-title">Sebaran harga menu</h2></header>
         <div class="lte-card-body">
-            {% if health_warnings %}
-            <ul class="lte-callout-list">
-                {% for w in health_warnings %}
-                <li class="lte-callout">
-                    {{ icon("alert", 18) }}
-                    <span>{{ w.text }}</span>
-                    {% if w.target %}<a href="{{ url_for('admin.merchant', merchant_id=w.target) }}" class="lte-callout-link">Buka</a>{% endif %}
-                </li>
-                {% endfor %}
-            </ul>
-            {% else %}
-            <p class="muted">Tidak ada yang perlu dicek. Setiap kantin masih punya menu yang tersedia.</p>
-            {% endif %}
+            <ul class="lte-cols" aria-label="Jumlah menu per rentang harga">{% for b in price_bins %}
+                <li class="lte-col"><span class="lte-col-val tabular-nums">{{ b.count }}</span><span class="lte-col-bar" style="height: {{ b.pct }}%"></span><span class="lte-col-label">{{ b.label }}</span></li>{% endfor %}</ul>
         </div>
     </article>
-</section>
-
-<section class="lte-card" id="menu" aria-labelledby="menu-heading">
-    <header class="lte-card-header">
-        <h2 class="lte-card-title" id="menu-heading">Semua menu</h2>
-        <span class="muted tabular-nums" aria-live="polite"><span id="lte-visible-count">{{ flat_items | length }}</span> dari {{ flat_items | length }}</span>
-    </header>
-    <div class="lte-card-body">
-        <div class="lte-filter-bar">
-            <input type="search" id="lte-search-input" class="input" placeholder="Cari menu atau stan" aria-label="Cari menu atau stan">
-            <select id="lte-filter-canteen" class="select" aria-label="Kantin">
-                <option value="all">Semua kantin</option>
-                {% for cs in canteen_stats %}
-                <option value="{{ cs.canteen_id }}">{{ cs.canteen_name }}</option>
-                {% endfor %}
-            </select>
-            <select id="lte-filter-category" class="select" aria-label="Kategori">
-                <option value="all">Semua kategori</option>
-                {% for cat_val, cat_label in categories %}
-                <option value="{{ cat_val }}">{{ cat_label }}</option>
-                {% endfor %}
-            </select>
-            <select id="lte-filter-status" class="select" aria-label="Status">
-                <option value="all">Semua status</option>
-                <option value="available">Tersedia</option>
-                <option value="soldout">Habis</option>
-            </select>
-        </div>
-
-        <div class="lte-table-wrap">
-            <table class="lte-table" id="lte-menu-table">
-                <thead>
-                    <tr>
-                        <th scope="col">Menu</th>
-                        <th scope="col">Stan</th>
-                        <th scope="col">Kategori</th>
-                        <th scope="col" class="num">Harga</th>
-                        <th scope="col">Status</th>
-                        <th scope="col"><span class="sr-only">Aksi</span></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for row in flat_items %}
-                    <tr class="{% if not row.is_available %}is-soldout{% endif %}"
-                        data-search="{{ (row.name ~ ' ' ~ row.merchant_name ~ ' ' ~ row.canteen_name) | lower }}"
-                        data-canteen="{{ row.canteen_id }}"
-                        data-category="{{ row.category }}"
-                        data-status="{{ 'available' if row.is_available else 'soldout' }}">
-                        <td class="lte-cell-name">{{ row.name }}</td>
-                        <td>
-                            <a href="{{ url_for('admin.merchant', merchant_id=row.merchant_id) }}">{{ row.merchant_name }}</a>
-                            <div class="muted">{{ row.canteen_name }}</div>
-                        </td>
-                        <td>{{ row.category_label }}</td>
-                        <td class="num tabular-nums">{{ row.price | format_rupiah }}</td>
-                        <td><span class="lte-status {% if not row.is_available %}is-off{% endif %}">{{ 'Tersedia' if row.is_available else 'Habis' }}</span></td>
-                        <td>
-                            <form method="post" action="{{ url_for('admin.toggle_item', merchant_id=row.merchant_id, item_id=row.item_id) }}">
-                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                <button type="submit" class="btn btn-secondary lte-btn-xs">{{ 'Tandai tersedia' if not row.is_available else 'Tandai habis' }}</button>
-                            </form>
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-        <p class="muted lte-table-empty" id="lte-table-empty" hidden>Tidak ada menu yang cocok. <button type="button" class="lte-link-btn" id="lte-reset-filters">Hapus saringan</button></p>
-    </div>
-</section>
-
-<section class="lte-card" id="stan" aria-labelledby="stan-heading">
-    <header class="lte-card-header">
-        <h2 class="lte-card-title" id="stan-heading">Stan</h2>
-        <span class="muted tabular-nums">{{ kpi.total_merchants }}</span>
-    </header>
-    <div class="lte-card-body lte-stan-groups">
-        {% for canteen, merchants in groups.items() %}
-        <div>
-            <h3 class="lte-group-title">{{ canteen }}</h3>
-            <ul class="lte-stan-list">
-                {% for m in merchants %}
-                {% set soldout = m['items'] | rejectattr('is_available') | list | length %}
-                <li class="lte-stan-row" id="{{ m.id }}">
-                    <div>
-                        <a href="{{ url_for('admin.merchant', merchant_id=m.id) }}" class="lte-stan-name">{{ m.name }}</a>
-                        <p class="muted tabular-nums">{{ m['items'] | length }} menu{% if soldout %} · {{ soldout }} habis{% endif %}</p>
-                    </div>
-                    {% if soldout %}
-                    <form method="post" action="{{ url_for('admin.restock_merchant', merchant_id=m.id) }}">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <button type="submit" class="btn btn-secondary lte-btn-xs">Tandai semua tersedia</button>
-                    </form>
-                    {% endif %}
-                </li>
-                {% endfor %}
-            </ul>
-        </div>
-        {% endfor %}
-    </div>
-</section>
-
-<section class="lte-card" id="riwayat" aria-labelledby="history-heading">
-    <header class="lte-card-header">
-        <h2 class="lte-card-title" id="history-heading">Riwayat perubahan</h2>
-    </header>
-    <div class="lte-card-body">
-        {% if keeps_history %}
-        <ol class="lte-timeline">
-            {% for v in versions %}
-            <li class="lte-timeline-item">
-                <div>
-                    <p>{{ v.note }}</p>
-                    <p class="muted tabular-nums">{{ v.author }} · {{ v.created_at.strftime('%d %b %Y %H:%M') }} UTC · versi {{ v.id }}</p>
-                </div>
-                {% if loop.first %}
-                <span class="muted">Versi sekarang</span>
-                {% else %}
-                <form method="post" action="{{ url_for('admin.restore', version_id=v.id) }}" data-confirm="Kembalikan data ke versi {{ v.id }}? Perubahan sesudahnya tetap tersimpan di riwayat.">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button type="submit" class="btn btn-secondary lte-btn-xs">Pulihkan</button>
-                </form>
-                {% endif %}
+    <article class="lte-card">
+        <header class="lte-card-header"><h2 class="lte-card-title">Menu tersedia per kantin</h2></header>
+        <div class="lte-card-body"><ul class="lte-bar-list">
+            {% for cs in canteen_stats %}
+            <li class="lte-bar-row">
+                <div class="lte-bar-top"><a class="lte-bar-name" href="{{ url_for('admin.items', canteen=cs.id) }}">{{ cs.name }}</a><span class="muted tabular-nums">{{ cs.available_items }} dari {{ cs.total_items }}</span></div>
+                <div class="lte-progress"><div class="lte-progress-bar {% if cs.pct == 0 %}is-bad{% endif %}" style="width: {{ cs.pct }}%"></div></div>
             </li>
             {% endfor %}
-        </ol>
-        {% else %}
-        <p class="muted">Data sekarang disimpan di file <code>data/merchants.json</code>, jadi riwayat tidak dicatat. Riwayat dan tombol pulihkan muncul setelah <code>DATABASE_URL</code> diisi.</p>
-        {% endif %}
-    </div>
+        </ul></div>
+    </article>
+    <article class="lte-card">
+        <header class="lte-card-header"><h2 class="lte-card-title">Perubahan 14 hari terakhir</h2></header>
+        <div class="lte-card-body">
+            {% if keeps_history %}
+            <ul class="lte-cols lte-cols-dense" aria-label="Jumlah perubahan per hari">{% for a in activity %}
+                <li class="lte-col"><span class="lte-col-val tabular-nums">{{ a.count or '' }}</span><span class="lte-col-bar" style="height: {{ a.pct }}%"></span><span class="lte-col-label">{{ a.day }}</span></li>{% endfor %}</ul>
+            {% else %}<p class="muted">Grafik ini muncul setelah <code>DATABASE_URL</code> diisi, karena riwayat baru dicatat di database.</p>{% endif %}
+        </div>
+    </article>
+</section>
+
+<section class="lte-two-col" aria-label="Pemeriksaan dan riwayat">
+    <article class="lte-card">
+        <header class="lte-card-header"><h2 class="lte-card-title">Perlu dicek</h2><span class="muted tabular-nums">{{ health_warnings | length }}</span></header>
+        <div class="lte-card-body">
+            {% if health_warnings %}<ul class="lte-callout-list">{% for w in health_warnings %}
+                <li class="lte-callout">{{ icon("alert", 18) }}<span>{{ w.text }}</span>
+                    {% if w.target %}{{ post_button(url_for('admin.restock_merchant', merchant_id=w.target), 'Tandai semua tersedia') }}{% endif %}</li>{% endfor %}</ul>
+            {% else %}<p class="muted">Tidak ada yang perlu dicek. Setiap kantin masih punya menu yang tersedia.</p>{% endif %}
+        </div>
+    </article>
+    <article class="lte-card">
+        <header class="lte-card-header"><h2 class="lte-card-title">Perubahan terakhir</h2><a href="{{ url_for('admin.history') }}">Semua riwayat</a></header>
+        <div class="lte-card-body">
+            {% if versions %}<ol class="lte-timeline">{% for v in versions %}
+                <li class="lte-timeline-item"><div><p>{{ v.note }}</p><p class="muted tabular-nums">{{ v.author }} · {{ v.created_at.strftime('%d %b %Y %H:%M') }} UTC</p></div></li>{% endfor %}</ol>
+            {% else %}<p class="muted">Belum ada riwayat yang dicatat.</p>{% endif %}
+        </div>
+    </article>
 </section>
 {% endblock %}

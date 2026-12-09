@@ -82,8 +82,8 @@ def test_wrong_password_is_rejected(client):
 def test_login_opens_the_dashboard(client):
     assert login(client).status_code == 302
     html = client.get("/admin").get_data(as_text=True)
-    assert "Warung Penyetan Mas Brow" in html
-    assert "naisya" in html
+    assert "naisya" in html and "Menu per kategori" in html
+    assert "Warung Penyetan Mas Brow" in client.get("/admin/merchants").get_data(as_text=True)
 
 
 def test_post_without_csrf_token_is_refused(client):
@@ -321,3 +321,94 @@ def test_admin_has_no_ask_pandu(client):
     login(client)
     assert "ask-pandu" not in client.get("/admin").get_data(as_text=True)
     assert "ask-pandu" not in client.get("/admin/login").get_data(as_text=True)
+
+
+def _post(client, url, **extra):
+    return client.post(url, data={"csrf_token": csrf_from(client.get("/admin").get_data(as_text=True)), **extra})
+
+
+def test_every_admin_list_page_opens(client):
+    login(client)
+    for url in ["/admin/canteens", "/admin/merchants?canteen=dallas", "/admin/items?status=soldout&page=9",
+                "/admin/history", "/admin/canteen/dallas", "/admin/item/m_dallas_01/dallas_food_01",
+                "/admin/item/m_dallas_01/new", "/admin/merchant/new?canteen=dallas"]:
+        assert client.get(url).status_code == 200, url
+    assert client.get("/admin/canteen/nope").status_code == 404
+    assert client.get("/admin/item/m_dallas_01/nope").status_code == 404
+
+
+def test_items_list_is_paginated(client):
+    login(client)
+    first = client.get("/admin/items").get_data(as_text=True)
+    assert 'aria-current="page">1<' in first and "page=2" in first
+    assert first.count('class="lte-cell-name"') == 20
+
+
+def test_editing_a_canteen_renames_it_in_every_stall_and_moves_the_map(client, data_file):
+    login(client)
+    form = form_fields(client.get("/admin/canteen/dallas").get_data(as_text=True))
+    form.update(name="Dallas Baru", map_query="-6.3646,106.8277")
+    assert client.post("/admin/canteen/dallas", data=form).status_code == 302
+    dallas = [m for m in _saved(data_file).values() if m["canteen_id"] == "dallas"]
+    assert len(dallas) > 1 and all(m["canteen_name"] == "Dallas Baru" for m in dallas)
+    assert all(m["map_query"] == "-6.3646,106.8277" for m in dallas)
+    assert "-6.3646%2C106.8277" in client.get("/merchants?canteen=dallas").get_data(as_text=True)
+
+
+def test_a_form_opened_before_another_admin_saved_is_refused(client, data_file):
+    login(client)
+    form = form_fields(client.get("/admin/merchant/m_dallas_01").get_data(as_text=True))
+    _post(client, "/admin/item/m_dallas_01/dallas_food_01/toggle")
+    form["name"] = "Nama Lama Menimpa"
+    response = client.post("/admin/merchant/m_dallas_01", data=form)
+    assert response.status_code == 400 and "admin lain" in response.get_data(as_text=True)
+    assert _saved(data_file)["m_dallas_01"]["name"] != "Nama Lama Menimpa"
+
+
+def test_canteen_name_must_stay_unique(client):
+    login(client)
+    form = form_fields(client.get("/admin/canteen/dallas").get_data(as_text=True))
+    form["name"] = form_fields(client.get("/admin/canteen/fasilkom").get_data(as_text=True))["name"]
+    assert client.post("/admin/canteen/dallas", data=form).status_code == 400
+
+
+def test_item_can_be_added_moved_and_deleted(client, data_file):
+    login(client)
+    form = form_fields(client.get("/admin/item/m_dallas_01/new").get_data(as_text=True))
+    form.update(name="Es Jeruk", category="beverage", price="5000", satisfaction_score="80")
+    assert client.post("/admin/item/m_dallas_01/new", data=form).status_code == 302
+    new = next(i for i in _saved(data_file)["m_dallas_01"]["items"] if i["name"] == "Es Jeruk")
+
+    form = form_fields(client.get(f"/admin/item/m_dallas_01/{new['id']}").get_data(as_text=True))
+    form["merchant_id"] = "m_fasilkom_01"
+    assert client.post(f"/admin/item/m_dallas_01/{new['id']}", data=form).status_code == 302
+    saved = _saved(data_file)
+    assert new["id"] in {i["id"] for i in saved["m_fasilkom_01"]["items"]}
+    assert new["id"] not in {i["id"] for i in saved["m_dallas_01"]["items"]}
+
+    _post(client, f"/admin/item/m_fasilkom_01/{new['id']}/delete")
+    assert new["id"] not in {i["id"] for i in _saved(data_file)["m_fasilkom_01"]["items"]}
+
+
+def test_last_menu_of_a_stall_cannot_be_deleted(client, data_file):
+    login(client)
+    items = _saved(data_file)["m_dallas_01"]["items"]
+    for it in items[:-1]:
+        _post(client, f"/admin/item/m_dallas_01/{it['id']}/delete")
+    _post(client, f"/admin/item/m_dallas_01/{items[-1]['id']}/delete")
+    assert len(_saved(data_file)["m_dallas_01"]["items"]) == 1
+
+
+def test_deleting_a_canteen_removes_its_stalls_only(client, data_file):
+    login(client)
+    before = _saved(data_file)
+    _post(client, "/admin/canteen/dallas/delete")
+    after = _saved(data_file)
+    assert not any(m["canteen_id"] == "dallas" for m in after.values())
+    assert len(after) == len(before) - sum(m["canteen_id"] == "dallas" for m in before.values())
+
+
+def test_next_redirect_never_leaves_the_admin(client):
+    login(client)
+    response = _post(client, "/admin/item/m_dallas_01/dallas_food_01/toggle", next="//evil.example/admin")
+    assert response.headers["Location"].endswith("/admin/items")

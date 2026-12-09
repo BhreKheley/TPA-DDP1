@@ -1,0 +1,31 @@
+{% extends "admin/base_admin.html" %}
+{% from "admin/_ui.html" import pagination with context %}
+{% block title %}Kantin{% endblock %}
+{% block breadcrumb %}Kantin{% endblock %}
+{% block content %}
+<div class="lte-content-header">
+    <h1 class="lte-page-h1">Kantin</h1>
+    <a href="{{ url_for('admin.merchant', merchant_id='new') }}" class="btn btn-primary lte-btn-sm">Tambah kantin lewat stan baru</a>
+</div>
+<section class="lte-card">
+    <header class="lte-card-header"><h2 class="lte-card-title">Semua kantin</h2><span class="muted tabular-nums">{{ pager.total }}</span></header>
+    <div class="lte-card-body">
+        <div class="lte-table-wrap"><table class="lte-table">
+            <thead><tr><th scope="col">Kantin</th><th scope="col" class="num">Stan</th><th scope="col" class="num">Menu tersedia</th><th scope="col" class="num">Termurah</th><th scope="col"><span class="sr-only">Aksi</span></th></tr></thead>
+            <tbody>
+            {% for c in pager.rows %}
+            <tr>
+                <td class="lte-cell-name"><a href="{{ url_for('admin.canteen', canteen_id=c.id) }}">{{ c.name }}</a><div class="muted">{{ c.faculty }}</div></td>
+                <td class="num tabular-nums"><a href="{{ url_for('admin.merchants', canteen=c.id) }}">{{ c.merchant_count }}</a></td>
+                <td class="num tabular-nums"><a href="{{ url_for('admin.items', canteen=c.id) }}">{{ c.available_items }} dari {{ c.total_items }}</a></td>
+                <td class="num tabular-nums">{{ c.min_price | format_rupiah if c.min_price is not none else '-' }}</td>
+                <td class="lte-actions"><a href="{{ url_for('admin.canteen', canteen_id=c.id) }}" class="btn btn-secondary lte-btn-xs">Ubah</a>
+                    <a href="{{ url_for('admin.merchant', merchant_id='new', canteen=c.id) }}" class="btn btn-secondary lte-btn-xs">Tambah stan</a></td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table></div>
+        {{ pagination(pager) }}
+    </div>
+</section>
+{% endblock %}

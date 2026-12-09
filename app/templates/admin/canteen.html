@@ -1,0 +1,39 @@
+{% extends "admin/base_admin.html" %}
+{% from "admin/_ui.html" import errors_box, post_button with context %}
+{% block title %}Ubah {{ canteen.name }}{% endblock %}
+{% block breadcrumb %}Kantin / {{ canteen.name }}{% endblock %}
+{% block content %}
+<div class="lte-content-header"><h1 class="lte-page-h1">{{ canteen.name }}</h1></div>
+{{ errors_box(errors) }}
+<div class="lte-two-col">
+    <form method="post" class="admin-form lte-card">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="rev" value="{{ rev }}">
+        <header class="lte-card-header"><h2 class="lte-card-title">Data kantin</h2></header>
+        <div class="lte-card-body">
+            <p class="muted lte-hint">Perubahan berlaku untuk {{ canteen.merchant_count }} stan di kantin ini.</p>
+            <div class="field"><label class="field-label" for="c-name">Nama kantin</label>
+                <input class="input" id="c-name" name="name" value="{{ canteen.name }}" maxlength="120" required></div>
+            <div class="field"><label class="field-label" for="c-faculty">Fakultas</label>
+                <input class="input" id="c-faculty" name="faculty" value="{{ canteen.faculty }}" maxlength="120" required></div>
+            <div class="field"><label class="field-label" for="c-map">Posisi peta (alamat atau koordinat "lat,lng")</label>
+                <input class="input" id="c-map" name="map_query" value="{{ canteen.map_query }}" maxlength="200" placeholder="-6.3646,106.8277">
+                <p class="muted lte-hint">Kosongkan untuk memakai lokasi bawaan. Koordinat bisa disalin dari Google Maps: klik kanan titiknya, lalu klik angkanya.</p></div>
+            <div class="actions lte-form-actions"><button type="submit" class="btn btn-primary">Simpan</button>
+                <a href="{{ url_for('admin.canteens') }}" class="btn btn-secondary">Batal</a></div>
+        </div>
+    </form>
+    <section class="lte-card">
+        <header class="lte-card-header"><h2 class="lte-card-title">Peta sekarang</h2><a href="{{ maps.open }}" target="_blank" rel="noopener noreferrer">Buka di Maps</a></header>
+        <iframe class="maps-frame" src="{{ maps.embed }}" title="Peta {{ canteen.name }}" loading="lazy" referrerpolicy="no-referrer" height="280"></iframe>
+    </section>
+</div>
+<section class="lte-card lte-card-danger">
+    <header class="lte-card-header"><h2 class="lte-card-title">Hapus kantin</h2></header>
+    <div class="lte-card-body">
+        <p class="muted lte-hint">Kantin hanya ada selama punya stan, jadi menghapusnya juga menghapus {{ canteen.merchant_count }} stan dan {{ canteen.total_items }} menu di dalamnya.</p>
+        {{ post_button(url_for('admin.delete_canteen', canteen_id=canteen.id), 'Hapus kantin ini', 'btn btn-danger',
+                       'Hapus ' ~ canteen.name ~ ' beserta ' ~ canteen.merchant_count ~ ' stan dan ' ~ canteen.total_items ~ ' menu?') }}
+    </div>
+</section>
+{% endblock %}

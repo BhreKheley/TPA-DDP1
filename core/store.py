@@ -41,7 +41,7 @@ class FileStore:
         tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         tmp.replace(self.path)
 
-    def versions(self, limit: int = 20) -> List[Dict[str, Any]]:
+    def versions(self, limit: int = 20, offset: int = 0) -> List[Dict[str, Any]]:
         return []
 
     def version(self, version_id: int) -> Optional[Dataset]:
@@ -91,10 +91,11 @@ class PostgresStore:
                 (author, note, json.dumps(data)),
             )
 
-    def versions(self, limit: int = 20) -> List[Dict[str, Any]]:
+    def versions(self, limit: int = 20, offset: int = 0) -> List[Dict[str, Any]]:
         with self._connect() as conn:
             rows = conn.execute(
-                "select id, created_at, author, note from data_versions order by id desc limit %s", (limit,)
+                "select id, created_at, author, note from data_versions order by id desc limit %s offset %s",
+                (limit, offset),
             ).fetchall()
         return [{"id": r[0], "created_at": r[1], "author": r[2], "note": r[3]} for r in rows]
 

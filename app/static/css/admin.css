@@ -210,3 +210,30 @@
     .lte-two-col { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
     .lte-stan-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Daftar dengan halaman, kartu ringkasan yang bisa diklik, dan grafik tanpa pustaka */
+a.lte-kpi-card { color: inherit; text-decoration: none; transition: transform var(--fast) var(--ease); }
+a.lte-kpi-card:hover { transform: translate(-2px, -2px); }
+.lte-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: flex-end; }
+.lte-pager { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; align-items: center; }
+.lte-page {
+    min-width: 40px; min-height: 40px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center;
+    border: 1px solid var(--line-strong); border-radius: var(--r-sm); color: inherit; text-decoration: none;
+}
+.lte-page[aria-current] { background: var(--yellow); color: var(--on-yellow); border-color: var(--edge-color); font-weight: 600; }
+.lte-page-gap { padding: 0 4px; }
+.lte-donut-wrap { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; }
+.lte-donut {
+    width: 140px; aspect-ratio: 1; border-radius: 50%; border: var(--edge); display: grid; place-items: center;
+    -webkit-mask: radial-gradient(circle, transparent 0 38%, #000 39%); mask: radial-gradient(circle, transparent 0 38%, #000 39%);
+}
+.lte-donut span { display: none; }
+.lte-legend { display: grid; gap: 8px; }
+.lte-swatch { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border: 1px solid var(--edge-color); vertical-align: middle; }
+.lte-cols { display: flex; gap: 8px; align-items: flex-end; height: 180px; }
+.lte-col { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; min-width: 0; }
+.lte-col-bar { width: 100%; min-height: 2px; background: var(--yellow); border: 1px solid var(--edge-color); border-bottom: 0; }
+.lte-col-val, .lte-col-label { font-size: var(--t-xs); }
+.lte-col-label { white-space: nowrap; color: var(--muted, inherit); }
+.lte-cols-dense .lte-col-label { writing-mode: vertical-rl; transform: rotate(180deg); }
+.lte-two-col + .lte-two-col, .lte-two-col + .lte-card, .lte-card + .lte-card { margin-top: 20px; }
