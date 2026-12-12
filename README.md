@@ -2,199 +2,175 @@
 
 # MakSi: makan siang sesuai uang saku
 
-**Tugas Pemrograman Akhir (TPA) - Dasar-Dasar Pemrograman 1 (DDP1) Gasal 2026/2027**  
-**Kelompok 5 - Fakultas Ilmu Komputer, Universitas Indonesia**
+Tugas Pemrograman Akhir (TPA) Dasar-Dasar Pemrograman 1 (DDP1), Gasal 2026/2027
+Tim Seribu Perak (Kelompok 5), Fakultas Ilmu Komputer, Universitas Indonesia
 
----
+**Coba langsung:** [maksi-tau.vercel.app](https://maksi-tau.vercel.app/) · **Mau ikut memperbaiki?** Baca [CONTRIBUTING.md](CONTRIBUTING.md)
 
-**Coba langsung:** [maksi-tau.vercel.app](https://maksi-tau.vercel.app/) · **Cara berkontribusi:** [CONTRIBUTING.md](CONTRIBUTING.md)
+## Apa itu MakSi
 
-## Ringkasan Proyek
+MakSi (dari *makan siang*, dulu bernama Smart Meal Finder) menjawab satu pertanyaan mahasiswa UI Depok: dengan uang segini, aku bisa makan apa di kantin, dan sisanya berapa.
 
-**MakSi** (singkatan dari *makan siang*, sebelumnya bernama Smart Meal Finder) adalah aplikasi web rekomendasi paket makan mahasiswa Universitas Indonesia berbasis batas uang saku harian. Aplikasi membantu mahasiswa di kampus Depok memilih kombinasi makanan dan minuman yang paling memuaskan di kantin kampus terdekat tanpa melewati anggaran yang tersedia.
+Pengguna mengetik uang makannya, memilih kantin dan pantangan makanan kalau perlu, lalu MakSi menampilkan paket terbaik dalam bentuk nota: daftar menu, total, dan sisa uang. Kalau uangnya kurang, MakSi menyebut kurangnya berapa dan menawarkan menu yang masih terbeli. Pandu, maskot panda MakSi, ikut berubah ekspresi sesuai hasilnya.
 
-Paket makan dan minum dicari dengan mencoba semua pasangan menu di setiap kantin, sedangkan mode jajan memodelkan pemilihan camilan dan minuman sebagai **0/1 Knapsack Problem** dengan *Dynamic Programming*. Aplikasi punya tiga alur makan riil mahasiswa (Kombo Lengkap Makan+Minum, Mode Bawa Tumbler/Makanan Saja, serta Mode Fleksibel/Jajan Hemat), analisis selisih budget (*deficit handling*), dan direktori 6 kantin ikonik Universitas Indonesia.
+Ada tiga cara makan:
 
----
+| Mode | Isi paket |
+|---|---|
+| Makan dan minum | 1 makanan + 1 minuman, boleh ditambah 1 camilan |
+| Bawa tumbler | Makanan saja, karena minumnya bawa sendiri |
+| Jajan bebas | Gabungan camilan dan minuman yang paling mengenyangkan |
 
-## Tim Pengembang (Kelompok 5)
+## Tim
 
-| Anggota | NPM | GitHub & Email | Peran & Tanggung Jawab | Reviewer Rekan |
-|---|---|---|---|---|
-| **Bhre Nabil Faeyza** | `2606887563` | [@BhreKheley](https://github.com/BhreKheley) (`bhrenabil@gmail.com`) | Ketua & Core Algorithm Lead (`core/budget.py`, 0/1 Knapsack DP, GCD scaling, Pytest suite) | Review PR #1 (Naisya) |
-| **Naisya Alikha Putri** | `2606888276` | [@naisyaalika](https://github.com/naisyaalika) (`naisyaa.alikha@gmail.com`) | Data & UX Design Lead (`data/merchants.json`, `core/loader.py`, copywriting, desain Figma) | Review PR #3 (Johannes) |
-| **Johannes Praba Aji** | `2606748465` | [@Ojokz](https://github.com/Ojokz) (`johannespraba25@gmail.com`) | Web App & QA DevOps Lead (`app/routes.py`, Jinja templates, responsive CSS/JS, CI/CD, E2E suite) | Review PR #2 (Bhre) |
+| Anggota | NPM | GitHub | Bagian |
+|---|---|---|---|
+| Bhre Nabil Faeyza (ketua) | 2606887563 | [@BhreKheley](https://github.com/BhreKheley) | Logika hitung (`core/budget.py`), pengujian, dashboard admin |
+| Naisya Alikha Putri | 2606888276 | [@naisyaalika](https://github.com/naisyaalika) | Data kantin (`data/merchants.json`, `core/loader.py`), teks, desain di Figma |
+| Johannes Praba Aji | 2606748465 | [@Ojokz](https://github.com/Ojokz) | Aplikasi web (`app/`), tampilan HP dan desktop, CI, tes ujung ke ujung |
 
----
+Catatan review pull request awal ada di [docs/PR_REVIEWS.md](docs/PR_REVIEWS.md).
 
-## Rancangan Sistem & Desain
+## Dokumen lain
 
-- **Blueprint Workflow & Arsitektur Tim:** [docs/ARCHITECTURE_AND_WORKFLOW.md](docs/ARCHITECTURE_AND_WORKFLOW.md)
-- **Panduan brand (logo, warna, huruf, ikon, nota):** [docs/BRAND.md](docs/BRAND.md)
-- **Alur pengguna, peta layar, dan diagram arsitektur (Mermaid):** [docs/ARCHITECTURE_AND_WORKFLOW.md](docs/ARCHITECTURE_AND_WORKFLOW.md#1-alur-pengguna)
-- **Prototipe Figma:** [Smart Meal Finder UI - Figma](https://www.figma.com/design/a3I0azJfnOlE04Z8s3TvHB)
+- [docs/ARCHITECTURE_AND_WORKFLOW.md](docs/ARCHITECTURE_AND_WORKFLOW.md): alur pengguna, peta layar, dan diagram arsitektur
+- [docs/BRAND.md](docs/BRAND.md): logo, warna, huruf, ikon, nota, Pandu, dan gaya bahasa
+- [Prototipe Figma](https://www.figma.com/design/a3I0azJfnOlE04Z8s3TvHB)
 
----
+## Cara kerjanya
 
-## Arsitektur Modular
+Kode dibagi tiga lapis. Setiap lapis hanya memakai lapis di bawahnya.
 
-Sistem dibangun menggunakan prinsip pemisahan tanggung jawab (*separation of concerns*):
+1. **Data (`core/loader.py`, `core/db.py`, `core/store.py`)**
+   - Data kantin dibaca dari Postgres kalau `DATABASE_URL` diisi. Kalau tidak, dibaca dari `data/merchants.json`.
+   - Data diperiksa sebelum dipakai: harga harus bilangan bulat, kategori hanya `food`, `beverage`, atau `snack`, rating 0 sampai 5, dan ID tidak boleh dobel. Data yang rusak menimbulkan galat yang jelas, tidak diam-diam diabaikan.
+   - `MenuItem` tidak bisa diubah setelah dibuat (`@dataclass(frozen=True)`), jadi perhitungan tidak bisa mengubah data asli.
+2. **Hitungan (`core/budget.py`)**, hanya memakai pustaka standar Python
+   - Paket makan dan minum dicari dengan mencoba semua pasangan menu di setiap kantin, karena satu paket harus dari satu kantin.
+   - Mode jajan memakai knapsack 0/1 dengan pemrograman dinamis (`knapsack_01_dp`), untuk memilih gabungan camilan dan minuman dengan skor kepuasan tertinggi yang muat di uangnya. Harga dibagi FPB-nya dulu supaya tabelnya kecil: harga kelipatan Rp 500 membuat tabel 500 kali lebih kecil.
+   - Paket diurutkan dari skor kepuasan tertinggi, lalu dari sisa uang terbanyak. Kalau uang kurang dari paket termurah, hasilnya memuat kekurangannya.
+3. **Web (`app/`)**, Flask dengan `create_app`
+   - Halaman: `/` (beranda), `/recommend` (hasil), `/merchants` (daftar stan dan peta kantin), `/about` (tentang proyek dan tim).
+   - API JSON: `/api/recommend?budget=15000` dan `/api/merchants`. Keduanya menerima `canteen`, yang dicocokkan sama seperti di halaman Stan: ID kantin, nama lama, nama, atau fakultas.
+   - `/admin`: dashboard untuk tim, dijelaskan di bawah.
 
-1. **Lapisan Data & Validator (`core/loader.py`):**
-   - Membaca dan memvalidasi dataset survei kantin UI (`data/merchants.json`).
-   - Menggunakan `@dataclass(frozen=True)` (`MenuItem`) agar objek item menu bersifat *immutable*, serta hierarki *custom exception* (`DataFileNotFoundError`, `JSONParseError`, `DataValidationError`).
-   - Menyediakan utilitas penyaringan item berdasarkan kantin, harga maksimum, dan normalisasi tag diet (`halal`, `vegetarian`, `spicy`/`pedas`, `non-spicy`).
-2. **Lapisan Algoritma Anggaran (`core/budget.py`):**
-   - Ditulis menggunakan pustaka standar Python tanpa dependensi optimasi eksternal.
-   - `knapsack_01_dp`: Memaksimalkan total *satisfaction score* dalam batas anggaran menggunakan tabel Dynamic Programming 2D dengan penskalaan FPB/GCD. Dipakai di mode jajan untuk mencari gabungan camilan dan minuman paling memuaskan di setiap kantin, berapa pun jumlah itemnya.
-   - `recommend_meals`: Mengelompokkan kandidat per kantin agar item tetap dalam satu lokasi, mencoba semua pasangan makanan dan minuman (ditambah satu camilan) untuk paket makan, mendukung mode Kombo Lengkap (`1 Makanan + 1 Minuman`), Mode Bawa Tumbler (`food_only=True`), dan Mode Fleksibel (`require_combo=False`), serta menghitung defisit dan opsi alternatif jika budget belum mencukupi paket komplit.
-3. **Lapisan Web & REST API (`app/`, `run.py`):**
-   - Dibangun dengan Flask menggunakan *application factory pattern* (`create_app`).
-   - Menyediakan antarmuka web responsif (`/`, `/recommend`, `/merchants`) serta endpoint JSON (`/api/recommend`, `/api/merchants`).
-4. **Pengujian Otomatis & CI/CD (`tests/`, `.github/workflows/ci.yml`):**
-   - Pengujian unit, rute web, dan harness 4-tier E2E (250 kasus uji pytest).
-   - Pipeline GitHub Actions menjalankan linting `flake8` dan pengujian `pytest` pada Python 3.10, 3.11, dan 3.12.
+## Data kantin
 
----
+Data awal di `data/merchants.json` berisi 7 kantin, 12 stan, dan 54 menu seharga Rp 2.000 sampai Rp 25.000. Tim mengumpulkan harganya langsung di kantin. Setelah database tersambung, data diubah dari dashboard admin.
 
-## Cakupan 6 Kantin Kampus UI Depok
+1. Dallas (Di Bawah Lindungan Allah SWT), FMIPA, di bawah musala FMIPA
+2. Takor (Taman Korea), FISIP, dulu dikenal sebagai Balsem (Balik Semak)
+3. Kansas (Kantin Sastra), FIB, bangunan beratap kerucut
+4. Kantek (Kantin Teknik), FT, dekat Jembatan Teksas
+5. Kancil (Kantin Pacil), Fasilkom. Tautan lama yang memakai nama `balgebun` tetap terbuka
+6. Kancil (Kantin Fasilkom Baru), Fasilkom
+7. Pusgiwa (Pusat Kegiatan Mahasiswa)
 
-Dataset `data/merchants.json` memuat **10 stan makanan dengan 41 menu (40 tersedia, 1 habis)** yang mencakup 6 kawasan kantin ikonik Universitas Indonesia:
-
-1. **Dallas (Di Bawah Lindungan Allah SWT)** - FMIPA UI (di lantai bawah musala FMIPA)
-2. **Takor (Taman Korea)** - FISIP UI (area yang dulunya dikenal sebagai Balsem / Balik Semak)
-3. **Kansas (Kantin Sastra)** - FIB UI (bangunan beratap kerucut khas Fakultas Ilmu Pengetahuan Budaya)
-4. **Kantek (Kantin Teknik)** - FT UI (area Fakultas Teknik dekat Jembatan Teksas)
-5. **Kancil (Kantin Pacil) Fasilkom** - Fasilkom UI (ID `fasilkom`; tautan lama dengan nama `balgebun` tetap terbuka)
-6. **Pusgiwa (Pusat Kegiatan Mahasiswa)** - Gedung Pusgiwa UI
-
----
-
-## Struktur Direktori
+## Isi repo
 
 ```text
-TK DDP1/
-├── .github/workflows/ci.yml              # Pipeline GitHub Actions CI
-├── app/
-│   ├── __init__.py                       # App factory & filter format_rupiah
-│   ├── routes.py                         # Controller halaman web & REST API
-│   ├── static/
-│   │   ├── css/style.css                 # Stylesheet responsif (360px - 1440px+)
-│   │   └── js/main.js                    # Interaksi form, preset mode & live search
-│   └── templates/
-│       ├── base.html                     # Layout utama, navigasi, footer
-│       ├── index.html                    # Halaman awal & pencari budget
-│       ├── results.html                  # Halaman tiket rekomendasi & defisit
-│       ├── merchants.html                # Direktori kantin + filter live
-│       ├── error.html                    # Halaman error HTTP 400/404/405
-│       └── macros/icons.html             # Sistem ikon SVG kustom
-├── core/
-│   ├── __init__.py
-│   ├── loader.py                         # Validator & pemuat dataset JSON
-│   └── budget.py                         # Algoritma 0/1 Knapsack DP & optimizer
-├── data/
-│   └── merchants.json                    # Dataset 6 kantin UI (10 stan, 41 menu)
-├── docs/
-│   ├── ARCHITECTURE_AND_WORKFLOW.md      # Alur pengguna, peta layar, arsitektur (Mermaid)
-│   ├── BRAND.md                          # Panduan logo, warna, huruf, dan ikon MakSi
-│   └── PR_REVIEWS.md                     # Catatan tinjauan Pull Request tim
-├── tests/                                # Pytest unit, web route & 4-tier E2E
-├── README.md                             # Dokumentasi utama proyek
-├── requirements.txt                      # Dependensi saat aplikasi berjalan (Flask)
-├── requirements-dev.txt                  # Tambahan untuk tes dan lint (pytest, flake8)
-├── run.py                                # Titik masuk server Flask lokal
-└── start.bat                             # Skrip peluncur cepat Windows
+app/
+  __init__.py          create_app, filter Jinja (rupiah, tanggal, waktu WIB), cache data
+  routes.py            halaman publik dan API JSON
+  admin.py             login, akun, ringkasan, riwayat, unduhan
+  admin_data.py        halaman kantin, stan, dan menu di admin
+  pandu.py             daftar suasana hati Pandu dan pilihan kalimatnya
+  templates/           halaman publik, admin/, dan macros/ (ikon, Pandu)
+  static/              css/, js/, brand/ (logo, ikon, gambar Pandu)
+core/
+  loader.py            membaca dan memeriksa data kantin
+  budget.py            knapsack 0/1 dan pemilihan paket
+  db.py                tabel database, cek versi, riwayat, batas login
+  store.py             pembaca file JSON kalau tidak ada database
+data/merchants.json    data kantin awal
+scripts/build_pandu.py pembuat gambar Pandu (SVG)
+tests/                 tes unit, rute web, admin, dan e2e/
+docs/                  arsitektur, brand, catatan review
+index.py, vercel.json  titik masuk dan pengaturan Vercel
+run.py, start.bat      menjalankan server di laptop
 ```
 
----
+## Menjalankan di laptop
 
-## Cara Menjalankan Aplikasi Secara Lokal
+Butuh Python 3.10 atau lebih baru dan Git.
 
-### 1. Prasyarat
-- Python 3.10 atau lebih baru
-- Git
-
-### 2. Persiapan Lingkungan & Instalasi
 ```bash
 git clone https://github.com/BhreKheley/TPA-DDP1.git
 cd TPA-DDP1
-
 python -m venv .venv
-# Windows PowerShell:
-.venv\Scripts\Activate.ps1
-# Linux / macOS:
-source .venv/bin/activate
-
+.venv\Scripts\Activate.ps1      # Windows PowerShell
+source .venv/bin/activate       # Linux / macOS
 pip install -r requirements-dev.txt
-```
-
-### 3. Menjalankan Server Web
-```bash
 python run.py
 ```
-Atau klik dua kali `start.bat` pada Windows. Buka `http://127.0.0.1:5000` di peramban.
 
-### 4. Membuat ulang gambar maskot Pandu
-Gambar Pandu (`app/static/brand/pandu/*.svg`) dibuat oleh skrip Python standar dan sudah ada di repo, jadi tidak perlu dijalankan untuk memakai aplikasi. Jalankan hanya setelah mengubah desain Pandu:
+Buka `http://127.0.0.1:5000`. Di Windows bisa juga klik dua kali `start.bat`.
+
+### Tes dan lint
+
 ```bash
-python scripts/build_pandu.py          # tulis ulang SVG
-python scripts/build_pandu.py --check  # pastikan SVG di repo sama dengan skrip (keluar 0 kalau sama)
+pytest                                   # semua tes
+python tests/e2e/run_e2e.py              # hanya tes ujung ke ujung
+flake8 . --select=E9,F63,F7,F82          # galat sintaks dan nama yang tidak dikenal
+python scripts/build_pandu.py --check    # gambar Pandu di repo sama dengan skrip
 ```
 
-### 5. Menjalankan Pengujian & Linting
-```bash
-pytest -v
-python tests/e2e/run_e2e.py
-flake8 core app tests --max-line-length=120
-```
+CI di GitHub menjalankan pemeriksaan yang sama di Python 3.10, 3.11, dan 3.12 untuk setiap push dan pull request ke `main`.
 
----
+### Gambar Pandu
+
+Gambar di `app/static/brand/pandu/` sudah ada di repo. Buat ulang hanya setelah mengubah `scripts/build_pandu.py`:
+
+```bash
+python scripts/build_pandu.py
+```
 
 ## Deploy ke Vercel
 
-MakSi bisa dijalankan sebagai Vercel Function (Python) tanpa server sendiri.
+MakSi berjalan sebagai Vercel Function (Python 3.12, dikunci di `.python-version`).
 
-- `index.py` menyediakan objek Flask `app` yang dicari Vercel.
-- `vercel.json` menyalin `app/static` ke `public/static` saat build, karena di Vercel file statis dilayani dari folder `public/`. Alamatnya tetap `/static/...`.
-- `.python-version` mengunci Python 3.12.
+- `index.py` menyediakan objek Flask `app` untuk Vercel.
+- `vercel.json` menyalin `app/static` ke `public/static` saat build. Alamatnya tetap `/static/...`.
+- Setiap push ke `main` memperbarui [maksi-tau.vercel.app](https://maksi-tau.vercel.app/). Cabang lain dan pull request mendapat alamat pratinjau sendiri.
 
-Versi yang sedang tayang: [maksi-tau.vercel.app](https://maksi-tau.vercel.app/). Setiap push ke `main` memperbarui situs ini.
-
-Langkahnya: buka vercel.com, pilih **Add New** lalu **Project**, impor repositori ini, biarkan pengaturan bawaan, lalu tekan **Deploy**. Setiap push ke cabang lain akan mendapat alamat pratinjau sendiri.
+Untuk memasang di akun Vercel sendiri: buka vercel.com, pilih **Add New** lalu **Project**, impor repo ini, lalu tekan **Deploy**. Tanpa variabel tambahan, situs membaca `data/merchants.json` dan `/admin` mati.
 
 ## Dashboard admin data (`/admin`)
 
-Tim mengurus kantin, stan, menu, harga, status habis, dan akun admin lewat `/admin`, tanpa mengedit JSON. Pengunjung biasa tetap tanpa login.
+Tim mengurus kantin, stan, menu, harga, status habis, dan akun admin di `/admin`, tanpa mengedit JSON. Pengunjung biasa tidak perlu login.
 
-- Data disimpan di tabel database (`canteens`, `merchants`, `items`, `admins`, `audit_log`, `login_attempts`) lewat SQLAlchemy Core: **Supabase Postgres** di Vercel, SQLite di laptop. Kantin, stan, dan menu saling terhubung dengan foreign key.
-- **Nonaktif, bukan hapus.** Kantin, stan, atau menu yang dinonaktifkan hilang dari situs tapi datanya tetap ada. Kantin nonaktif ikut menyembunyikan semua stannya. Hapus permanen hanya muncul untuk data nonaktif, dan kantin baru bisa dihapus kalau stannya sudah kosong. "Habis" berbeda dari nonaktif: menu habis tetap tampil dengan label habis.
-- **Riwayat.** Setiap perubahan tercatat (siapa, kapan, isi sebelum dan sesudah) dan bisa dibatalkan satu per satu dari halaman Riwayat, selama datanya belum diubah lagi sesudahnya.
-- **Tidak saling timpa.** Setiap baris punya nomor versi. Form yang dibuka sebelum admin lain menyimpan akan ditolak dengan pesan, bukan menimpa.
-- **Akun dan peran.** Pemilik (owner) bisa menambah, menonaktifkan, dan mengatur ulang password akun; editor hanya mengurus data kantin. Semua admin bisa mengganti password sendiri (minimal 12 huruf). Akun yang dinonaktifkan langsung keluar.
-- **Batas login.** 5 kali gagal untuk satu nama atau satu IP dalam 15 menit menolak percobaan berikutnya.
-- `/admin` hanya aktif kalau `SECRET_KEY` dan `DATABASE_URL` diisi. Tanpa `DATABASE_URL`, situs membaca `data/merchants.json` saja.
-- Di laptop: `DATABASE_URL=sqlite:///instance/maksi.db` (folder `instance/` tidak ikut di-commit).
+- **Penyimpanan.** Tabel `canteens`, `merchants`, `items`, `admins`, `audit_log`, dan `login_attempts`, lewat SQLAlchemy Core: Supabase Postgres di Vercel, SQLite di laptop. Kantin, stan, dan menu saling terhubung dengan foreign key.
+- **Nonaktif, bukan hapus.** Data yang dinonaktifkan hilang dari situs tetapi tetap tersimpan. Kantin nonaktif ikut menyembunyikan semua stannya. Hapus permanen hanya tersedia untuk data nonaktif, dan kantin baru bisa dihapus setelah stannya kosong. "Habis" berbeda dari nonaktif: menu habis tetap tampil dengan label habis.
+- **Riwayat.** Setiap perubahan dicatat (siapa, kapan, isi sebelum dan sesudah) dan bisa dibatalkan satu per satu dari halaman Riwayat, selama datanya belum diubah lagi sesudahnya.
+- **Tidak saling timpa.** Setiap baris punya nomor versi. Form yang dibuka sebelum admin lain menyimpan akan ditolak dengan pesan, tidak menimpa.
+- **Akun dan peran.** Pemilik (owner) bisa menambah, menonaktifkan, dan mengatur ulang password akun. Editor hanya mengurus data kantin. Semua admin bisa mengganti password sendiri, minimal 12 karakter.
+- **Sesi.** Akun yang dinonaktifkan langsung keluar. Setelah password diganti, semua sesi yang masuk dengan password lama ikut keluar, kecuali browser yang menggantinya.
+- **Batas login.** Setelah 5 kali gagal dari satu alamat IP dalam 15 menit, percobaan berikutnya dari IP itu ditolak. Batas ini dihitung per IP, jadi orang lain tidak bisa mengunci akunmu dengan sengaja salah password.
+- `/admin` hanya aktif kalau `SECRET_KEY` dan `DATABASE_URL` diisi. Di laptop, pakai `DATABASE_URL=sqlite:///instance/maksi.db` (folder `instance/` tidak ikut di-commit).
 
 ### Menyiapkan di Vercel
 
-1. Buat proyek di [supabase.com](https://supabase.com) (gratis). Buka **Connect**, pilih **Transaction pooler** (port 6543), lalu salin connection string-nya dan isi password database.
+1. Buat proyek di [supabase.com](https://supabase.com). Buka **Connect**, pilih **Transaction pooler** (port 6543), salin connection string-nya, lalu isi password database.
 2. Di Vercel, buka proyek MakSi, masuk ke **Settings > Environment Variables**, lalu tambahkan:
 
    | Nama | Isi |
    | --- | --- |
-   | `DATABASE_URL` | connection string dari langkah 1 |
-   | `SECRET_KEY` | hasil `python -c "import secrets; print(secrets.token_hex(32))"` |
-   | `ADMIN_USERS` | JSON pasangan nama dan hash password untuk pemilik pertama, contoh `{"bhre": "scrypt:..."}`. Hanya dipakai sekali, saat tabel akun masih kosong; setelah itu akun diatur dari halaman **Akun admin**. |
+   | `DATABASE_URL` | Connection string dari langkah 1 |
+   | `SECRET_KEY` | Hasil `python -c "import secrets; print(secrets.token_hex(32))"` |
+   | `ADMIN_USERS` | JSON berisi nama dan hash password pemilik pertama, contoh `{"bhre": "scrypt:..."}`. Hanya dipakai sekali, selama tabel akun masih kosong. Setelah itu akun diatur dari halaman **Akun admin** |
 
-   Hash password dibuat oleh masing-masing anggota di laptopnya sendiri, supaya password aslinya tidak pernah dikirim ke siapa pun:
+   Hash password dibuat sendiri oleh setiap anggota di laptopnya, supaya password aslinya tidak pernah dikirim ke siapa pun:
 
-   ```
+   ```bash
    python -c "from werkzeug.security import generate_password_hash as g; import getpass; print(g(getpass.getpass('Password: ')))"
    ```
 
-3. Redeploy. Kunjungan pertama membuat tabel dan mengisinya dari versi terbaru di tabel lama `data_versions` (kalau ada, jadi perubahan admin sebelumnya ikut pindah), atau dari `data/merchants.json`. Tabel `data_versions` dibiarkan, tidak dihapus.
+3. Redeploy. Kunjungan pertama membuat tabel dan mengisinya dari baris terbaru tabel lama `data_versions` kalau ada (jadi perubahan admin sebelumnya ikut pindah), atau dari `data/merchants.json`.
 
-Data di database tidak otomatis kembali ke repo. Untuk menyimpannya di GitHub, unduh JSON dari dashboard (**Unduh JSON**), timpa `data/merchants.json`, lalu commit.
+Connection string dan `SECRET_KEY` hanya disimpan di Environment Variables Vercel, tidak pernah di repo. Folder `Claude outputs/` dan file `.env` sudah ada di `.gitignore`.
 
-## Tautan Video Presentasi
-- Video Demo (Maksimal 15 Menit): `https://youtu.be/placeholder` (diperbarui setelah perekaman selesai)
+Data di database tidak otomatis kembali ke repo. Untuk menyimpannya di GitHub, tekan **Unduh JSON** di dashboard, timpa `data/merchants.json`, lalu commit.
+
+## Video presentasi
+
+Tautan video demo (maksimal 15 menit) ditambahkan di sini setelah perekaman selesai.

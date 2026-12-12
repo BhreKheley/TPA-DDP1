@@ -91,6 +91,59 @@ Satu set buatan sendiri di `app/templates/macros/icons.html`: grid 24, garis 1.5
 
 Setiap paket hasil ditampilkan sebagai nota kantin: daftar menu dengan harga di kanan, garis putus-putus, Total, lalu **Sisa** yang paling besar dan disorot kuning. Bagian bawah nota bergerigi seperti kertas yang disobek. Bentuk ini hanya dipakai untuk hasil, supaya pengguna langsung mengenali "ini jawabannya".
 
+## Pandu, maskot MakSi
+
+Pandu adalah panda piksel berjaket kuning. Dia selalu lapar dan jago berhitung, dan ekspresinya berubah mengikuti uang yang diketik pengguna. Tugasnya menemani, bukan menghias: setiap kali muncul, Pandu memberi tahu keadaan (sedang menghitung, uang cukup, uang kurang, halaman tidak ada) atau menunjuk ke langkah berikutnya.
+
+### Wujud
+
+- Digambar di grid 34x34: 32 piksel gambar dan 1 piksel tepi. Warnanya dari palet logo: tinta `#141414`, putih, dan kuning `#FFD23F` dengan dua bayangan yang lebih gelap.
+- Pipi merah muda hanya muncul saat senang (`kenyang`, `bangga`, `melambai`, `ngemil`).
+- Ditampilkan dengan `image-rendering: pixelated`. Jangan menambah bayangan, gradasi, atau garis luar, sama seperti logo.
+
+### Suasana hati
+
+Daftarnya ada di `app/pandu.py` (`MOODS`), yang juga menjadi satu-satunya sumber jumlah frame. Suasana hati dengan lebih dari 1 frame beranimasi lewat sprite sheet.
+
+| Suasana | Frame | Dipakai saat |
+| --- | --- | --- |
+| `lapar` | 3 | Beranda sebelum uang diisi, tombol Tanya Pandu |
+| `semangat` | 2 | Ajakan mulai, halaman Stan sebelum kantin dipilih |
+| `menghitung` | 4 | Layar tunggu saat paket sedang dihitung |
+| `kenyang` | 1 | Ada paket yang pas di kantong |
+| `bangga` | 2 | Ada paket dan sisa uangnya minimal Rp 2.000 |
+| `bingung` | 1 | Tidak ada menu yang cocok dengan filter |
+| `sedih` | 2 | Uangnya kurang, beserta selisihnya |
+| `kaget` | 1 | Nominal di beranda besar sekali, cukup untuk semua kantin |
+| `menunjuk` | 1 | Menunjuk daftar stan atau peta kantin |
+| `melambai` | 2 | Halaman Tentang dan kartu tim |
+| `ngemil` | 2 | Halaman Tentang |
+| `pusing` | 4 | Halaman galat 400 dan 500 |
+| `tidur` | 4 | Halaman galat 404 dan 405 |
+
+Suasana hati di halaman hasil dipilih oleh `result_mood()` di `app/pandu.py`, bukan di template.
+
+### Cara memakai
+
+- Selalu lewat macro `pandu(mood, size, say, cls)` di `app/templates/macros/pandu.html`. Jangan menaruh `<img>` Pandu langsung.
+- Ukuran yang dipakai: 48 (kartu tim), 56 (kepala halaman), 72 (ilustrasi bagian), 80 (beranda), 96 (bawaan), 112 (layar tunggu), 168 (halaman Tentang). Pilih salah satunya supaya ukuran Pandu konsisten.
+- Paling banyak satu Pandu yang bicara (`say`) di satu layar.
+- Kalau Pandu tidak bicara, macro memberi teks alternatif `Pandu <suasana>`. Kalau bicara, kalimatnya sudah menjadi teks, jadi gambarnya dianggap hiasan.
+- Saat pengguna memilih mengurangi gerakan (`prefers-reduced-motion`), sprite berhenti di frame pertama dan Pandu tidak melompat saat ditekan.
+
+### Cara Pandu bicara
+
+- Kalimat pendek, satu napas, seperti teman di sebelahmu: "Yah, masih kurang Rp 2.000."
+- Selalu memuat angka atau langkah yang berguna. "Coba hapus filter?" lebih baik daripada "Oops".
+- Tanpa tanda seru, sama seperti teks antarmuka lain.
+- Pandu menyebut dirinya "Pandu", bukan "aku" atau "saya".
+
+### Berkas
+
+- Gambar: `app/static/brand/pandu/`, berisi `pandu-<suasana>.svg` untuk satu frame dan `pandu-<suasana>-sheet.svg` untuk animasi.
+- Gambar tidak diedit dengan tangan. Ubah `scripts/build_pandu.py`, lalu jalankan `python scripts/build_pandu.py`.
+- `python scripts/build_pandu.py --check` memastikan berkas di repo sama dengan hasil skrip. `--dump <suasana>` mencetak grid-nya sebagai teks.
+
 ## Gaya bahasa
 
 - Bahasa sehari-hari anak kampus, tetap sopan: "Makan siang pas di kantong".
