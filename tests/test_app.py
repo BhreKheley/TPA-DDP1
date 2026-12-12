@@ -682,3 +682,12 @@ def test_canteen_id_wins_over_a_similar_name():
         html = client.get("/merchants?canteen=fasilkom").get_data(as_text=True)
         assert 'title="Peta Kancil (Kantin Pacil) Fasilkom"' in html
         assert 'value="Kancil (Kantin Pacil) Fasilkom" selected' in client.get("/?canteen=balgebun").get_data(as_text=True)
+
+
+def test_faculty_name_finds_the_same_stalls_on_every_endpoint(real_client):
+    """"fmipa" is Dallas's faculty: the Stan page, the stall API and the recommend API agree."""
+    dallas = real_client.get("/api/merchants?canteen=dallas").get_json()["merchants"]
+    assert dallas and real_client.get("/api/merchants?canteen=fmipa").get_json()["merchants"] == dallas
+    result = real_client.get("/api/recommend?budget=20000&canteen=fmipa").get_json()
+    assert result["status"] != "NO_MATCHING_ITEMS"
+    assert {it["canteen_name"] for r in result["recommendations"] for it in r["items"]} == {dallas[0]["canteen_name"]}

@@ -46,7 +46,7 @@
     {% set ticker_lines = [
         ticker.canteens ~ " kantin di UI Depok",
         ticker.menus ~ " menu siap dipilih",
-        "Menu termurah " ~ (ticker.cheapest | rupiah),
+        "Menu termurah " ~ (ticker.cheapest | format_rupiah),
         "Makanan dan minuman satu paket selalu satu kantin",
         "Ketik uangmu, Pandu yang hitung",
     ] %}

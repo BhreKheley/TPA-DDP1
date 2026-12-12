@@ -41,7 +41,7 @@
     }
 
     // ===== Pandu bisa diajak main: tekan untuk lompat, keluar hati kecil =====
-    var LINES = ['Hehe, geli!', 'Laper nih...', 'Cari makan yuk!', 'Pandu siap!', 'Nasi ayam enak kayaknya.', 'Sisa uangnya ditabung ya.'];
+    var LINES = ['Hehe, geli', 'Laper nih', 'Cari makan yuk', 'Pandu siap', 'Nasi ayam enak kayaknya', 'Sisa uangnya ditabung ya'];
     var lineIx = 0;
     function burst(fig, x, y) {
         if (still) return;

@@ -353,12 +353,12 @@ def bootstrap_admins(conn, users: Dict[str, str]) -> None:
                                            "role": "owner", "created_at": _now()})
 
 
-def login_blocked(conn, username: str, ip: str) -> bool:
+def login_blocked(conn, ip: str) -> bool:
+    """Counted per IP only: counting per name would let anyone lock an admin out from elsewhere."""
     since = _now() - LOGIN_WINDOW
-    recent = select(func.count()).select_from(login_attempts).where(login_attempts.c.at >= since)
-    by_name = conn.execute(recent.where(login_attempts.c.username == username)).scalar_one()
-    by_ip = conn.execute(recent.where(login_attempts.c.ip == ip)).scalar_one()
-    return max(by_name, by_ip) >= LOGIN_LIMIT
+    recent = select(func.count()).select_from(login_attempts).where(login_attempts.c.at >= since,
+                                                                    login_attempts.c.ip == ip)
+    return conn.execute(recent).scalar_one() >= LOGIN_LIMIT
 
 
 def record_failed_login(conn, username: str, ip: str) -> None:
@@ -366,8 +366,8 @@ def record_failed_login(conn, username: str, ip: str) -> None:
     conn.execute(sa_delete(login_attempts).where(login_attempts.c.at < _now() - timedelta(days=1)))
 
 
-def clear_failed_logins(conn, username: str) -> None:
-    conn.execute(sa_delete(login_attempts).where(login_attempts.c.username == username))
+def clear_failed_logins(conn, ip: str) -> None:
+    conn.execute(sa_delete(login_attempts).where(login_attempts.c.ip == ip))
 
 
 def active_owner_count(conn) -> int:

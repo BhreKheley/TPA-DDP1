@@ -84,3 +84,6 @@ public/
 
 .superpowers/
 instance/
+
+# Catatan dan ekspor lokal dari Claude; bisa berisi rahasia, jangan di-commit
+Claude outputs/

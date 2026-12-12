@@ -96,7 +96,6 @@ def create_app(test_config: Optional[Dict[str, Any]] = None) -> Flask:
 
     # Register custom Jinja filters
     app.jinja_env.filters["format_rupiah"] = format_rupiah
-    app.jinja_env.filters["rupiah"] = format_rupiah
     app.jinja_env.filters["tanggal"] = tanggal
     app.jinja_env.filters["waktu"] = waktu
     app.jinja_env.filters["diet_labels"] = diet_labels
