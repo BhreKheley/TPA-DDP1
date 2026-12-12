@@ -29,8 +29,8 @@ def result_mood(result) -> tuple[str, str]:
     if status == "SUCCESS" and result.recommendations:
         left = result.recommendations[0].budget_remaining
         if left >= BANGGA_MIN_LEFT:
-            return "bangga", f"Hemat! Masih sisa {format_rupiah(left)} buat jajan."
-        return "kenyang", "Ketemu! Paket ini pas di kantong."
+            return "bangga", f"Hemat, masih sisa {format_rupiah(left)} buat jajan."
+        return "kenyang", "Ketemu, paket ini pas di kantong."
     if status == "INSUFFICIENT_BUDGET":
         return "sedih", f"Yah, masih kurang {format_rupiah(result.deficit)}."
     if status == "NO_MATCHING_ITEMS":

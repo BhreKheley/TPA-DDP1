@@ -163,6 +163,29 @@ def test_change_own_password(client, admin_app):
     assert login(fresh, password=new).status_code == 302
 
 
+def test_password_reset_signs_out_sessions_made_with_the_old_password(client, admin_app):
+    login(client)
+    make_account(client, "bhre", "editor")
+    stolen = admin_app.test_client()
+    login(stolen, "bhre", OTHER_PASSWORD)
+    assert stolen.get("/admin").status_code == 200
+    new = "password-baru-99"
+    reset = _post(client, "/admin/account/bhre", role="editor", is_active="1", password=new, password2=new)
+    assert reset.status_code == 302
+    assert stolen.get("/admin").status_code == 302
+    assert _post(client, "/admin/password", current=PASSWORD, password=new, password2=new).status_code == 302
+    assert client.get("/admin").status_code == 200  # the browser that changed it stays signed in
+
+
+def test_wrong_passwords_from_elsewhere_do_not_lock_the_owner_out(admin_app):
+    attacker, owner = admin_app.test_client(), admin_app.test_client()
+    for _ in range(5):
+        token = csrf_from(attacker.get("/admin/login").get_data(as_text=True))
+        attacker.post("/admin/login", data={"username": "naisya", "password": "salah-sekali-123", "csrf_token": token},
+                      environ_base={"REMOTE_ADDR": "203.0.113.9"})
+    assert login(owner).status_code == 302
+
+
 def test_admin_pages_cannot_be_framed_or_cached(client):
     login(client)
     response = client.get("/admin/items")

@@ -160,6 +160,13 @@ def _match_canteen(query: str, merchants) -> List[Any]:
     return by_id or [m for m in merchants if canteen_matches(q, m.canteen_name) or canteen_matches(q, m.faculty)]
 
 
+def _recommend(merchants, canteen: Optional[str], **options):
+    """recommend_meals dengan kantin dicocokkan seperti di halaman Stan (ID, nama lama, nama, fakultas)."""
+    scope = _match_canteen(canteen, merchants) if canteen else merchants
+    # Tidak ada stan yang cocok: biarkan recommend_meals yang menjelaskan filternya
+    return recommend_meals(merchants_or_items=scope or merchants, canteen_filter=None if scope else canteen, **options)
+
+
 def _compute_dataset_metrics(merchants) -> Dict[str, int]:
     """Menghitung metrik terverifikasi langsung dari dataset aktif (tanpa angka fiktif)."""
     canteens = {m.canteen_name for m in merchants}
@@ -256,10 +263,10 @@ def recommend():
     require_combo, food_only, active_mode = _resolve_dining_mode(source)
 
     # 3. Panggil Mesin Algoritma Knapsack DP
-    result = recommend_meals(
-        merchants_or_items=merchants,
+    result = _recommend(
+        merchants,
+        canteen,
         budget=budget_val,
-        canteen_filter=canteen,
         dietary_preferences=dietary_tags,
         require_combo=require_combo,
         food_only=food_only,
@@ -395,10 +402,10 @@ def api_recommend():
     require_combo, food_only_api, _ = _resolve_dining_mode(request.args)
 
     merchants = current_app.get_merchants()
-    result = recommend_meals(
-        merchants_or_items=merchants,
+    result = _recommend(
+        merchants,
+        canteen,
         budget=budget_val,
-        canteen_filter=canteen,
         dietary_preferences=dietary_tags,
         require_combo=require_combo,
         food_only=food_only_api,
@@ -411,13 +418,9 @@ def api_recommend():
 def api_merchants():
     """Endpoint REST API: Mengembalikan seluruh data merchant dan daftar menu dalam format JSON."""
     merchants = current_app.get_merchants()
-    canteen_filter = request.args.get("canteen", "").strip().lower()
-
+    canteen_filter = request.args.get("canteen", "").strip()
     if canteen_filter:
-        merchants = [
-            m for m in merchants
-            if canteen_filter == m.canteen_id.lower() or canteen_matches(canteen_filter, m.canteen_name)
-        ]
+        merchants = _match_canteen(canteen_filter, merchants)
 
     serialized = []
     for m in merchants:
