@@ -691,3 +691,12 @@ def test_faculty_name_finds_the_same_stalls_on_every_endpoint(real_client):
     result = real_client.get("/api/recommend?budget=20000&canteen=fmipa").get_json()
     assert result["status"] != "NO_MATCHING_ITEMS"
     assert {it["canteen_name"] for r in result["recommendations"] for it in r["items"]} == {dallas[0]["canteen_name"]}
+
+
+def test_five_thousand_easter_egg_sound_is_served(client):
+    """The home field names the Rp 5.000 sound, and that file is really there."""
+    import re
+    html = client.get("/").get_data(as_text=True)
+    src = re.search(r'data-sound-5000="([^"]+)"', html).group(1)
+    sound = client.get(src)
+    assert sound.status_code == 200 and sound.data[:3] == b"ID3"
