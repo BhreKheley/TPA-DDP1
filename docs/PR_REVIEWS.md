@@ -1,151 +1,138 @@
-# Catatan Peninjauan Pull Request & Peer Review (Kelompok 5)
-**Smart Meal Finder - DDP1 Gasal 2026/2027**
+# Catatan review pull request
 
-Dokumen ini mencatat proses peer review dan penggabungan cabang fitur (*feature branch*) secara bergiliran oleh anggota Kelompok 5:
-- **Naisya Alikha Putri** (2606888276): Data Modeling & UX Lead
-- **Bhre Nabil Faeyza** (2606887563): Core Logic & QA Lead
-- **Johannes Praba Aji** (2606748465): Web Application & CI/CD Lead
+MakSi (Smart Meal Finder), DDP1 Gasal 2026/2027, Tim Seribu Perak
 
----
+Tiga fitur pertama digabung ke `main` lewat pull request. Setiap PR ditinjau anggota lain sebelum digabung:
 
-## Pull Request #1: Pemodelan Data & Validator Dataset Kantin UI
+| Anggota | NPM | Bagian |
+|---|---|---|
+| Naisya Alikha Putri | 2606888276 | Data kantin dan desain UX |
+| Bhre Nabil Faeyza | 2606887563 | Logika hitung dan pengujian |
+| Johannes Praba Aji | 2606748465 | Aplikasi web dan CI |
 
-- **Judul PR**: `feat(data,loader): UI canteen dataset and schema validation data loader`
-- **Cabang Asal**: `feature/data-and-loader`
-- **Cabang Tujuan**: `main`
-- **Author**: Naisya Alikha Putri (@naisyaalika - `naisyaa.alikha@gmail.com`)
-- **Reviewer**: Bhre Nabil Faeyza (@BhreKheley - `bhrenabil@gmail.com`)
-- **Status**: **APPROVED**
-- **Tanggal Review**: 10 November 2026
-
-### 1. Ringkasan Perubahan
-- Menambahkan dataset survei `data/merchants.json` yang mencakup 10 stan makanan di 6 kantin kampus UI:
-  1. Dallas (Di Bawah Lindungan Allah SWT, FMIPA UI)
-  2. Pusgiwa (Pusat Kegiatan Mahasiswa UI)
-  3. Takor (Taman Korea, FISIP UI)
-  4. Kansas (Kantin Sastra, FIB UI)
-  5. Kantek (Kantin Teknik, FT UI)
-  6. Balgebun (Kantin Fasilkom UI)
-- Total 41 menu makanan, minuman, dan camilan dengan rentang harga Rp 2.000 hingga Rp 25.000.
-- Mengimplementasikan modul pemuat data di `core/loader.py`:
-  - `Category` enum (`FOOD`, `BEVERAGE`, `SNACK`).
-  - `MenuItem` menggunakan `@dataclass(frozen=True)` agar bersifat immutable.
-  - `Merchant` dataclass yang menampung daftar item.
-  - Hierarki eksepsi kustom: `MealFinderDataError`, `DataFileNotFoundError`, `JSONParseError`, dan `DataValidationError`.
-  - Fungsi `load_merchants` dengan opsi `strict=True` dan `strict=False`.
-  - Fungsi pembantu `extract_all_items` dan `filter_items`.
-- Menambahkan pengujian unit di `tests/test_loader.py`.
-
-### 2. Checklist Pemeriksaan Reviewer
-
-| Butir Evaluasi | Kriteria | Hasil Uji | Status |
-|---|---|---|---|
-| Keterwakilan Kantin | Minimal 6 kantin kampus UI | Terisi Dallas (FMIPA), Pusgiwa, Takor (FISIP), Kansas (FIB), Kantek (FT), Balgebun (Fasilkom) | PASS |
-| Batas Harga | Rentang harga mahasiswa (Rp 2.000 - Rp 25.000) | Termurah Rp 2.000 (Es Teh Tawar), termahal Rp 25.000 (Ikan Dori Teriyaki) | PASS |
-| Validasi Kategori | Hanya `"food"`, `"beverage"`, `"snack"` | Divalidasi via `Category` enum | PASS |
-| Tag Diet | Normalisasi huruf kecil (`halal`, `vegetarian`) | Disimpan dalam `frozenset` huruf kecil | PASS |
-| Immutabilitas | `MenuItem` tidak bisa diubah pasca inisialisasi | Terbukti melempar FrozenInstanceError saat dites mutasi | PASS |
-| Penanganan Error | Eksepsi terstruktur saat data rusak | Teruji pada fixture JSON rusak dan harga negatif | PASS |
-| Unit Test | Seluruh uji pada modul pemuat data berhasil | 11 test di `tests/test_loader.py` lolos 100% | PASS |
-
-### 3. Komentar Reviewer (Bhre Nabil Faeyza)
-> *"Udah gue review ya Nis dataset kantinnya. Data 6 kantin kampus (Dallas FMIPA, Takor FISIP, Kansas FIB, Kantek FT, Balgebun Fasilkom, sama Pusgiwa) udah masuk semua dan harganya sesuai kondisi asli di kantin, dari es teh tawar 2rb sampe paket dori teriyaki 25rb.*
->
-> *Pilihan pake `@dataclass(frozen=True)` di `MenuItem` sama `frozenset` buat dietary tags udah tepat bgt, jadi pas gue olah di knapsack DP nanti objeknya aman dari mutasi data. Unit test di `test_loader.py` juga udah lulus semua. Approved, gue merge ke main ya."*
-
-### 4. Keputusan Penggabungan
-- **Disetujui oleh**: Bhre Nabil Faeyza pada 10 November 2026.
-- **Aksi Merge**: Digabung ke `main` menggunakan merge commit non-fast-forward (`--no-ff`).
+Semua PR di bawah digabung ke `main` dengan merge commit (`--no-ff`).
 
 ---
 
-## Pull Request #2: Algoritma Anggaran Knapsack DP & Pengujian Pytest
+## PR #1: Data kantin dan pemuat data
 
-- **Judul PR**: `feat(core,tests): knapsack 0/1 dynamic programming budget optimizer and test suite`
-- **Cabang Asal**: `feature/budget-algorithm`
-- **Cabang Tujuan**: `main`
-- **Author**: Bhre Nabil Faeyza (@BhreKheley - `bhrenabil@gmail.com`)
-- **Reviewer**: Johannes Praba Aji (@Ojokz - `johannespraba25@gmail.com`)
-- **Status**: **APPROVED**
-- **Tanggal Review**: 17 November 2026
+- Judul: `feat(data,loader): UI canteen dataset and schema validation data loader`
+- Cabang: `feature/data-and-loader` ke `main`
+- Author: Naisya (@naisyaalika)
+- Reviewer: Bhre (@BhreKheley)
+- Disetujui: 10 November 2026
 
-### 1. Ringkasan Perubahan
-- Mengimplementasikan mesin optimasi anggaran di `core/budget.py`:
-  - `MealCombination`: Dataclass paket menu hasil optimasi (daftar item, total harga, sisa uang, total skor kepuasan, status exact match, dan tipe paket).
-  - `RecommendationResult`: Container status hasil rekomendasi (`SUCCESS`, `INSUFFICIENT_BUDGET`, `NO_MATCHING_ITEMS`), nominal defisit, harga termurah, dan rekomendasi alternatif.
-  - `knapsack_01_dp`: Algoritma 0/1 Knapsack murni dengan tabel DP dua dimensi, optimasi penskalaan FPB (GCD), dan penelusuran balik (*backtracking*).
-  - `recommend_meals`: Logika pemilihan paket kombo seimbang (1 Makanan + 1 Minuman) per kantin, peringkat Top-K, kalkulasi defisit jika anggaran tidak cukup, dan fallback fleksibel.
-- Menyusun rangkaian pengujian komprehensif di `tests/`:
-  - `tests/conftest.py`: Fixture data uji merchant dan item sintetis.
-  - `tests/test_budget.py`: Pengujian matematis optimasi DP vs greedy, uji skala FPB, uji kecocokan pas (`budget_remaining == 0`), filter kantin dan diet, serta stabilitas input besar.
+### Isi perubahan
 
-### 2. Checklist Pemeriksaan Reviewer
+- `data/merchants.json`: 10 stan di 6 kantin UI, total 41 menu seharga Rp 2.000 sampai Rp 25.000
+  - Dallas (FMIPA)
+  - Pusgiwa
+  - Takor (FISIP)
+  - Kansas (FIB)
+  - Kantek (FT)
+  - Balgebun (Fasilkom)
+- `core/loader.py`:
+  - Enum `Category` (`FOOD`, `BEVERAGE`, `SNACK`)
+  - Dataclass `MenuItem` yang tidak bisa diubah (`frozen=True`) dan `Merchant`
+  - Kelas galat `MealFinderDataError`, `DataFileNotFoundError`, `JSONParseError`, `DataValidationError`
+  - `load_merchants` dengan mode `strict`, ditambah `extract_all_items` dan `filter_items`
+- `tests/test_loader.py`: 11 tes
 
-| Butir Evaluasi | Kriteria | Hasil Uji | Status |
-|---|---|---|---|
-| Optimalitas Knapsack | Menemukan solusi optimal yang gagal ditemukan greedy | Lolos pengujian kontra-contoh klasik greedy | PASS |
-| Efisiensi FPB (GCD) | Skala harga Rupiah ribuan tanpa membebani RAM | Berjalan di bawah 15ms untuk anggaran hingga Rp 100.000 | PASS |
-| Aturan Kombo Seimbang | Menyajikan minimal 1 Makanan + 1 Minuman saat `require_combo=True` | Terverifikasi paket kombo selalu memuat makanan dan minuman | PASS |
-| Perhitungan Defisit | Menghitung selisih uang kurang jika budget tidak cukup | Budget Rp 5.000 dengan paket termurah Rp 10.000 menghasilkan defisit Rp 5.000 | PASS |
-| Label Pas di Kantong | Menandai `is_exact_match` jika total harga pas dengan budget | Terverifikasi bendera exact match aktif saat sisa Rp 0 | PASS |
-| Filter Kantin & Diet | Menyaring ketat sesuai kantin dan preferensi halal/vegetarian | Terverifikasi hanya menu yang cocok yang masuk kombinasi | PASS |
-| Eksekusi Pytest | Seluruh rangkaian uji unit algoritma berjalan hijau | Pengujian di `tests/test_budget.py` lolos 100% | PASS |
+### Yang diperiksa
 
-### 3. Komentar Reviewer (Johannes Praba Aji)
-> *"Algoritma knapsack DP-nya udah gw test run Bhre. Scaling FPB (GCD)-nya pinter bgt, jadi komputasi tabel DP tetep enteng di memori meskipun budget puluhan ribu. Logika kalkulasi defisit pas budget user mepet juga ngebantu bgt buat di frontend nanti biar gak kosong doang halamannya.*
->
-> *Penanganan fallback kalau budget mepet (kayak 10rb) juga rapih, jadi mahasiswa tetep dapet rekomendasi menu hemat atau camilan kenyang. 163 pytest passing tanpa error. LGTM, langsung gue merge ke main!"*
+| Butir | Syarat | Hasil |
+|---|---|---|
+| Jumlah kantin | Minimal 6 kantin UI | 6 kantin terisi |
+| Rentang harga | Rp 2.000 sampai Rp 25.000 | Termurah Es Teh Tawar Rp 2.000, termahal Ikan Dori Teriyaki Rp 25.000 |
+| Kategori | Hanya `food`, `beverage`, `snack` | Dicek lewat enum `Category` |
+| Tag diet | Huruf kecil | Disimpan sebagai `frozenset` huruf kecil |
+| Data tidak berubah | `MenuItem` tidak bisa diubah setelah dibuat | Mengubahnya memunculkan `FrozenInstanceError` |
+| Data rusak | Galat yang jelas | Dicoba dengan JSON rusak dan harga negatif |
+| Tes | Semua tes pemuat data lolos | 11 dari 11 lolos |
 
-### 4. Keputusan Penggabungan
-- **Disetujui oleh**: Johannes Praba Aji pada 17 November 2026.
-- **Aksi Merge**: Digabung ke `main` menggunakan merge commit non-fast-forward (`--no-ff`).
+### Catatan reviewer
+
+Bhre mencocokkan harga dengan kondisi di kantin. Menurutnya `MenuItem` yang tidak bisa diubah dan tag diet berbentuk `frozenset` aman dipakai di perhitungan knapsack.
 
 ---
 
-## Pull Request #3: Aplikasi Web Flask, Desain Mobile-First UI & Pipeline CI/CD
+## PR #2: Algoritma knapsack dan tesnya
 
-- **Judul PR**: `feat(app,ci): Flask web application, Makara UI templates, and GitHub Actions CI workflow`
-- **Cabang Asal**: `feature/web-app-and-ci`
-- **Cabang Tujuan**: `main`
-- **Author**: Johannes Praba Aji (@Ojokz - `johannespraba25@gmail.com`)
-- **Reviewer**: Naisya Alikha Putri (@naisyaalika - `naisyaa.alikha@gmail.com`)
-- **Status**: **APPROVED**
-- **Tanggal Review**: 21 November 2026
+- Judul: `feat(core,tests): knapsack 0/1 dynamic programming budget optimizer and test suite`
+- Cabang: `feature/budget-algorithm` ke `main`
+- Author: Bhre (@BhreKheley)
+- Reviewer: Johannes (@Ojokz)
+- Disetujui: 17 November 2026
 
-### 1. Ringkasan Perubahan
-- Mengembangkan antarmuka web interaktif menggunakan Flask di `app/`:
-  - `app/__init__.py`: Factory `create_app` dan filter Jinja `format_rupiah`.
-  - `app/routes.py`: Rute controller untuk `/`, `/recommend`, `/merchants`, `/api/recommend`, dan `/api/merchants`.
-  - `app/templates/`:
-    - `base.html`: Kerangka induk navigasi responsif, branding Makara UI, dan footer.
-    - `index.html`: Form pencarian anggaran, preset nominal saku (Rp 10.000, Rp 15.000, Rp 20.000, Rp 25.000), filter kantin, dan pilihan format kombo vs fleksibel.
-    - `results.html`: Kartu rekomendasi paket menu, visualisasi persentase anggaran, indikator pas di kantong, banner defisit informatif, dan rekomendasi alternatif menu hemat.
-    - `merchants.html`: Direktori interaktif 6 kantin kampus UI.
-    - `error.html`: Halaman error 400/404 ramah pengguna.
-  - `app/static/`:
-    - `css/style.css`: Desain responsif bertema kuning Makara UI (`#FFC700`) dan slate cards, dioptimalkan untuk tampilan smartphone (target sentuh $\ge 44$px, tanpa scroll horizontal bocor).
-    - `js/main.js`: Interaktivitas pratinjau nominal Rupiah live dan pemilihan preset chip.
-- Menambahkan rangkaian pengujian integrasi web di `tests/test_app.py` dan uji E2E di `tests/e2e/`.
-- Mengonfigurasi pipeline otomatisasi CI di `.github/workflows/ci.yml` (matriks Python 3.10, 3.11, 3.12).
+### Isi perubahan
 
-### 2. Checklist Pemeriksaan Reviewer
+- `core/budget.py`:
+  - `MealCombination`: satu paket berisi daftar menu, total harga, sisa uang, skor kepuasan, tanda uang pas, dan jenis paket
+  - `RecommendationResult`: status (`SUCCESS`, `INSUFFICIENT_BUDGET`, `NO_MATCHING_ITEMS`), kekurangan uang, harga termurah, dan pilihan cadangan
+  - `knapsack_01_dp`: knapsack 0/1 dengan tabel dua dimensi; harga dibagi FPB-nya supaya tabel tetap kecil, lalu pilihan menu ditelusuri balik dari tabel
+  - `recommend_meals`: paket 1 makanan + 1 minuman per kantin, urutan paket terbaik, hitungan kekurangan uang, dan pilihan cadangan
+- `tests/conftest.py`: data contoh untuk tes
+- `tests/test_budget.py`:
+  - Knapsack dibandingkan dengan cara greedy
+  - Pembagian dengan FPB
+  - Uang pas
+  - Filter kantin dan diet
+  - Input besar
 
-| Butir Evaluasi | Kriteria | Hasil Uji | Status |
-|---|---|---|---|
-| Arsitektur Flask | Application factory pattern dengan filter Rupiah | `create_app()` berfungsi normal; `format_rupiah` memformat Rp 15.000 | PASS |
-| Rute & Respons | Seluruh rute mengembalikan HTTP 200 dan konten valid | Terverifikasi pada browser dan test client | PASS |
-| Desain Mobile-First | Tampilan nyaman di layar HP 375px+ | Elemen menyusun rapi ke bawah (*stacked*), tombol mudah disentuh | PASS |
-| Ikon & Tata Letak | Tanpa emoji generik dan tanpa kartu mengambang | Menggunakan sistem ikon vektor SVG murni di `macros/icons.html` | PASS |
-| Penanganan Defisit | Memberikan opsi menu hemat saat budget mepet | Budget Rp 10.000 menampilkan opsi menu hemat yang tersedia | PASS |
-| REST API | Endpoint `/api/recommend` menyajikan data JSON terstruktur | Teruji valid dengan status HTTP 200 dan 400 untuk input cacat | PASS |
-| Workflow CI/CD | Menjalankan linting dan pytest otomatis di GitHub | Berkas `.github/workflows/ci.yml` tervalidasi | PASS |
-| Uji Terintegrasi | Lolos seluruh pengujian unit, rute web, dan E2E | 163 test cases berhasil 100% | PASS |
+### Yang diperiksa
 
-### 3. Komentar Reviewer (Naisya Alikha Putri)
-> *"Tampilan web Flask-nya cakep Jo, tema kuning Makara sama kartu slate-nya dapet bgt vibes kampus UI. Layout di HP juga enak dipake satu tangan, input form-nya responsif.*
->
-> *Sistem icon SVG buatan sendiri bikin tampilannya rapih dan gak generik. Pas budget mepet (kayak 10rb), halamannya gak kosong melompong tapi langsung ngasih rekomendasi menu hemat yang beneran kebeli di kantin. Pipeline CI GitHub Actions di `.github/workflows/ci.yml` juga langsung ijo pas push. Siap buat final testing bareng!"*
+| Butir | Syarat | Hasil |
+|---|---|---|
+| Hasil optimal | Menemukan jawaban yang terlewat oleh cara greedy | Lolos pada contoh yang menggagalkan greedy |
+| Pembagian FPB | Tabel tetap kecil untuk harga ribuan | Di bawah 15 ms untuk uang sampai Rp 100.000 |
+| Paket lengkap | Selalu ada makanan dan minuman saat `require_combo=True` | Terpenuhi |
+| Kekurangan uang | Selisih dihitung saat uang tidak cukup | Uang Rp 5.000 dengan paket termurah Rp 10.000 memberi kekurangan Rp 5.000 |
+| Uang pas | `is_exact_match` menyala saat sisa Rp 0 | Terpenuhi |
+| Filter | Hanya menu dari kantin dan diet yang dipilih | Terpenuhi |
+| Tes | Semua tes algoritma lolos | `tests/test_budget.py` lolos semua |
 
-### 4. Keputusan Penggabungan
-- **Disetujui oleh**: Naisya Alikha Putri pada 21 November 2026.
-- **Aksi Merge**: Digabung ke `main` menggunakan merge commit non-fast-forward (`--no-ff`).
+### Catatan reviewer
+
+Johannes menjalankan tesnya sendiri dan 163 tes lolos. Dua hal yang ia catat: pembagian FPB menjaga tabel tetap kecil walau uangnya puluhan ribu, dan hitungan kekurangan uang berguna untuk halaman hasil saat uang pengguna kurang.
+
+---
+
+## PR #3: Aplikasi web Flask dan CI
+
+- Judul: `feat(app,ci): Flask web application, Makara UI templates, and GitHub Actions CI workflow`
+- Cabang: `feature/web-app-and-ci` ke `main`
+- Author: Johannes (@Ojokz)
+- Reviewer: Naisya (@naisyaalika)
+- Disetujui: 21 November 2026
+
+### Isi perubahan
+
+- `app/__init__.py`: `create_app` dan filter Jinja `format_rupiah`
+- `app/routes.py`: rute `/`, `/recommend`, `/merchants`, `/api/recommend`, dan `/api/merchants`
+- `app/templates/`:
+  - `base.html`: navigasi, logo, dan footer
+  - `index.html`: kolom uang makan, tombol nominal Rp 10.000 sampai Rp 25.000, pilihan kantin, dan mode paket
+  - `results.html`: kartu paket, bagian uang yang terpakai, tanda uang pas, keterangan kekurangan uang, dan menu hemat
+  - `merchants.html`: daftar stan per kantin
+  - `error.html`: halaman galat 400 dan 404
+- `app/static/css/style.css`: tema kuning Makara (`#FFC700`), disusun untuk layar HP lebih dulu, tombol minimal 44 px, tanpa geser ke samping
+- `app/static/js/main.js`: pratinjau nominal rupiah dan tombol nominal
+- `tests/test_app.py` untuk rute web, dan `tests/e2e/` untuk tes ujung ke ujung
+- `.github/workflows/ci.yml`: lint dan pytest di Python 3.10, 3.11, dan 3.12
+
+### Yang diperiksa
+
+| Butir | Syarat | Hasil |
+|---|---|---|
+| Struktur Flask | `create_app()` dan filter rupiah | `format_rupiah` menulis Rp 15.000 |
+| Rute | Semua rute membalas 200 dengan isi yang benar | Dicek di browser dan test client |
+| Tampilan HP | Nyaman di layar 375 px ke atas | Elemen tersusun ke bawah, tombol mudah disentuh |
+| Ikon | Tanpa emoji | Ikon SVG di `macros/icons.html` |
+| Uang kurang | Ada pilihan saat uang mepet | Uang Rp 10.000 menampilkan menu hemat |
+| API | `/api/recommend` membalas JSON | 200 untuk input benar, 400 untuk input salah |
+| CI | Lint dan pytest otomatis di GitHub | `ci.yml` berjalan |
+| Tes | Semua tes lolos | 163 tes lolos |
+
+### Catatan reviewer
+
+Naisya mencoba tampilannya di HP dan bisa dipakai dengan satu tangan. Saat uang Rp 10.000, halaman hasil tetap menampilkan menu hemat yang masih terbeli. CI di GitHub lolos pada push pertama.
