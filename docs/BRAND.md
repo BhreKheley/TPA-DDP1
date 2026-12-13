@@ -134,6 +134,9 @@ Daftarnya ada di `app/pandu.py` (`MOODS`), yang juga menjadi satu-satunya sumber
 | `ngemil` | 2 | Halaman Tentang |
 | `pusing` | 4 | Halaman galat 400 dan 500 |
 | `tidur` | 4 | Halaman galat 404 dan 405 |
+| `makan` | 3 | Halaman Tentang (makan dengan sumpit) |
+| `joget` | 4 | Panggung Pandu (easter egg Rp 5.000), halaman Tentang |
+| `nyanyi` | 2 | Panggung Pandu, halaman Tentang |
 
 Suasana hati di halaman hasil dipilih oleh `result_mood()` di `app/pandu.py`, bukan di template.
 
@@ -143,7 +146,9 @@ Suasana hati di halaman hasil dipilih oleh `result_mood()` di `app/pandu.py`, bu
 - Ukuran yang dipakai: 48 (kartu tim), 56 (kepala halaman), 72 (ilustrasi bagian), 80 (beranda), 96 (bawaan), 112 (layar tunggu), 168 (halaman Tentang). Pilih salah satunya supaya ukuran Pandu konsisten.
 - Paling banyak satu Pandu yang bicara (`say`) di satu layar.
 - Kalau Pandu tidak bicara, macro memberi teks alternatif `Pandu <suasana>`. Kalau bicara, kalimatnya sudah menjadi teks, jadi gambarnya dianggap hiasan.
-- Saat pengguna memilih mengurangi gerakan (`prefers-reduced-motion`), sprite berhenti di frame pertama dan Pandu tidak melompat saat ditekan.
+- Pandu bermata bulat (`lapar`, `makan`) mendapat lapisan mata dari `fx.js`: berkedip setiap 2 sampai 6 detik dan melirik ke arah kursor sejauh 1 piksel.
+- Sapaan Pandu di beranda mengikuti jam WIB (`hello_line()` di `app/pandu.py`).
+- Saat pengguna memilih mengurangi gerakan (`prefers-reduced-motion`), sprite berhenti di frame pertama dan Pandu tidak melompat saat ditekan. Mata juga tidak berkedip atau melirik.
 
 ### Cara Pandu bicara
 

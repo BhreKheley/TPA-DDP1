@@ -48,3 +48,15 @@ def test_result_mood_branches():
     assert result_mood(make_result("INSUFFICIENT_BUDGET", deficit=2000)) == ("sedih", "Yah, masih kurang Rp 2.000.")
     assert result_mood(make_result("NO_MATCHING_ITEMS"))[0] == "bingung"
     assert result_mood(None)[0] == "lapar"
+
+
+def test_hello_line_follows_wib_hour():
+    from app.pandu import hello_line
+    assert hello_line(0).startswith("Belum tidur")
+    assert hello_line(4).startswith("Belum tidur")
+    assert hello_line(5).startswith("Pagi")
+    assert hello_line(12).startswith("Jam makan siang")
+    assert hello_line(17).startswith("Sore")
+    assert hello_line(19).startswith("Makan malam")
+    assert hello_line(23).startswith("Belum tidur")
+    assert all(hello_line(h).endswith("Uang makanmu hari ini berapa?") for h in range(24))
