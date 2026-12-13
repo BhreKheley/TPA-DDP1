@@ -209,4 +209,20 @@
         {% endfor %}
     </ul>
 </section>
+
+{# Panggung Pandu: muncul saat nominal Rp 5.000 memutar lagu (main.js) #}
+<template id="panggung-pandu" data-sheet-nyanyi="{{ url_for('static', filename='brand/pandu/pandu-nyanyi-sheet.svg') }}" data-frames-nyanyi="{{ PANDU_MOODS['nyanyi'] }}">
+    <div class="panggung" role="dialog" aria-modal="true" aria-label="Panggung Pandu">
+        <div class="panggung-coins" aria-hidden="true">
+            {%- for i in range(12) %}<span class="panggung-coin" style="--i:{{ i }}">500</span>{% endfor -%}
+        </div>
+        {{ pandu("joget", 168, None, "panggung-pandu") }}
+        <div class="panggung-bar">
+            <span class="panggung-title">Lagu “5 ribu”</span>
+            <span class="panggung-track" aria-hidden="true"><span class="panggung-fill"></span></span>
+            <span class="panggung-time" aria-hidden="true">0:00</span>
+            <button type="button" class="btn panggung-stop">Matikan suara</button>
+        </div>
+    </div>
+</template>
 {% endblock %}
