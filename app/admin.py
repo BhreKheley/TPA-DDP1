@@ -410,7 +410,7 @@ def _dashboard_context(public: List[Dict[str, Any]], everything: Dict[str, List[
         s["available_items"] += sum(i["is_available"] for i in m["items"])
     for s in stats.values():
         s["pct"] = round(100 * s["available_items"] / s["total_items"]) if s["total_items"] else 0
-    warnings = [{"target": m["id"], "text": f"Semua menu {m['name']} ({m['canteen_name']}) ditandai habis."}
+    warnings = [{"target": m["id"], "text": f"Semua menu {m['name']} ({m['canteen_name']}) ditandai tidak dijual."}
                 for m in public if not any(i["is_available"] for i in m["items"])]
     with_menu = {i["merchant_id"] for i in everything["items"] if i["is_active"]}
     warnings += [{"target": "", "text": f"Stan {m['name']} belum punya menu aktif, jadi tidak tampil di situs."}

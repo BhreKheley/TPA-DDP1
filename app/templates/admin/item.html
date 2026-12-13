@@ -40,7 +40,7 @@
         <div class="field"><label class="field-label" for="i-stock">Stok</label>
             <select class="select" id="i-stock" name="available">
                 <option value="on" {% if not item.id or item.is_available %}selected{% endif %}>Tersedia</option>
-                <option value="" {% if item.id and not item.is_available %}selected{% endif %}>Habis</option>
+                <option value="" {% if item.id and not item.is_available %}selected{% endif %}>Tidak dijual lagi</option>
             </select></div>
         <div class="field lte-span-2"><label class="field-label" for="i-desc">Deskripsi</label>
             <textarea class="input admin-textarea" id="i-desc" name="description" rows="3" maxlength="1000">{{ item.description or '' }}</textarea></div>
@@ -54,7 +54,7 @@
 <section class="lte-card">
     <header class="lte-card-header"><h2 class="lte-card-title">Status</h2></header>
     <div class="lte-card-body">
-        <p class="muted lte-hint">"Habis" tetap menampilkan menu dengan label habis. "Nonaktif" menyembunyikannya dari situs.</p>
+        <p class="muted lte-hint">"Tidak dijual lagi" menyembunyikan menu dari daftar dan dari paket, tetapi tetap tercatat di sini. Pakai untuk menu yang memang berhenti dijual, bukan yang habis hari ini saja.</p>
         <div class="lte-actions">{{ status_buttons('item', item, 'menu') }}</div>
     </div>
 </section>

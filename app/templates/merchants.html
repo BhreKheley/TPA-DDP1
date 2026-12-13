@@ -69,19 +69,18 @@
                 <h2 class="merchant-name">{{ m.name }}</h2>
                 <p class="merchant-place muted">{{ icon("location", 16) }}{{ m.canteen_name }} · {{ m.faculty }}</p>
             </div>
-            <span class="rating tabular-nums" aria-label="Nilai dari tim {{ m.rating }} dari 5" title="Nilai dari tim {{ m.rating }} dari 5">{{ icon("star", 16) }}{{ m.rating }}</span>
         </header>
         {% if m.description %}<p class="merchant-desc">{{ m.description }}</p>{% endif %}
 
         <ul class="menu-list">
-            {% for item in m.items %}
+            {% for item in m.items if item.is_available %}{# menu yang tidak dijual lagi disembunyikan #}
             {% set cat_str = item.category.value if item.category.value is defined else item.category %}
-            <li class="menu-row {% if not item.is_available %}is-soldout{% endif %}" data-item-category="{{ cat_str }}" data-item-name="{{ (item.name ~ ' ' ~ item.description) | lower }}">
+            <li class="menu-row" data-item-category="{{ cat_str }}" data-item-name="{{ (item.name ~ ' ' ~ item.description) | lower }}">
                 <span class="nota-icon">
                     {% if cat_str == 'food' %}{{ icon("food", 18) }}{% elif cat_str == 'beverage' %}{{ icon("beverage", 18) }}{% else %}{{ icon("snack", 18) }}{% endif %}
                 </span>
                 <span class="nota-item-text">
-                    <span class="nota-item-name">{{ item.name | replace(" (Habis)", "") }}{% if not item.is_available %} <span class="soldout">habis</span>{% endif %}</span>
+                    <span class="nota-item-name">{{ item.name | replace(" (Habis)", "") }}</span>
                     {% if item.dietary_tags %}<span class="nota-item-sub">{{ item.dietary_tags | diet_labels }}</span>{% endif %}
                 </span>
                 <span class="nota-price tabular-nums">{{ item.price | format_rupiah }}</span>

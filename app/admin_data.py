@@ -302,7 +302,7 @@ def restock_merchant(merchant_id: str):
             update(conn, items, it["id"], {"is_available": True}, it["version"], g.admin["username"])
         stamp(conn, stall["id"])
 
-    flash(_write(change) or "Semua menu stan ini ditandai tersedia.")
+    flash(_write(change) or "Semua menu stan ini dijual lagi.")
     return back("admin.merchants_list")
 
 

@@ -18,7 +18,7 @@
             <select name="merchant" class="select" aria-label="Stan"><option value="">Semua stan</option>
                 {% for m in merchants %}<option value="{{ m.id }}" {% if a.get('merchant') == m.id %}selected{% endif %}>{{ m.name }}</option>{% endfor %}</select>
             {{ filter_status(categories, 'category', 'Semua kategori') }}
-            {{ filter_status([('available', 'Tersedia'), ('soldout', 'Habis')], 'stock', 'Semua stok') }}
+            {{ filter_status([('available', 'Dijual'), ('soldout', 'Tidak dijual')], 'stock', 'Semua stok') }}
             {{ filter_status([('active', 'Aktif'), ('inactive', 'Nonaktif')]) }}
             {{ filter_buttons(pager) }}
         </form>
@@ -35,12 +35,12 @@
                 <td class="num tabular-nums">{{ r.price | format_rupiah }}</td>
                 <td class="num tabular-nums">{{ r.satisfaction_score }}</td>
                 <td>{{ 'Pedas' if 'spicy' in r.tags else ('Tidak pedas' if 'non-spicy' in r.tags else '-') }}</td>
-                <td><span class="lte-status {% if not r.is_available %}is-off{% endif %}">{{ 'Tersedia' if r.is_available else 'Habis' }}</span></td>
+                <td><span class="lte-status {% if not r.is_available %}is-off{% endif %}">{{ 'Dijual' if r.is_available else 'Tidak dijual' }}</span></td>
                 <td>{{ status_badge(r) }}</td>
                 <td class="tabular-nums lte-col-time">{{ r.updated_at | waktu }}</td>
                 <td class="lte-actions-col">{% call row_menu(r.name) %}
                     {{ menu_link(url_for('admin.item', item_id=r.id), 'Ubah') }}
-                    {% if r.is_active %}{{ post_button(url_for('admin.toggle_item', item_id=r.id), 'Tandai tersedia' if not r.is_available else 'Tandai habis', 'lte-menu-item', fields={'version': r.version}) }}{% endif %}
+                    {% if r.is_active %}{{ post_button(url_for('admin.toggle_item', item_id=r.id), 'Jual lagi' if not r.is_available else 'Tandai tidak dijual', 'lte-menu-item', fields={'version': r.version}) }}{% endif %}
                     <hr class="lte-menu-sep">
                     {{ status_buttons('item', r, 'menu', menu=True) }}
                 {% endcall %}</td>

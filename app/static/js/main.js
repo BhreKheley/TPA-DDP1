@@ -3,6 +3,22 @@
  * Semua fitur tetap jalan tanpa JavaScript; skrip ini hanya merapikan pengalaman.
  */
 document.addEventListener('DOMContentLoaded', function () {
+    // Menu HP: tombol garis tiga membuka daftar halaman
+    var navBtn = document.getElementById('nav-toggle');
+    var navMenu = document.getElementById('nav-menu');
+    if (navBtn && navMenu) {
+        document.documentElement.classList.add('nav-js');
+        navBtn.hidden = false;
+        var setNav = function (open) {
+            navMenu.classList.toggle('is-open', open);
+            navBtn.setAttribute('aria-expanded', String(open));
+            navBtn.setAttribute('aria-label', open ? 'Tutup menu' : 'Buka menu');
+        };
+        navBtn.addEventListener('click', function () { setNav(!navMenu.classList.contains('is-open')); });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && navMenu.classList.contains('is-open')) { setNav(false); navBtn.focus(); }
+        });
+    }
     // Tombol tema: terang atau gelap, disimpan di browser ini
     var toggle = document.getElementById('theme-toggle');
     var root = document.documentElement;
