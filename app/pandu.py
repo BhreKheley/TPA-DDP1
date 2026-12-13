@@ -34,5 +34,5 @@ def result_mood(result) -> tuple[str, str]:
     if status == "INSUFFICIENT_BUDGET":
         return "sedih", f"Yah, masih kurang {format_rupiah(result.deficit)}."
     if status == "NO_MATCHING_ITEMS":
-        return "bingung", "Nggak ada menu yang cocok. Coba hapus filter?"
+        return "bingung", "Belum ada yang cocok. Coba kurangi syarat menunya."
     return "lapar", "Isi uang makanmu dulu ya."

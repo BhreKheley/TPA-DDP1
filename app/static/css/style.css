@@ -97,7 +97,8 @@ img, svg { display: block; }
 a { color: inherit; }
 button, input, select, textarea { font: inherit; color: inherit; }
 ul, ol { list-style: none; }
-p { line-height: 1.6; }
+p { line-height: 1.6; text-wrap: pretty; }
+h1, h2, h3 { text-wrap: balance; }
 [hidden] { display: none !important; }
 
 .tabular-nums { font-variant-numeric: tabular-nums; }

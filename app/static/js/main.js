@@ -180,7 +180,7 @@ document.addEventListener('DOMContentLoaded', function () {
             loaderSub.textContent = (amount ? 'Rp ' + grouped(amount) + ' · ' : '') + (MODE_LABELS[params.get('mode')] || MODE_LABELS.combo);
         }
         var canteen = String(params.get('canteen') || '').trim() || 'semua kantin';
-        var lines = ['Ngitung receh dulu...', 'Ngintip menu ' + canteen + '...', 'Nyari yang paling kenyang...'];
+        var lines = ['Ngitung receh dulu…', 'Ngintip menu ' + canteen + '…', 'Nyari yang paling kenyang…'];
         var step = 0;
         if (loaderLine) loaderLine.textContent = lines[0];
         clearInterval(lineTimer);
@@ -293,7 +293,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // ===== Easter egg: Rp 5.000 memutar lagu "5 ribu", sekali per kunjungan halaman =====
     // Suara di atas 3 detik wajib bisa dihentikan (WCAG 1.4.2): tombol, Esc, atau ubah nominalnya.
     var ribu = null, ribuTimer = 0, ribuStop = null, ribuPlayed = false;
-    var RIBU_DONE = 'Becanda kok. Rp 5.000 tetap Pandu cariin menu yang terbeli. Tekan Cari makan.';
+    var RIBU_DONE = 'Bercanda kok. Rp 5.000 tetap Pandu cariin menu yang terbeli. Tekan Cari makan.';
 
     function endRibu(clarify) {
         if (ribuStop) { ribuStop.remove(); ribuStop = null; }

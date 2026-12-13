@@ -1,8 +1,16 @@
 # Catatan review pull request
 
-MakSi (Smart Meal Finder), DDP1 Gasal 2026/2027, Tim Seribu Perak
+> **Sekilas:** tiga fitur pertama MakSi (data, algoritma, aplikasi web) masuk ke `main` lewat pull request. Setiap PR ditinjau anggota lain sebelum digabung. Dokumen ini mencatat isi tiap PR, apa yang diperiksa, dan catatan reviewernya.
 
-Tiga fitur pertama digabung ke `main` lewat pull request. Setiap PR ditinjau anggota lain sebelum digabung:
+MakSi (dulu Smart Meal Finder) · DDP1 Gasal 2026/2027 · Tim Seribu Perak
+
+| PR | Fitur | Penulis | Reviewer | Disetujui |
+|---|---|---|---|---|
+| [#1](#pr-1-data-kantin-dan-pemuat-data) | Data kantin dan pemuat data | Naisya | Bhre | 10 November 2026 |
+| [#2](#pr-2-algoritma-knapsack-dan-tesnya) | Algoritma knapsack dan tesnya | Bhre | Johannes | 17 November 2026 |
+| [#3](#pr-3-aplikasi-web-flask-dan-ci) | Aplikasi web Flask dan CI | Johannes | Naisya | 21 November 2026 |
+
+Pembagian tugas tim:
 
 | Anggota | NPM | Bagian |
 |---|---|---|

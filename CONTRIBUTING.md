@@ -1,6 +1,19 @@
 # Cara berkontribusi ke MakSi
 
+> **Sekilas:** buka issue, buat cabang, kerjakan, pastikan tes lolos, kirim pull request, tunggu review. Sembilan langkah di bawah menjelaskan masing-masing secara urut.
+
 Panduan ini untuk siapa saja yang ingin memperbaiki atau menambah sesuatu di MakSi, baik anggota tim maupun orang luar. Ikuti langkahnya dari atas ke bawah.
+
+```mermaid
+flowchart LR
+    A[Issue] --> B[Clone atau fork] --> C[Cabang baru] --> D[Kerjakan] --> E{Tes lolos?}
+    E -- belum --> D
+    E -- ya --> F[Commit] --> G[Pull request] --> H{Review}
+    H -- minta ubah --> D
+    H -- setuju --> I[Merge ke main]
+```
+
+**Isi:** [1. Siapkan repo](#1-siapkan-repo-di-laptopmu) · [2. Nama dan email](#2-atur-nama-dan-email-untuk-commit-sekali-saja) · [3. Jalankan](#3-jalankan-aplikasinya) · [4. Cabang](#4-buat-cabang-baru) · [5. Kerjakan](#5-kerjakan-perubahannya) · [6. Cek](#6-cek-sebelum-commit) · [7. Commit](#7-commit) · [8. Pull request](#8-kirim-pull-request) · [9. Review](#9-review-dan-penggabungan) · [Keamanan](#melaporkan-celah-keamanan)
 
 Sebelum mulai mengerjakan hal besar, buka issue dulu di [GitHub Issues](https://github.com/BhreKheley/TPA-DDP1/issues). Ceritakan apa yang mau diubah dan kenapa, supaya tidak ada dua orang yang mengerjakan hal yang sama. Perbaikan kecil seperti salah ketik boleh langsung dikirim sebagai pull request.
 
@@ -89,7 +102,8 @@ flake8 . --select=E9,F63,F7,F82
 python scripts/build_pandu.py --check
 ```
 
-Ketiganya harus lolos. CI di GitHub menjalankan pemeriksaan yang sama di Python 3.10, 3.11, dan 3.12. Pull request yang CI-nya merah tidak akan digabung.
+> [!IMPORTANT]
+> Ketiganya harus lolos. CI di GitHub menjalankan pemeriksaan yang sama di Python 3.10, 3.11, dan 3.12. Pull request yang CI-nya merah tidak akan digabung.
 
 ## 7. Commit
 
