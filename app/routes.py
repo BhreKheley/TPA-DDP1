@@ -377,6 +377,17 @@ def about():
     )
 
 
+@main_bp.route("/relawan", methods=["GET"])
+def volunteers():
+    """Papan relawan: kontributor yang setuju namanya tampil, diurutkan dari usulan yang disetujui."""
+    from core.db import SqlStore, volunteer_board
+    board = []
+    if isinstance(current_app.store, SqlStore):
+        with current_app.store.begin() as conn:
+            board = volunteer_board(conn)
+    return render_template("relawan.html", board=board)
+
+
 def _team_with_photos() -> List[Dict[str, Any]]:
     """Pakai foto anggota kalau filenya ada di static/img/team (jpg, webp, atau png)."""
     team = []
