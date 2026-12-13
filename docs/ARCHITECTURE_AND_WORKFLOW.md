@@ -193,7 +193,7 @@ Pandu juga jadi pemandu: tur empat langkah di beranda (sekali saja, `localStorag
 
 - Harga dan porsi dicatat tim langsung di kantin. Data awalnya ada di `data/merchants.json`; setelah database tersambung, data diubah lewat dashboard admin (lihat bagian 8). MakSi tidak punya data stok langsung: menu bisa habis, jadi pengunjung diminta mengecek di stan.
 - Tiap stan punya kolom opsional `checked_at` (`YYYY-MM-DD`), divalidasi di `parse_merchants` di `core/loader.py`. Halaman Kantin menampilkan tanggal terbaru dari stan di kantin itu sebagai "Dicek tim". Kalau kosong, kalimatnya tidak tampil. Saat rilis kolom ini kosong untuk semua stan; tanggal tidak dikarang.
-- Admin mengisi `checked_at` dengan tanggal hari itu setiap kali stan disimpan dari formulir, saat satu menu ditandai habis atau tersedia, dan saat "Tandai semua tersedia". Memulihkan versi lama memakai tanggal yang ada di versi itu.
+- Admin mengisi `checked_at` dengan tanggal hari itu setiap kali stan disimpan dari formulir, saat satu menu ditandai tidak dijual atau dijual lagi, dan saat "Jual lagi semua menu". Memulihkan versi lama memakai tanggal yang ada di versi itu.
 - Nilai stan (bintang) di kartu diberi label "Nilai dari tim".
 - Kantin Fasilkom bernama "Kancil (Kantin Pacil) Fasilkom" dengan ID `fasilkom`. Tautan lama dengan `balgebun` tetap terbuka.
 - Tempat peta tiap kantin ada di `CANTEEN_PLACES` di `app/routes.py`. Kantin baru dari admin memakai `"<nama kantin>, Universitas Indonesia, Depok"`.

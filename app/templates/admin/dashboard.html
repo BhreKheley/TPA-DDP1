@@ -14,7 +14,7 @@
     <a class="lte-kpi-card" href="{{ url_for('admin.items_list', stock='available') }}"><p class="lte-kpi-label">Menu tersedia</p>
         <p class="lte-kpi-val tabular-nums">{{ kpi.available_items }}<span class="lte-kpi-of"> dari {{ kpi.total_items }}</span></p>
         <div class="lte-progress" role="img" aria-label="{{ kpi.availability_pct }} persen menu tersedia"><div class="lte-progress-bar" style="width: {{ kpi.availability_pct }}%"></div></div></a>
-    <a class="lte-kpi-card" href="{{ url_for('admin.items_list', stock='soldout') }}"><p class="lte-kpi-label">Menu habis</p><p class="lte-kpi-val tabular-nums">{{ kpi.soldout_items }}</p><p class="lte-kpi-sub tabular-nums">{% if kpi.soldout_items %}di {{ kpi.soldout_stalls }} stan{% else %}Semua menu tersedia{% endif %}</p></a>
+    <a class="lte-kpi-card" href="{{ url_for('admin.items_list', stock='soldout') }}"><p class="lte-kpi-label">Menu tidak dijual</p><p class="lte-kpi-val tabular-nums">{{ kpi.soldout_items }}</p><p class="lte-kpi-sub tabular-nums">{% if kpi.soldout_items %}di {{ kpi.soldout_stalls }} stan{% else %}Semua menu dijual{% endif %}</p></a>
 </section>
 
 <section class="lte-two-col" aria-label="Grafik">
@@ -58,7 +58,7 @@
         <div class="lte-card-body">
             {% if health_warnings %}<ul class="lte-callout-list">{% for w in health_warnings %}
                 <li class="lte-callout">{{ icon("alert", 18) }}<span>{{ w.text }}</span>
-                    {% if w.target %}{{ post_button(url_for('admin.restock_merchant', merchant_id=w.target), 'Tandai semua tersedia') }}{% endif %}</li>{% endfor %}</ul>
+                    {% if w.target %}{{ post_button(url_for('admin.restock_merchant', merchant_id=w.target), 'Jual lagi semua menu') }}{% endif %}</li>{% endfor %}</ul>
             {% else %}<p class="muted">Tidak ada yang perlu dicek. Setiap stan aktif punya menu yang tersedia.</p>{% endif %}
         </div>
     </article>

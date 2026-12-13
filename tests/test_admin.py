@@ -432,7 +432,7 @@ def test_stock_filters_find_sold_out_menus_and_stalls(client):
     login(client)
     _post(client, "/admin/item/dallas_food_01/toggle", version=1)
     soldout = client.get("/admin/items?stock=soldout").get_data(as_text=True)
-    assert soldout.count('class="lte-cell-name"') == soldout.count("is-off\">Habis<") >= 1
+    assert soldout.count('class="lte-cell-name"') == soldout.count("is-off\">Tidak dijual<") >= 1
     stalls = client.get("/admin/merchants?stock=soldout").get_data(as_text=True)
     assert "Warung Penyetan Mas Brow" in stalls and "Semua tersedia" not in stalls
 
