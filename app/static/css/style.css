@@ -190,7 +190,7 @@ h1, h2, h3 { text-wrap: balance; }
 /* Kepala halaman: judul, keterangan, lalu Pandu bicara. Sama di Hasil, Kantin, dan halaman galat. */
 .page-head { display: flex; flex-direction: column; align-items: flex-start; margin-bottom: 20px; }
 .page-head .page-sub { max-width: 60ch; }
-.head-pandu { margin-top: 24px; }
+.page-head .head-pandu { margin-top: 20px; }  /* lebih spesifik dari .pandu { margin: 0 } di bawah */
 
 /* ===== Tombol dan tautan ===== */
 .btn {
@@ -808,7 +808,7 @@ html.is-loading .page-progress { opacity: 1; animation: maksi-progress 2.4s cubi
     .planner-peek .pandu-say { max-width: calc(100vw - 150px); }
     /* !important: makro Pandu memasang --pandu-size langsung di elemen */
     .hero-pandu { --pandu-size: 48px !important; }
-    .head-pandu { --pandu-size: 44px !important; margin-top: 20px; }
+    .head-pandu { --pandu-size: 44px !important; }
     .howto-pandu { --pandu-size: 40px !important; top: -18px; }
     .profile-pandu { --pandu-size: 128px !important; }
     .modes { gap: 6px; }
