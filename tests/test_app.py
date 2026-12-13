@@ -511,7 +511,7 @@ def test_404_shows_sleeping_pandu(client):
     r = client.get("/nope")
     assert r.status_code == 404
     assert b"pandu--tidur" in r.data
-    assert b"Zzz... halaman ini nggak ada." in r.data
+    assert "Zzz… halaman ini nggak ada.".encode() in r.data
 
 
 def test_405_shows_sleeping_pandu(client):
@@ -531,7 +531,7 @@ def test_error_handlers_500_and_400_use_pusing(app):
     r = app.test_client().get("/boom400")
     assert r.status_code == 400
     assert b"pandu--pusing" in r.data
-    assert b"Aduh, ada yang error. Coba lagi sebentar ya." in r.data
+    assert b"Aduh, ada yang salah. Coba lagi sebentar ya." in r.data
 
 
 def test_api_404_still_json(client):
@@ -552,7 +552,7 @@ def test_results_success_shows_pandu(client):
 def test_results_no_match_shows_bingung(client):
     r = client.get("/recommend?budget=50000&canteen=Kantin+Tidak+Ada")
     assert b"pandu--bingung" in r.data
-    assert b"Nggak ada menu yang cocok. Coba hapus filter?" in r.data
+    assert b"Belum ada yang cocok. Coba kurangi syarat menunya." in r.data
 
 
 def test_home_has_lapar_pandu(client):
@@ -646,7 +646,7 @@ def test_no_jargon_for_visitors(client, path):
 
 def test_about_sections_and_team(client):
     html = client.get("/about").get_data(as_text=True)
-    for h in ["Kenapa MakSi Ada", "Cara Kerja", "Dari Mana Datanya", "Tim Kami"]:
+    for h in ["Kenapa MakSi ada", "Cara kerjanya", "Dari mana datanya", "Tim di balik MakSi"]:
         assert h in html
     for n in ["Bhre Nabil Faeyza", "Naisya Alikha Putri", "Johannes Praba Aji"]:
         assert n in html
@@ -656,7 +656,7 @@ def test_about_sections_and_team(client):
 
 def test_home_has_howto_and_why(client):
     html = client.get("/").get_data(as_text=True)
-    assert "Cara Kerja" in html and "Kenapa MakSi" in html
+    assert "Cara kerja" in html and "Kenapa MakSi" in html
 
 
 def test_home_has_four_tour_targets(client):
@@ -682,3 +682,21 @@ def test_canteen_id_wins_over_a_similar_name():
         html = client.get("/merchants?canteen=fasilkom").get_data(as_text=True)
         assert 'title="Peta Kancil (Kantin Pacil) Fasilkom"' in html
         assert 'value="Kancil (Kantin Pacil) Fasilkom" selected' in client.get("/?canteen=balgebun").get_data(as_text=True)
+
+
+def test_faculty_name_finds_the_same_stalls_on_every_endpoint(real_client):
+    """"fmipa" is Dallas's faculty: the Stan page, the stall API and the recommend API agree."""
+    dallas = real_client.get("/api/merchants?canteen=dallas").get_json()["merchants"]
+    assert dallas and real_client.get("/api/merchants?canteen=fmipa").get_json()["merchants"] == dallas
+    result = real_client.get("/api/recommend?budget=20000&canteen=fmipa").get_json()
+    assert result["status"] != "NO_MATCHING_ITEMS"
+    assert {it["canteen_name"] for r in result["recommendations"] for it in r["items"]} == {dallas[0]["canteen_name"]}
+
+
+def test_five_thousand_easter_egg_sound_is_served(client):
+    """The home field names the Rp 5.000 sound, and that file is really there."""
+    import re
+    html = client.get("/").get_data(as_text=True)
+    src = re.search(r'data-sound-5000="([^"]+)"', html).group(1)
+    sound = client.get(src)
+    assert sound.status_code == 200 and sound.data[:3] == b"ID3"

@@ -35,6 +35,7 @@ from sqlalchemy import update as sa_update
 from sqlalchemy.exc import IntegrityError
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from app import WIB
 from core.db import (
     Blocked, Conflict, SqlStore, active_owner_count, admins, audit_log, bootstrap_admins, canteens,
     clear_failed_logins, items, log_change, login_blocked, merchants, public_data, record_failed_login, row,
@@ -103,8 +104,8 @@ def _guard():
     if name:
         with db() as conn:
             account = row(conn, admins, name)
-    if account is None or not account["is_active"]:
-        # Read every request, so a disabled account or a new role takes effect at once.
+    if account is None or not account["is_active"] or session.get("pw") != _pw_mark(account):
+        # Read every request, so a disabled account, a new role or a new password takes effect at once.
         session.clear()
         return redirect(url_for("admin.login"))
     g.admin = {"username": account["username"], "role": account["role"]}
@@ -119,6 +120,11 @@ def _no_framing(response):
     response.headers["Cache-Control"] = "no-store"
     response.headers["Referrer-Policy"] = "same-origin"
     return response
+
+
+def _pw_mark(account: Dict[str, Any]) -> str:
+    """Tail of the password hash: a session made before the password changed stops working."""
+    return account["password_hash"][-16:]
 
 
 def owner_only(view):
@@ -143,10 +149,10 @@ def login():
         return render_template("admin/login.html")
     name = request.form.get("username", "").strip().lower()[:60]
     ip = _client_ip()
-    ok = False
+    ok, mark = False, ""
     with db() as conn:
         bootstrap_admins(conn, _env_users())
-        blocked = login_blocked(conn, name, ip)
+        blocked = login_blocked(conn, ip)
         if not blocked:
             account = row(conn, admins, name)
             ok = check_password_hash(account["password_hash"] if account else _DUMMY_HASH,
@@ -154,7 +160,8 @@ def login():
             if ok:
                 conn.execute(sa_update(admins).where(admins.c.username == name)
                              .values(last_login_at=datetime.now(timezone.utc)))
-                clear_failed_logins(conn, name)
+                clear_failed_logins(conn, ip)
+                mark = _pw_mark(account)
             else:
                 record_failed_login(conn, name, ip)
     if blocked:
@@ -163,6 +170,7 @@ def login():
         return render_template("admin/login.html", error="Nama atau password salah."), 401
     session.clear()
     session["admin_user"] = name
+    session["pw"] = mark
     return redirect(url_for("admin.dashboard"))
 
 
@@ -272,8 +280,10 @@ def password():
             if not check_password_hash(me["password_hash"], request.form.get("current", "")):
                 errors.insert(0, "Password lama salah.")
             if not errors:
+                new_hash = generate_password_hash(new)
                 conn.execute(sa_update(admins).where(admins.c.username == me["username"])
-                             .values(password_hash=generate_password_hash(new)))
+                             .values(password_hash=new_hash))
+                session["pw"] = _pw_mark({"password_hash": new_hash})  # this browser stays signed in
                 log_change(conn, me["username"], "update", admins, me["username"], _public_account(me),
                            dict(_public_account(me), password_reset=True))
         if not errors:
@@ -369,7 +379,6 @@ def _dashboard_context(public: List[Dict[str, Any]], everything: Dict[str, List[
 
 @admin_bp.route("")
 def dashboard():
-    from app import WIB
     today = datetime.now(WIB).date()
     with db() as conn:
         public = public_data(conn)

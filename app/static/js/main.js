@@ -180,7 +180,7 @@ document.addEventListener('DOMContentLoaded', function () {
             loaderSub.textContent = (amount ? 'Rp ' + grouped(amount) + ' · ' : '') + (MODE_LABELS[params.get('mode')] || MODE_LABELS.combo);
         }
         var canteen = String(params.get('canteen') || '').trim() || 'semua kantin';
-        var lines = ['Ngitung receh dulu...', 'Ngintip menu ' + canteen + '...', 'Nyari yang paling kenyang...'];
+        var lines = ['Ngitung receh dulu…', 'Ngintip menu ' + canteen + '…', 'Nyari yang paling kenyang…'];
         var step = 0;
         if (loaderLine) loaderLine.textContent = lines[0];
         clearInterval(lineTimer);
@@ -277,12 +277,51 @@ document.addEventListener('DOMContentLoaded', function () {
     function reactHero() {
         if (!input) return;
         if (budgetError(input.value)) {
+            stopRibu();
             setHeroMood('lapar', heroSayDefault);
             return;
         }
         var amount = parseInt(digits(input.value), 10);
-        if (amount >= KAGET_MIN) setHeroMood('kaget', 'Wih, sultan! Semua kantin bisa nih.');
-        else setHeroMood('semangat', 'Rp ' + grouped(String(amount)) + '? Siap, Pandu cariin!');
+        clearTimeout(ribuTimer);
+        if (amount === 5000) ribuTimer = setTimeout(playRibu, 450);  // tunggu: mengetik 50000 juga lewat 5000
+        else stopRibu();
+        if (ribu && !ribu.paused) return;
+        if (amount >= KAGET_MIN) setHeroMood('kaget', 'Wih, sultan. Semua kantin bisa nih.');
+        else setHeroMood('semangat', 'Rp ' + grouped(String(amount)) + '? Siap, Pandu cariin.');
+    }
+
+    // ===== Easter egg: Rp 5.000 memutar lagu "5 ribu", sekali per kunjungan halaman =====
+    // Suara di atas 3 detik wajib bisa dihentikan (WCAG 1.4.2): tombol, Esc, atau ubah nominalnya.
+    var ribu = null, ribuTimer = 0, ribuStop = null, ribuPlayed = false;
+    var RIBU_DONE = 'Bercanda kok. Rp 5.000 tetap Pandu cariin menu yang terbeli. Tekan Cari makan.';
+
+    function endRibu(clarify) {
+        if (ribuStop) { ribuStop.remove(); ribuStop = null; }
+        document.removeEventListener('keydown', escRibu);
+        if (clarify) setHeroMood('semangat', RIBU_DONE);
+    }
+    function escRibu(e) { if (e.key === 'Escape') stopRibu(); }
+    function stopRibu() {
+        clearTimeout(ribuTimer);
+        if (ribu && !ribu.paused) { ribu.pause(); endRibu(true); }
+    }
+    function playRibu() {
+        var src = input.getAttribute('data-sound-5000');
+        if (ribuPlayed || !src) return;
+        ribu = ribu || new Audio(src);
+        ribu.currentTime = 0;
+        ribu.play().then(function () {
+            ribuPlayed = true;
+            setHeroMood('kaget', 'Lima ribu? Dengerin dulu yang ini.');
+            ribuStop = document.createElement('button');
+            ribuStop.type = 'button';
+            ribuStop.className = 'btn ribu-stop';
+            ribuStop.textContent = 'Matikan suara';
+            ribuStop.addEventListener('click', function () { stopRibu(); input.focus(); });
+            hero.insertAdjacentElement('afterend', ribuStop);
+            document.addEventListener('keydown', escRibu);
+            ribu.onended = function () { endRibu(true); };
+        }).catch(function () { /* browser menolak memutar suara: lewati saja */ });
     }
 
     if (input && hero) {
@@ -507,11 +546,23 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         // Kunjungan pertama: Pandu cuma menawarkan tur lewat balon kecil, tidak langsung menutupi layar
+        var peekOff = false;
         function hidePeek(remember) {
-            if (!peek || peek.hidden) return;
-            peek.hidden = true;
+            peekOff = true;
+            window.removeEventListener('scroll', showPeek);
             askBtn.classList.remove('is-calling');
             if (remember) store(TOUR_KEY, 'done');
+            if (peek) peek.hidden = true;
+        }
+        // Balon tidak boleh menutupi form: selama menimpa, cukup tombol Pandu yang memanggil
+        function showPeek() {
+            if (peekOff || busy || (loader && !loader.hidden) || dialog) return;
+            var formEl = document.getElementById('recommend-form');
+            if (formEl && formEl.contains(document.activeElement)) return;
+            peek.hidden = false;
+            askBtn.classList.add('is-calling');
+            var a = peek.getBoundingClientRect(), b = formEl ? formEl.getBoundingClientRect() : null;
+            peek.hidden = !!b && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
         }
         if (peek && tpl && askBtn && path === '/' && onHome && store(TOUR_KEY) !== 'done') {
             peek.querySelector('[data-peek-yes]').addEventListener('click', function () { hidePeek(false); startTour(); });
@@ -519,10 +570,8 @@ document.addEventListener('DOMContentLoaded', function () {
             var formEl = document.getElementById('recommend-form');
             if (formEl) formEl.addEventListener('focusin', function () { hidePeek(false); });
             setTimeout(function () {
-                if (busy || (loader && !loader.hidden) || dialog) return;
-                if (formEl && formEl.contains(document.activeElement)) return;
-                peek.hidden = false;
-                askBtn.classList.add('is-calling');
+                showPeek();
+                if (!peekOff) window.addEventListener('scroll', showPeek, { passive: true });
             }, 1400);
         }
 

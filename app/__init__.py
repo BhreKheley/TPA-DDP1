@@ -96,7 +96,6 @@ def create_app(test_config: Optional[Dict[str, Any]] = None) -> Flask:
 
     # Register custom Jinja filters
     app.jinja_env.filters["format_rupiah"] = format_rupiah
-    app.jinja_env.filters["rupiah"] = format_rupiah
     app.jinja_env.filters["tanggal"] = tanggal
     app.jinja_env.filters["waktu"] = waktu
     app.jinja_env.filters["diet_labels"] = diet_labels
@@ -169,27 +168,27 @@ def create_app(test_config: Optional[Dict[str, Any]] = None) -> Flask:
         msg = getattr(error, "description", "Permintaan tidak valid.")
         if request.path.startswith("/api/"):
             return jsonify({"status": "ERROR", "message": msg, "error": msg}), 400
-        return render_template("error.html", code=400, mood="pusing", say="Aduh, ada yang error. Coba lagi sebentar ya.", title="Ada isian yang belum benar", message="Coba isi lagi dari beranda."), 400
+        return render_template("error.html", code=400, mood="pusing", say="Aduh, ada yang salah. Coba lagi sebentar ya.", title="Ada isian yang belum benar", message="Coba isi lagi dari beranda."), 400
 
     @app.errorhandler(404)
     def not_found(error):
         msg = "Mungkin alamatnya salah ketik. Coba mulai lagi dari beranda."
         if request.path.startswith("/api/"):
             return jsonify({"status": "ERROR", "error": msg, "message": msg}), 404
-        return render_template("error.html", code=404, mood="tidur", say="Zzz... halaman ini nggak ada.", title="Halamannya tidak ada", message=msg), 404
+        return render_template("error.html", code=404, mood="tidur", say="Zzz… halaman ini nggak ada.", title="Halamannya tidak ada", message=msg), 404
 
     @app.errorhandler(405)
     def method_not_allowed(error):
         msg = "Buka MakSi dari beranda, lalu cari makan seperti biasa."
         if request.path.startswith("/api/"):
             return jsonify({"status": "ERROR", "error": msg, "message": msg}), 405
-        return render_template("error.html", code=405, mood="tidur", say="Zzz... halaman ini nggak ada.", title="Halaman ini tidak bisa dibuka begitu", message=msg), 405
+        return render_template("error.html", code=405, mood="tidur", say="Zzz… halaman ini nggak ada.", title="Halaman ini tidak bisa dibuka lewat sini", message=msg), 405
 
     @app.errorhandler(500)
     def internal_error(error):
         msg = "Coba lagi sebentar lagi."
         if request.path.startswith("/api/"):
             return jsonify({"status": "ERROR", "error": msg, "message": msg}), 500
-        return render_template("error.html", code=500, mood="pusing", say="Aduh, ada yang error. Coba lagi sebentar ya.", title="MakSi sedang bermasalah", message=msg), 500
+        return render_template("error.html", code=500, mood="pusing", say="Aduh, ada yang salah. Coba lagi sebentar ya.", title="MakSi sedang bermasalah", message=msg), 500
 
     return app

@@ -11,7 +11,7 @@
     <div class="home-intro" data-reveal>
         <p class="eyebrow">Universitas Indonesia</p>
         <h1 class="display" id="hero-heading">Makan siang pas di kantong</h1>
-        <p class="lead">Ketik berapa uang yang kamu punya. MakSi carikan menu di kantin UI yang cukup, dan kasih tahu sisa uangmu.</p>
+        <p class="lead">Ketik uang makanmu hari ini. MakSi carikan menu di kantin UI yang cukup, lengkap dengan sisa uangnya.</p>
         <p class="coverage tabular-nums">
             Ada {{ metrics.available_item_count }} menu dari {{ metrics.merchant_count }} stan di {{ metrics.canteen_count }} kantin
         </p>
@@ -35,6 +35,7 @@
                         type="text"
                         name="budget"
                         id="budget-input"
+                        data-sound-5000="{{ url_for('static', filename='audio/5-ribu.mp3') }}"
                         class="amount-input tabular-nums"
                         inputmode="numeric"
                         enterkeyhint="search"
@@ -137,7 +138,7 @@
 
 <section class="howto" aria-labelledby="howto-heading">
     <div class="steps-head">
-        <h2 class="section-title" id="howto-heading">Cara Kerja</h2>
+        <h2 class="section-title" id="howto-heading">Cara kerja</h2>
         <a href="/about#cara-kerja" class="link-arrow">Lihat cara kerja lengkap{{ icon("arrow-right", 16) }}</a>
     </div>
     <ol class="howto-list">
@@ -169,7 +170,7 @@
             <p>Makanan dan minuman dalam satu paket dijual di tempat yang sama, jadi kamu tidak bolak-balik.</p>
         </li>
         <li class="why-item" data-reveal>
-            <h3>Tanpa daftar, tanpa login</h3>
+            <h3>Langsung pakai, tanpa akun</h3>
             <p>Ketik uangmu, langsung dapat hasil.</p>
         </li>
     </ul>
