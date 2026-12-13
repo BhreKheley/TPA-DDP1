@@ -16,7 +16,8 @@ Tim Seribu Perak (Kelompok 5), Fakultas Ilmu Komputer, Universitas Indonesia
 | Coba aplikasinya | [maksi-tau.vercel.app](https://maksi-tau.vercel.app/) |
 | Tonton demonya | [Video presentasi](#video-presentasi) |
 | Jalankan di laptop | [Menjalankan di laptop](#menjalankan-di-laptop) |
-| Ikut memperbaiki atau jadi relawan | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| Ikut memperbaiki kode | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| Jadi relawan pengumpul data kantin | [Program relawan](CONTRIBUTING.md#program-relawan) dan [papan relawan](https://maksi-tau.vercel.app/relawan) |
 | Pahami cara kerjanya | [Cara kerjanya](#cara-kerjanya) dan [docs/ARCHITECTURE_AND_WORKFLOW.md](docs/ARCHITECTURE_AND_WORKFLOW.md) |
 
 ## Apa itu MakSi
@@ -155,7 +156,7 @@ Tim mengurus kantin, stan, menu, harga, status habis, dan akun admin di `/admin`
 - **Nonaktif, bukan hapus.** Data yang dinonaktifkan hilang dari situs tetapi tetap tersimpan. Kantin nonaktif ikut menyembunyikan semua stannya. Hapus permanen hanya tersedia untuk data nonaktif, dan kantin baru bisa dihapus setelah stannya kosong. "Habis" berbeda dari nonaktif: menu habis tetap tampil dengan label habis.
 - **Riwayat.** Setiap perubahan dicatat (siapa, kapan, isi sebelum dan sesudah) dan bisa dibatalkan satu per satu dari halaman Riwayat, selama datanya belum diubah lagi sesudahnya.
 - **Tidak saling timpa.** Setiap baris punya nomor versi. Form yang dibuka sebelum admin lain menyimpan akan ditolak dengan pesan, tidak menimpa.
-- **Akun dan peran.** Pemilik (owner) bisa menambah, menonaktifkan, dan mengatur ulang password akun. Editor hanya mengurus data kantin. Semua admin bisa mengganti password sendiri, minimal 12 karakter.
+- **Akun dan peran.** Pemilik (owner) bisa menambah, menonaktifkan, dan mengatur ulang password akun. Editor mengurus data kantin. Kontributor (relawan) hanya mengirim usulan yang baru tampil setelah disetujui pemilik atau editor; password awalnya sementara, wajib diganti saat masuk pertama dan hangus setelah 3 hari. Semua admin bisa mengganti password sendiri, minimal 12 karakter.
 - **Sesi.** Akun yang dinonaktifkan langsung keluar. Setelah password diganti, semua sesi yang masuk dengan password lama ikut keluar, kecuali browser yang menggantinya.
 - **Batas login.** Setelah 5 kali gagal dari satu alamat IP dalam 15 menit, percobaan berikutnya dari IP itu ditolak. Batas ini dihitung per IP, jadi orang lain tidak bisa mengunci akunmu dengan sengaja salah password.
 - `/admin` hanya aktif kalau `SECRET_KEY` dan `DATABASE_URL` diisi. Di laptop, pakai `DATABASE_URL=sqlite:///instance/maksi.db` (folder `instance/` tidak ikut di-commit).

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "macros/pandu.html" import pandu %}
+
+{% block title %}Relawan MakSi{% endblock %}
+
+{% block content %}
+<section class="relawan" aria-labelledby="relawan-heading">
+    <div class="relawan-head" data-reveal>
+        {{ pandu("joget", 112, None, "relawan-pandu") }}
+        <div>
+            <p class="eyebrow">Papan relawan</p>
+            <h1 class="display" id="relawan-heading">Yang bikin data kantin makin lengkap</h1>
+            <p class="lead">Anak UI yang keliling kantin, mencatat harga, lalu mengirimnya ke MakSi. Urutannya dari jumlah usulan yang sudah disetujui tim.</p>
+        </div>
+    </div>
+
+    {% if board %}
+    <ol class="relawan-list">
+        {% for v in board %}
+        <li class="relawan-row {% if loop.index <= 3 %}is-top{% endif %}" data-reveal style="--i:{{ loop.index0 % 4 }}">
+            <span class="relawan-rank tabular-nums">{{ loop.index }}</span>
+            <span class="relawan-name">{{ v.name }}</span>
+            <span class="relawan-count tabular-nums">{{ v.approved }} usulan</span>
+        </li>
+        {% endfor %}
+    </ol>
+    {% else %}
+    <div class="relawan-empty" data-reveal>
+        {{ pandu("menunjuk", 72, "Belum ada nama di sini. Jadi yang pertama yuk.") }}
+    </div>
+    {% endif %}
+
+    <div class="relawan-cta" data-reveal>
+        <h2>Mau ikut jadi relawan?</h2>
+        <p>Daftar lewat formulir, tunggu akun kontributormu, lalu kirim harga menu dari kantin yang sering kamu datangi. Aturannya ada di panduan kontribusi.</p>
+        <a href="https://github.com/BhreKheley/TPA-DDP1/blob/main/CONTRIBUTING.md#program-relawan" class="btn btn-primary" target="_blank" rel="noopener">{{ icon("arrow-right", 20) }}<span>Baca cara daftar</span></a>
+    </div>
+</section>
+{% endblock %}
