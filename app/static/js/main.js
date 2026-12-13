@@ -292,15 +292,45 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // ===== Easter egg: Rp 5.000 memutar lagu "5 ribu", sekali per kunjungan halaman =====
     // Suara di atas 3 detik wajib bisa dihentikan (WCAG 1.4.2): tombol, Esc, atau ubah nominalnya.
-    var ribu = null, ribuTimer = 0, ribuStop = null, ribuPlayed = false;
+    // Selama lagu diputar, Panggung Pandu menutupi layar: Pandu joget lalu nyanyi, koin Rp 500 berjatuhan.
+    var ribu = null, ribuTimer = 0, ribuStage = null, ribuPlayed = false;
     var RIBU_DONE = 'Bercanda kok. Rp 5.000 tetap Pandu cariin menu yang terbeli. Tekan Cari makan.';
+    var stageTpl = document.getElementById('panggung-pandu');
 
+    function clock(s) { s = Math.floor(s || 0); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
     function endRibu(clarify) {
-        if (ribuStop) { ribuStop.remove(); ribuStop = null; }
+        if (ribuStage) { ribuStage.remove(); ribuStage = null; input.focus(); }
         document.removeEventListener('keydown', escRibu);
         if (clarify) setHeroMood('semangat', RIBU_DONE);
     }
-    function escRibu(e) { if (e.key === 'Escape') stopRibu(); }
+    function escRibu(e) {
+        if (e.key === 'Escape') stopRibu();
+        else if (e.key === 'Tab' && ribuStage) { e.preventDefault(); ribuStage.querySelector('.panggung-stop').focus(); }
+    }
+    function openStage() {
+        if (!stageTpl) return;
+        ribuStage = stageTpl.content.firstElementChild.cloneNode(true);
+        var fill = ribuStage.querySelector('.panggung-fill');
+        var time = ribuStage.querySelector('.panggung-time');
+        var fig = ribuStage.querySelector('.pandu');
+        var sprite = fig.querySelector('.pandu-sprite');
+        var sang = false;
+        ribuStage.querySelector('.panggung-stop').addEventListener('click', stopRibu);
+        ribu.ontimeupdate = function () {
+            var d = ribu.duration || 16;
+            fill.style.transform = 'scaleX(' + Math.min(1, ribu.currentTime / d) + ')';
+            time.textContent = clock(ribu.currentTime) + ' / ' + clock(d);
+            if (!sang && ribu.currentTime > d / 2) {  // paruh kedua: Pandu ganti nyanyi
+                sang = true;
+                fig.classList.replace('pandu--joget', 'pandu--nyanyi');
+                sprite.style.backgroundImage = 'url(' + stageTpl.getAttribute('data-sheet-nyanyi') + ')';
+                fig.style.setProperty('--frames', stageTpl.getAttribute('data-frames-nyanyi'));
+                sprite.setAttribute('aria-label', 'Pandu nyanyi');
+            }
+        };
+        document.body.appendChild(ribuStage);
+        ribuStage.querySelector('.panggung-stop').focus();
+    }
     function stopRibu() {
         clearTimeout(ribuTimer);
         if (ribu && !ribu.paused) { ribu.pause(); endRibu(true); }
@@ -313,12 +343,7 @@ document.addEventListener('DOMContentLoaded', function () {
         ribu.play().then(function () {
             ribuPlayed = true;
             setHeroMood('kaget', 'Lima ribu? Dengerin dulu yang ini.');
-            ribuStop = document.createElement('button');
-            ribuStop.type = 'button';
-            ribuStop.className = 'btn ribu-stop';
-            ribuStop.textContent = 'Matikan suara';
-            ribuStop.addEventListener('click', function () { stopRibu(); input.focus(); });
-            hero.insertAdjacentElement('afterend', ribuStop);
+            openStage();
             document.addEventListener('keydown', escRibu);
             ribu.onended = function () { endRibu(true); };
         }).catch(function () { /* browser menolak memutar suara: lewati saja */ });

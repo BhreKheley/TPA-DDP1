@@ -700,3 +700,14 @@ def test_five_thousand_easter_egg_sound_is_served(client):
     src = re.search(r'data-sound-5000="([^"]+)"', html).group(1)
     sound = client.get(src)
     assert sound.status_code == 200 and sound.data[:3] == b"ID3"
+
+
+def test_five_thousand_stage_template_has_stop_button_and_sheets(client):
+    """Panggung Pandu ships as a template with a stop button and a working nyanyi sheet."""
+    import re
+    html = client.get("/").get_data(as_text=True)
+    stage = re.search(r'<template id="panggung-pandu"(.*?)</template>', html, re.S).group(0)
+    assert "Matikan suara" in stage and 'role="dialog"' in stage
+    assert stage.count('class="panggung-coin"') == 12
+    sheet = re.search(r'data-sheet-nyanyi="([^"]+)"', stage).group(1)
+    assert client.get(sheet).status_code == 200
