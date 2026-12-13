@@ -21,7 +21,7 @@
         </form>
         {{ per_page(pager) }}
         <div class="lte-table-wrap"><table class="lte-table">
-            <thead><tr><th scope="col" class="lte-col-no">No.</th><th scope="col">Nama stan</th><th scope="col">Kantin</th><th scope="col">Status kantin</th><th scope="col" class="num">Rating</th><th scope="col" class="num">Menu</th><th scope="col" class="num">Tidak dijual</th><th scope="col">Diperiksa</th><th scope="col">Status</th><th scope="col">Diubah (WIB)</th><th scope="col" class="lte-actions-col">Aksi</th></tr></thead>
+            <thead><tr><th scope="col" class="lte-col-no">No.</th><th scope="col">Nama stan</th><th scope="col">Kantin</th><th scope="col">Status kantin</th><th scope="col" class="num">Menu</th><th scope="col" class="num">Tidak dijual</th><th scope="col">Diperiksa</th><th scope="col">Status</th><th scope="col">Diubah (WIB)</th><th scope="col" class="lte-actions-col">Aksi</th></tr></thead>
             <tbody>
             {% for m in pager.rows %}
             <tr class="{% if not m.is_active %}is-soldout{% endif %}">
@@ -29,7 +29,6 @@
                 <td class="lte-cell-name"><a href="{{ url_for('admin.merchant', merchant_id=m.id) }}">{{ m.name }}</a></td>
                 <td class="lte-cell-wrap">{{ m.canteen_name }}</td>
                 <td>{{ status_badge({'is_active': m.canteen_active}) }}</td>
-                <td class="num tabular-nums">{{ m.rating }}</td>
                 <td class="num tabular-nums">{{ m.total_items }}</td>
                 <td class="num tabular-nums">{% if m.soldout %}<span class="lte-status is-off">{{ m.soldout }}</span>{% else %}0{% endif %}</td>
                 <td class="tabular-nums">{{ m.checked_at | tanggal if m.checked_at else '-' }}</td>
@@ -43,7 +42,7 @@
                     {{ status_buttons('merchant', m, 'stan', menu=True) }}
                 {% endcall %}</td>
             </tr>
-            {% else %}<tr><td colspan="11" class="muted">Tidak ada stan yang cocok.</td></tr>
+            {% else %}<tr><td colspan="10" class="muted">Tidak ada stan yang cocok.</td></tr>
             {% endfor %}
             </tbody>
         </table></div>

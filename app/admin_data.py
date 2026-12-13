@@ -11,7 +11,7 @@ from sqlalchemy import func, select
 from sqlalchemy import update as sa_update
 from sqlalchemy.exc import IntegrityError
 
-from app.admin import ACTIONS, CATEGORIES, ENTITIES, KEPT_TAGS, TAGS, admin_bp, back, db, load_all, paginate
+from app.admin import ACTIONS, CATEGORIES, DIET_TAGS, ENTITIES, TAGS, admin_bp, back, db, load_all, paginate
 from app.routes import maps_urls, parse_budget
 from core.db import (
     TABLES, Blocked, Conflict, audit_log, canteens, insert, items, merchants, proposals, proposing, remove, replay,
@@ -115,9 +115,11 @@ def _unique(base: str, taken: set) -> str:
 
 def _taken(conn, table, rows: List[Dict[str, Any]]) -> set:
     """IDs a new row may not take: current ones, any the history ever named (so an old undo never hits
-    a new row), and "new", which the URLs use for the add form."""
+    a new row), those promised to a waiting proposal, and "new", which the URLs use for the add form."""
     logged = conn.execute(select(audit_log.c.entity_id).where(audit_log.c.entity == table.name)).scalars()
-    return {r["id"] for r in rows} | set(logged) | {"new"}
+    waiting = conn.execute(select(proposals.c.ops).where(proposals.c.status == "pending")).scalars()
+    promised = {op[2]["id"] for ops in waiting for op in json.loads(ops) if op[:2] == ["insert", table.name]}
+    return {r["id"] for r in rows} | set(logged) | promised | {"new"}
 
 
 def _status_ok(r: Dict[str, Any], status: str) -> bool:
@@ -246,15 +248,14 @@ def merchant(merchant_id: str):
     info = next((m for m in _merchant_rows(everything) if m["id"] == merchant_id), None)
     if info is None and merchant_id != "new":
         abort(404)
-    info = info or {"id": "", "name": "", "canteen_id": request.args.get("canteen", ""), "rating": "",
+    info = info or {"id": "", "name": "", "canteen_id": request.args.get("canteen", ""),
                     "description": "", "is_active": True, "version": 0, "total_items": 0}
     errors: List[str] = []
     if request.method == "POST":
         f = request.form
         values = {"name": _text(f, "name", errors, "Nama stan"),
                   "description": _text(f, "description", errors, "Deskripsi", required=False),
-                  "canteen_id": f.get("canteen_id", ""),
-                  "rating": _number(f.get("rating", ""), 0, 5, errors, "Rating harus angka 0 sampai 5, misalnya 4.5.")}
+                  "canteen_id": f.get("canteen_id", "")}
         if values["canteen_id"] not in {c["id"] for c in everything["canteens"]}:
             errors.append("Pilih kantin.")
         if not errors:
@@ -267,7 +268,7 @@ def merchant(merchant_id: str):
                     update(conn, merchants, key, values, version, user)
                 else:
                     key = _unique(f"m_{values['canteen_id']}", _taken(conn, merchants, everything["merchants"]))
-                    insert(conn, merchants, dict(values, id=key, position=len(everything["merchants"])), user)
+                    insert(conn, merchants, dict(values, id=key, rating=0.0, position=len(everything["merchants"])), user)
                 stamp(conn, key)
 
             error = _write(change)
@@ -341,7 +342,7 @@ def _item_from_form(form, errors: List[str]) -> Dict[str, Any]:
     out: Dict[str, Any] = {"name": name, "category": form.get("category", ""),
                            "description": _text(form, "description", errors, "Deskripsi", required=False),
                            "is_available": bool(form.get("available")),
-                           "dietary_tags": sorted({t for t in form.getlist("tags") if t in dict(TAGS) or t in KEPT_TAGS})}
+                           "dietary_tags": sorted({t for t in form.getlist("tags") + form.getlist("diet") if t in dict(TAGS + DIET_TAGS)})}
     if out["category"] not in dict(CATEGORIES):
         errors.append("Pilih kategori.")
     price, price_error = parse_budget(form.get("price", "").strip())
@@ -351,8 +352,8 @@ def _item_from_form(form, errors: List[str]) -> Dict[str, Any]:
     out["satisfaction_score"] = _number(form.get("satisfaction_score", ""), 0, 100, errors,
                                         "Skor kepuasan harus angka 0 sampai 100.")
     calories = form.get("calories", "").strip()
-    out["calories"] = int(calories) if calories.isdigit() else (calories or None)
-    if calories and not calories.isdigit():
+    out["calories"] = int(calories) if calories.isdecimal() else (calories or None)
+    if calories and not calories.isdecimal():
         errors.append("Kalori harus angka bulat atau dikosongkan.")
     return out
 
@@ -393,7 +394,7 @@ def item(item_id: str):
                 return redirect(url_for("admin.items_list", merchant=values["merchant_id"]))
             errors.append(error)
         info = dict(info, **values, version=request.form.get("version", 0, type=int))
-    return render_template("admin/item.html", item=info, merchants=stalls, categories=CATEGORIES, tags=TAGS, kept_tags=KEPT_TAGS,
+    return render_template("admin/item.html", item=info, merchants=stalls, categories=CATEGORIES, tags=TAGS, diet_tags=DIET_TAGS,
                            errors=errors), 400 if errors else 200
 
 
@@ -424,15 +425,29 @@ def toggle_item(item_id: str):
 
 # ---- Usulan relawan ----------------------------------------------------------------------------
 
+def _shown(conn, key: str, value):
+    """A stored value the way a reviewer reads it."""
+    if key in ("canteen_id", "merchant_id") and value:
+        return (row(conn, canteens if key == "canteen_id" else merchants, value) or {}).get("name", value)
+    if key == "dietary_tags" and value:
+        return ", ".join(dict(TAGS + DIET_TAGS).get(t, t) for t in json.loads(value)) or "-"
+    if isinstance(value, bool):
+        return "Ya" if value else "Tidak"
+    return "-" if value is None or value == "" else value
+
+
 def _changes(conn, ops: List[list]) -> List[Dict[str, Any]]:
-    """What each pending update would change, field by field, against the row as it is now."""
+    """What each pending proposal would write, field by field: updates against the row as it is now,
+    new rows with everything filled in."""
     out = []
     for op in ops:
-        if op[0] != "update":
-            continue
-        current = row(conn, TABLES[op[1]], op[2]) or {}
-        out += [{"field": FIELDS.get(k, k), "before": current.get(k), "after": v}
-                for k, v in op[3].items() if current.get(k) != v]
+        if op[0] == "update":
+            current = row(conn, TABLES[op[1]], op[2]) or {}
+            out += [{"field": FIELDS.get(k, k), "new": False, "before": _shown(conn, k, current.get(k)),
+                     "after": _shown(conn, k, v)} for k, v in op[3].items() if current.get(k) != v]
+        elif op[0] == "insert":
+            out += [{"field": FIELDS[k], "new": True, "after": _shown(conn, k, v)}
+                    for k, v in op[2].items() if k in FIELDS and v not in (None, "") and k != "rating"]
     return out
 
 

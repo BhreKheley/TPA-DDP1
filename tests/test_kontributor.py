@@ -176,3 +176,41 @@ def test_history_names_the_volunteer_behind_an_approved_change(client, admin_app
     [p] = pending(admin_app)
     _post(client, f"/admin/usulan/{p['id']}/approve")
     assert "naisya (usulan relawan1)" in client.get("/admin/history").get_data(as_text=True)
+
+
+def test_two_new_menus_for_one_stall_can_both_be_approved_and_show_their_price(client, admin_app):
+    other = volunteer(client, admin_app)
+    stall = first_item(admin_app)["merchant_id"]
+    for name, price in (("Menu Satu", "12345"), ("Menu Dua", "13000")):
+        _post(other, "/admin/item/new", merchant_id=stall, name=name, category="food", price=price,
+              satisfaction_score="50", available="1", calories="", diet="halal")
+    page = client.get("/admin/usulan").get_data(as_text=True)
+    assert "12345" in page and "13000" in page and "Halal" in page
+    for p in pending(admin_app):
+        _post(client, f"/admin/usulan/{p['id']}/approve")
+    assert pending(admin_app) == []
+
+
+def test_promoting_a_volunteer_clears_the_temporary_password(client, admin_app):
+    login(client)
+    make_account(client, "relawan1", "kontributor")
+    _post(client, "/admin/account/relawan1", role="editor", is_active="1")
+    with admin_app.store.begin() as conn:
+        account = row(conn, admins, "relawan1")
+    assert not account["must_change_password"] and account["temp_password_expires"] is None
+
+
+def test_login_attempt_is_recorded_before_the_password_is_checked(client, admin_app, monkeypatch):
+    """Parallel guesses can only be limited if each one is already counted while it is being checked."""
+    import app.admin as admin_module
+    from core.db import login_attempts
+    seen = []
+
+    def spy(*_):
+        with admin_app.store.begin() as conn:
+            seen.append(len(conn.execute(login_attempts.select()).all()))
+        return False
+
+    monkeypatch.setattr(admin_module, "check_password_hash", spy)
+    login(client)
+    assert seen == [1]
