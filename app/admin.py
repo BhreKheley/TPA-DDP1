@@ -46,8 +46,7 @@ admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
 
 CATEGORIES = [("food", "Makanan"), ("beverage", "Minuman"), ("snack", "Camilan")]
 TAGS = [("spicy", "Pedas"), ("non-spicy", "Tidak pedas")]
-# Not edited in the admin any more, but the public filter still reads them, so a save keeps them as they were.
-KEPT_TAGS = ("halal", "vegetarian")
+DIET_TAGS = [("halal", "Halal"), ("vegetarian", "Vegetarian")]  # the home page filters on these
 ROLES = [("owner", "Pemilik"), ("editor", "Editor"), ("kontributor", "Kontributor (relawan)")]
 TEMP_PASSWORD_DAYS = 3
 # Pages a volunteer may open besides the canteen, stall and menu pages (where every save becomes a proposal).
@@ -178,6 +177,10 @@ def login():
         bootstrap_admins(conn, _env_users())
         blocked = login_blocked(conn, ip)
         if not blocked:
+            record_failed_login(conn, name, ip)  # committed before the check; a right password clears it
+    with db() as conn:  # second transaction: parallel guesses all see each other here
+        blocked = blocked or login_blocked(conn, ip, own=1)
+        if not blocked:
             account = row(conn, admins, name)
             ok = check_password_hash(account["password_hash"] if account else _DUMMY_HASH,
                                      request.form.get("password", "")) and account["is_active"]
@@ -188,8 +191,6 @@ def login():
                              .values(last_login_at=datetime.now(timezone.utc)))
                 clear_failed_logins(conn, ip)
                 mark = _pw_mark(account)
-            else:
-                record_failed_login(conn, name, ip)
     if blocked:
         return render_template("admin/login.html", error="Terlalu banyak percobaan. Coba lagi 15 menit lagi."), 429
     if expired:
@@ -300,6 +301,7 @@ def account(username: str):
                     values: Dict[str, Any] = {"role": role, "is_active": active, "public_name": public_name}
                     if password:
                         values["password_hash"] = generate_password_hash(password)
+                    if password or role != "kontributor":
                         values.update(_temp_password(role))
                     conn.execute(sa_update(admins).where(admins.c.username == username).values(**values))
                     log_change(conn, g.admin["username"], "update", admins, username, _public_account(target),

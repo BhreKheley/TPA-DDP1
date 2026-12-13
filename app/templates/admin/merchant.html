@@ -19,8 +19,6 @@
                 <option value="">Pilih kantin</option>
                 {% for c in canteens %}<option value="{{ c.id }}" {% if c.id == merchant.canteen_id %}selected{% endif %}>{{ c.name }}{% if not c.is_active %} (nonaktif){% endif %}</option>{% endfor %}
             </select></div>
-        <div class="field"><label class="field-label" for="m-rating">Rating (0-5)</label>
-            <input class="input tabular-nums" id="m-rating" name="rating" inputmode="decimal" value="{{ merchant.rating }}" required></div>
         <p class="muted lte-hint lte-span-2">Kantinnya belum ada? <a href="{{ url_for('admin.canteen', canteen_id='new') }}">Tambah kantin dulu</a>.{% if not merchant.id %} Setelah disimpan, kamu diarahkan ke form menu; stan baru tampil di situs setelah punya menu aktif.{% endif %}</p>
         <div class="field lte-span-2"><label class="field-label" for="m-desc">Deskripsi</label>
             <textarea class="input admin-textarea" id="m-desc" name="description" rows="3" maxlength="1000">{{ merchant.description }}</textarea></div>

@@ -80,7 +80,7 @@
                     {% if cat_str == 'food' %}{{ icon("food", 18) }}{% elif cat_str == 'beverage' %}{{ icon("beverage", 18) }}{% else %}{{ icon("snack", 18) }}{% endif %}
                 </span>
                 <span class="nota-item-text">
-                    <span class="nota-item-name">{{ item.name | replace(" (Habis)", "") }}</span>
+                    <span class="nota-item-name">{{ item.name }}</span>
                     {% if item.dietary_tags %}<span class="nota-item-sub">{{ item.dietary_tags | diet_labels }}</span>{% endif %}
                 </span>
                 <span class="nota-price tabular-nums">{{ item.price | format_rupiah }}</span>

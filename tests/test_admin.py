@@ -408,7 +408,7 @@ def test_every_list_puts_each_field_in_its_own_column(client):
     login(client)
     _post(client, "/admin/item/dallas_food_01/toggle", version=1)  # so the history has a row
     expected = {"/admin/canteens": ["No.", "Nama kantin", "Fakultas", "Posisi peta", "Status", "Diubah (WIB)", "Aksi"],
-                "/admin/merchants": ["No.", "Nama stan", "Kantin", "Status kantin", "Rating", "Diperiksa", "Aksi"],
+                "/admin/merchants": ["No.", "Nama stan", "Kantin", "Status kantin", "Diperiksa", "Aksi"],
                 "/admin/items": ["No.", "Nama menu", "Stan · Kantin", "Harga", "Stok", "Status", "Aksi"],
                 "/admin/history": ["No.", "Waktu (WIB)", "Admin", "Tindakan", "Jenis data", "Nama", "Aksi"],
                 "/admin/accounts": ["No.", "Nama akun", "Peran", "Dibuat (WIB)", "Terakhir masuk (WIB)"]}
@@ -437,14 +437,14 @@ def test_stock_filters_find_sold_out_menus_and_stalls(client):
     assert "Warung Penyetan Mas Brow" in stalls and "Semua tersedia" not in stalls
 
 
-def test_saving_a_menu_keeps_halal_and_vegetarian_it_no_longer_shows(client, admin_app):
+def test_halal_and_vegetarian_are_shown_as_ticks_and_saved(client, admin_app):
     login(client)
     with admin_app.store.begin() as conn:
         conn.execute(items.update().where(items.c.id == "dallas_food_01").values(dietary_tags='["halal", "spicy"]'))
     form = client.get("/admin/item/dallas_food_01").get_data(as_text=True)
-    assert ">Halal<" not in form and ">Vegetarian<" not in form
+    assert 'value="halal" checked' in form and 'value="vegetarian" >' in form
     _post(client, "/admin/item/dallas_food_01", merchant_id="m_dallas_01", name="Nasi Uji", category="food",
-          price="9000", satisfaction_score="80", calories="", description="", tags=["halal", "non-spicy"],
+          price="9000", satisfaction_score="80", calories="", description="", tags="non-spicy", diet="halal",
           available="on", version=1)
     with admin_app.store.begin() as conn:
         saved = conn.execute(items.select().where(items.c.id == "dallas_food_01")).mappings().one()

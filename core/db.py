@@ -451,12 +451,12 @@ def bootstrap_admins(conn, users: Dict[str, str]) -> None:
                                            "role": "owner", "created_at": _now()})
 
 
-def login_blocked(conn, ip: str) -> bool:
+def login_blocked(conn, ip: str, own: int = 0) -> bool:
     """Counted per IP only: counting per name would let anyone lock an admin out from elsewhere."""
     since = _now() - LOGIN_WINDOW
     recent = select(func.count()).select_from(login_attempts).where(login_attempts.c.at >= since,
                                                                     login_attempts.c.ip == ip)
-    return conn.execute(recent).scalar_one() >= LOGIN_LIMIT
+    return conn.execute(recent).scalar_one() >= LOGIN_LIMIT + own
 
 
 def record_failed_login(conn, username: str, ip: str) -> None:
