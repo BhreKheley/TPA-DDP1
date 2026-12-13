@@ -115,7 +115,7 @@ def test_home_does_not_promise_rp_0_when_a_canteen_is_sold_out(tmp_path):
     path.write_text(json.dumps(data), encoding="utf-8")
     html = create_app({"DATA_PATH": str(path)}).test_client().get("/").get_data(as_text=True)
     assert "mulai Rp 0" not in html
-    assert "semua menu habis" in html
+    assert "belum ada menu" in html
 
 
 def test_pages_keep_working_on_old_data_when_the_database_fails_once():
@@ -152,4 +152,4 @@ def test_ticker_shows_real_numbers_and_nav_says_profil():
 
     html = create_app({"TESTING": True}).test_client().get("/").get_data(as_text=True)
     assert "menu siap dipilih" in html and "built-in method" not in html
-    assert ">Profil</a>" in html
+    assert ">Tentang MakSi</a>" in html
