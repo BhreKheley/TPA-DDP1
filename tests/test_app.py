@@ -558,7 +558,7 @@ def test_results_no_match_shows_bingung(client):
 def test_home_has_lapar_pandu(client):
     r = client.get("/")
     assert b"pandu--lapar" in r.data
-    assert b"Laper nih. Uang makanmu hari ini berapa?" in r.data
+    assert b"Uang makanmu hari ini berapa?" in r.data
 
 
 # --- Peta per kantin dan tanggal "Dicek tim" ---

@@ -19,7 +19,7 @@
 
     <div class="planner" data-reveal style="--i:1">
         <div class="planner-peek" data-depth="-0.4">
-            {{ pandu("lapar", 80, "Laper nih. Uang makanmu hari ini berapa?", "hero-pandu", true) }}
+            {{ pandu("lapar", 80, pandu_hello(), "hero-pandu", true) }}
         </div>
         <form action="/recommend" method="GET" class="planner-form" id="recommend-form" novalidate>
             {% set f_budget = form.budget if form.budget is defined else "15.000" %}

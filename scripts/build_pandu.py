@@ -47,6 +47,9 @@ FRAMES = {
     "ngemil": [0, 2],
     "pusing": [0, 3, 6, 9],
     "tidur": [0, 4, 8, 12],
+    "joget": [0, 3, 6, 9],
+    "nyanyi": [0, 4],
+    "makan": [0, 2, 4],
 }
 
 # pose, eyes, mouth, prop, blush
@@ -64,6 +67,9 @@ SPEC = {
     "ngemil": dict(pose="bowl", eyes="happy", mouth="chew", prop="bowl", blush=1),
     "pusing": dict(pose="idle", eyes="x", mouth="wavy", prop="stars"),
     "tidur": dict(pose="idle", eyes="closed", mouth="tiny", prop="bubble"),
+    "joget": dict(pose="dance", eyes="happy", mouth="grin", prop="notes", blush=1),
+    "nyanyi": dict(pose="mic", eyes="closed", mouth="sing", prop="notes"),
+    "makan": dict(pose="bowl", eyes="normal", mouth="chew", prop="bowl", sticks=1, blush=1),
 }
 
 
@@ -207,6 +213,20 @@ def build(mood, t):
         r = 0.45 if (t // 3) % 2 else 0.05
         armR(25.3, 20, r)
         after.append(lambda: paw(25.3 + 3.6 * math.tan(r) * 0.9, 16.6))
+    elif pose == "dance":
+        up_left = (t // 3) % 2 == 0
+        if up_left:
+            armL(6.2, 20.5, 0.55)
+            idleR()
+            after.append(lambda: paw(4.6, 17.6))
+        else:
+            idleL()
+            armR(24.8, 20.5, -0.55)
+            after.append(lambda: paw(26.4, 17.6))
+    elif pose == "mic":
+        idleL()
+        armR(22.5, 22.5, -0.9)
+        after.append(lambda: paw(20.2, 20.6))
     elif pose == "bowl":
         armL(9, 24.5, 0.6)
         armR(22, 24.5, -0.6)
@@ -301,6 +321,13 @@ def build(mood, t):
     elif Mo == "o":
         px(g, [(15, 17), (16, 17), (14, 18), (17, 18), (15, 19), (16, 19)], K)
         px(g, [(15, 18), (16, 18)], PD)
+    elif Mo == "sing":
+        if (t // 4) % 2:
+            px(g, [(15, 17), (16, 17), (14, 18), (17, 18), (15, 19), (16, 19)], K)
+            px(g, [(15, 18), (16, 18)], PD)
+        else:
+            px(g, [(14, 17), (15, 17), (16, 17), (17, 17), (14, 18), (17, 18), (15, 19), (16, 19)], K)
+            px(g, [(15, 18), (16, 18)], PD)
     elif Mo == "chew":
         if (t // 2) % 2:
             px(g, [(14, 17), (15, 18), (16, 18), (17, 17)], K)
@@ -319,6 +346,15 @@ def build(mood, t):
         f()
     if pr == "coin" and (t // 4) % 2:
         px(g, [(30, 9), (29, 10), (30, 10), (31, 10), (30, 11)], WH)
+    if pr == "notes":
+        def note(x, y):
+            px(g, [(x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1), (x + 1, y - 1), (x + 1, y - 2), (x + 2, y - 2)], K)
+        if (t // 3) % 2 or (pose == "mic" and (t // 4) % 2):
+            note(1, 9)
+            note(29, 5)
+        else:
+            note(1, 6)
+            note(29, 9)
     if pr == "sweat":
         paint(g, ell(3.6, 9.5, 1.1, 1.6), D, False, lambda x, y: DL if y < 9 else None)
         px(g, [(3, 7)], D)
@@ -351,6 +387,16 @@ def build(mood, t):
               lambda x, y: '#E6E6E1' if x > 17 else None)
         paw(PAW_BOWL[0], PAW_BOWL[1])
         paw(PAW_BOWL[2], PAW_BOWL[1])
+    if M.get("sticks"):
+        lift = [0, 2, 1][(t // 2) % 3]
+        for i in range(6):
+            px(g, [(21 + i, 24 - i - lift), (22 + i, 24 - i - lift)], BR)
+        if lift:
+            px(g, [(20, 24 - lift), (21, 25 - lift)], WH)
+    if pose == "mic":
+        px(g, [(19, 21), (19, 22), (19, 23)], K)
+        px(g, sq(18, 20, 18, 20), K)
+        px(g, [(19, 19)], '#4A4A4A')
     return g
 
 

@@ -706,6 +706,17 @@ html.is-loading .page-progress { opacity: 1; animation: maksi-progress 2.4s cubi
 .fx .pandu:hover .pandu-sprite { transform: translateY(-4px) rotate(-5deg) scale(1.06); }
 .maksi-loader .pandu-sprite, .tour .pandu-sprite { cursor: default; }
 .pandu.is-hop { animation: pandu-hop .6s var(--spring), pandu-bob .9s steps(2) .6s infinite; }
+/* Lapisan mata Pandu (fx.js): satu unit = satu piksel grid 34 */
+.pandu-sprite:has(.pandu-eyes) { position: relative; }
+.pandu-eyes { display: none; position: absolute; inset: 0; pointer-events: none; --u: calc(var(--pandu-size) / 34); }
+.pandu--lapar .pandu-eyes, .pandu--makan .pandu-eyes { display: block; }
+.pandu-eyes b { position: absolute; top: calc(var(--u) * 12); left: calc(var(--u) * 12); width: calc(var(--u) * 2); height: calc(var(--u) * 2); background: #FFFFFF; }
+.pandu-eyes b + b { left: calc(var(--u) * 20); }
+.pandu-eyes b::after { content: ""; position: absolute; width: 50%; height: 50%; top: 50%; left: 50%; background: #141414; }
+.pandu-eyes b + b::after { left: 0; }
+.pandu-eyes.is-looking b::after { left: calc(var(--gx) * 50%); top: calc(var(--gy) * 50%); }
+.pandu-eyes.is-blink b { background: linear-gradient(#1F1F1F 50%, #FFFFFF 50%); }
+.pandu-eyes.is-blink b::after { display: none; }
 .pop-bit { position: absolute; z-index: 80; width: 10px; height: 10px; background: var(--bad); border: var(--edge); pointer-events: none; animation: pop-bit .8s cubic-bezier(.2, .8, .3, 1) forwards; }
 .pop-bit--coin { background: var(--yellow); border-radius: 50%; }
 
