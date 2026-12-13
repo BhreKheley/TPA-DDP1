@@ -97,7 +97,7 @@ def _toggle_active(table, key: str, what: str, fallback: str):
 
 def _remove(table, key: str, what: str, fallback: str):
     error = _write(lambda conn: remove(conn, table, key, request.form.get("version", 0, type=int), g.admin["username"]))
-    flash(error or f"{what} dihapus permanen. Bisa dikembalikan dari Riwayat.")
+    flash(error or f"{what} dihapus. Masih bisa dikembalikan dari Riwayat.")
     return back(fallback)
 
 

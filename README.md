@@ -2,10 +2,22 @@
 
 # MakSi: makan siang sesuai uang saku
 
+[![CI](https://github.com/BhreKheley/TPA-DDP1/actions/workflows/ci.yml/badge.svg)](https://github.com/BhreKheley/TPA-DDP1/actions/workflows/ci.yml)
+[![Situs](https://img.shields.io/badge/situs-maksi--tau.vercel.app-F5C400)](https://maksi-tau.vercel.app/)
+![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-141414)
+
+> **Sekilas:** ketik uang makanmu, MakSi carikan paket makan di kantin UI Depok yang cukup, lengkap dengan sisa uangnya. Tanpa akun, tanpa izin lokasi.
+
 Tugas Pemrograman Akhir (TPA) Dasar-Dasar Pemrograman 1 (DDP1), Gasal 2026/2027
 Tim Seribu Perak (Kelompok 5), Fakultas Ilmu Komputer, Universitas Indonesia
 
-**Coba langsung:** [maksi-tau.vercel.app](https://maksi-tau.vercel.app/) · **Mau ikut memperbaiki?** Baca [CONTRIBUTING.md](CONTRIBUTING.md)
+| Mau apa? | Buka |
+|---|---|
+| Coba aplikasinya | [maksi-tau.vercel.app](https://maksi-tau.vercel.app/) |
+| Tonton demonya | [Video presentasi](#video-presentasi) |
+| Jalankan di laptop | [Menjalankan di laptop](#menjalankan-di-laptop) |
+| Ikut memperbaiki atau jadi relawan | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| Pahami cara kerjanya | [Cara kerjanya](#cara-kerjanya) dan [docs/ARCHITECTURE_AND_WORKFLOW.md](docs/ARCHITECTURE_AND_WORKFLOW.md) |
 
 ## Apa itu MakSi
 
@@ -167,10 +179,12 @@ Tim mengurus kantin, stan, menu, harga, status habis, dan akun admin di `/admin`
 
 3. Redeploy. Kunjungan pertama membuat tabel dan mengisinya dari baris terbaru tabel lama `data_versions` kalau ada (jadi perubahan admin sebelumnya ikut pindah), atau dari `data/merchants.json`.
 
-Connection string dan `SECRET_KEY` hanya disimpan di Environment Variables Vercel, tidak pernah di repo. Folder `Claude outputs/` dan file `.env` sudah ada di `.gitignore`.
+> [!IMPORTANT]
+> Connection string dan `SECRET_KEY` hanya disimpan di Environment Variables Vercel, tidak pernah di repo.
 
-Data di database tidak otomatis kembali ke repo. Untuk menyimpannya di GitHub, tekan **Unduh JSON** di dashboard, timpa `data/merchants.json`, lalu commit.
+> [!NOTE]
+> Data di database tidak otomatis kembali ke repo. Untuk menyimpannya di GitHub, tekan **Unduh JSON** di dashboard, timpa `data/merchants.json`, lalu commit.
 
 ## Video presentasi
 
-Tautan video demo (maksimal 15 menit) ditambahkan di sini setelah perekaman selesai.
+Tonton demo MakSi di YouTube: [youtu.be/WXnUf3ifV6o](https://youtu.be/WXnUf3ifV6o)

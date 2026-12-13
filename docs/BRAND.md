@@ -1,6 +1,10 @@
 # Panduan brand MakSi
 
+> **Sekilas:** MakSi tampil seperti struk kantin yang ramah. Koin piksel kuning, huruf piksel untuk wajahnya, huruf yang mudah dibaca untuk isinya, nota sebagai bentuk hasil, dan Pandu sebagai teman yang menunjukkan jalan. Dokumen ini berisi aturan agar semua tampilan dan teks MakSi terasa dibuat oleh satu tangan.
+
 MakSi singkatan dari makan siang. Aplikasinya menjawab satu pertanyaan mahasiswa UI: dengan uang segini, aku bisa makan apa di kantin, dan sisanya berapa.
+
+**Isi:** [Logo](#logo-koin-piksel-yang-tergigit) · [Warna](#warna) · [Huruf](#huruf) · [Ikon](#ikon) · [Nota](#nota-ciri-khas-antarmuka) · [Pandu](#pandu-maskot-maksi) · [Gaya bahasa](#gaya-bahasa)
 
 ![Logo MakSi di atas kuning](../app/static/brand/png/maksi-logo-on-yellow.png)
 
@@ -72,6 +76,16 @@ Dua peran, masing-masing satu keluarga:
 
 - Semua `font-size` di `style.css` memakai token `var(--t-*)`.
 - Semua angka rupiah memakai `tabular-nums` supaya kolom harga sejajar.
+- Judul memakai `text-wrap: balance` dan paragraf memakai `text-wrap: pretty`, supaya tidak ada satu kata yang tertinggal sendirian di baris terakhir.
+
+### Tanda baca
+
+| Pakai | Bukan | Contoh |
+|---|---|---|
+| Elipsis `…` (satu karakter) | Tiga titik `...` | Ngitung receh dulu… |
+| Kutip lengkung `“ ”` | Kutip lurus `" "` | Kantin “Kansas” belum ada di data |
+| Titik tengah `·` sebagai pemisah | Garis miring atau tanda hubung | 3 stan · 12 menu |
+| `Rp 15.000` (spasi, titik ribuan) | `Rp15000`, `Rp. 15,000` | Masih kurang Rp 2.000 |
 
 ## Ikon
 
@@ -134,7 +148,7 @@ Suasana hati di halaman hasil dipilih oleh `result_mood()` di `app/pandu.py`, bu
 ### Cara Pandu bicara
 
 - Kalimat pendek, satu napas, seperti teman di sebelahmu: "Yah, masih kurang Rp 2.000."
-- Selalu memuat angka atau langkah yang berguna. "Coba hapus filter?" lebih baik daripada "Oops".
+- Selalu memuat angka atau langkah yang berguna. "Coba kurangi syarat menunya" lebih baik daripada "Oops".
 - Tanpa tanda seru, sama seperti teks antarmuka lain.
 - Pandu menyebut dirinya "Pandu", bukan "aku" atau "saya".
 
@@ -146,8 +160,19 @@ Suasana hati di halaman hasil dipilih oleh `result_mood()` di `app/pandu.py`, bu
 
 ## Gaya bahasa
 
+MakSi memakai dua nada:
+
+| Di mana | Nada | Contoh |
+|---|---|---|
+| Aplikasi dan kalimat Pandu | Obrolan kampus yang hangat | "Uangmu cukup buat ini", "Pandu cariin ya" |
+| Dokumen (.md) | Bahasa Indonesia baku yang ringan | "Data kantin diubah lewat dashboard admin" |
+
+Aturan untuk keduanya:
+
 - Bahasa sehari-hari anak kampus, tetap sopan: "Makan siang pas di kantong".
 - Tidak ada istilah teknis di layar. Tulis "gabungan menu" dan "paling mengenyangkan", bukan "knapsack" atau "skor kepuasan". Istilah teknis cukup ada di dokumen untuk tim.
 - Tanpa tanda seru, tanpa kata promosi, tanpa titik di akhir judul dan tombol.
 - Tombol memakai kata kerja: "Cari makan", "Coba bawa tumbler".
 - Pesan galat menyebut cara memperbaikinya: "Isi nominal lebih dari 0, misalnya 15000".
+- Judul memakai huruf kapital hanya di awal kalimat dan nama diri: "Cara kerjanya", bukan "Cara Kerjanya".
+- Satu istilah untuk satu hal. Pakai "akun", jangan bergantian dengan "login"; pakai "stan", jangan bergantian dengan "merchant"
