@@ -205,7 +205,8 @@ Tim ingin menambah data seluruh kantin UI lewat halaman admin, dan Vercel tidak 
 | Hal | Cara kerjanya |
 |---|---|
 | Tempat data | `DATABASE_URL` diisi: Supabase Postgres (di Vercel) atau SQLite (di laptop). Kosong: `data/merchants.json`, dan `/admin` mati |
-| Tabel | `canteens`, `merchants`, `items` (saling terhubung dengan foreign key), `admins`, `audit_log`, `login_attempts` |
+| Tabel | `canteens`, `merchants`, `items` (saling terhubung dengan foreign key), `admins`, `audit_log`, `login_attempts`, `proposals` |
+| Peran | Pemilik (semua, termasuk akun), editor (data kantin), kontributor (relawan: setiap simpanan menjadi usulan di `proposals` dan baru diterapkan setelah pemilik atau editor menyetujuinya) |
 | Yang tidak berubah | Bentuk data untuk `core/budget.py`, validasi, dan seluruh logika rekomendasi. Pengunjung tetap tanpa akun |
 | Dua admin menyimpan bersamaan | Setiap baris punya nomor versi. Form yang dibuka sebelum admin lain menyimpan ditolak dengan pesan, tidak menimpa |
 | Riwayat | Setiap perubahan dicatat di `audit_log` (siapa, kapan, sebelum dan sesudah) dan bisa dibatalkan selama barisnya belum diubah lagi |

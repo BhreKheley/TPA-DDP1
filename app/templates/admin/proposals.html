@@ -1,0 +1,50 @@
+{% extends "admin/base_admin.html" %}
+{% from "admin/_ui.html" import pagination, per_page, filter_buttons with context %}
+{% block title %}Usulan{% endblock %}
+{% block breadcrumb %}Usulan{% endblock %}
+{% block content %}
+<div class="lte-content-header"><h1 class="lte-page-h1">{{ 'Usulan relawan' if reviewer else 'Usulanku' }}</h1></div>
+{% if not reviewer %}
+<p class="muted lte-hint">Setiap simpanan dari akun kontributor menjadi usulan. Usulan baru tampil di situs setelah disetujui pemilik atau editor. Paling banyak {{ max_pending }} usulan menunggu sekaligus.</p>
+{% endif %}
+<section class="lte-card"><div class="lte-card-body">
+    <form method="get" class="lte-filter-bar" id="filters">
+        <select name="status" class="select" aria-label="Status usulan">
+            {% for v, l in [('', 'Semua status'), ('pending', 'Menunggu'), ('approved', 'Disetujui'), ('rejected', 'Ditolak')] %}
+            <option value="{{ v }}" {% if status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+        </select>
+        {{ filter_buttons(pager) }}
+    </form>
+    {{ per_page(pager) }}
+    <div class="lte-table-wrap"><table class="lte-table">
+        <thead><tr><th scope="col" class="lte-col-no">No.</th><th scope="col">Waktu (WIB)</th>{% if reviewer %}<th scope="col">Relawan</th>{% endif %}<th scope="col">Usulan</th><th scope="col">Status</th>{% if reviewer %}<th scope="col" class="lte-actions-col">Tinjau</th>{% endif %}</tr></thead>
+        <tbody>
+        {% for p in pager.rows %}
+        <tr>
+            <td class="lte-col-no tabular-nums">{{ pager.offset + loop.index }}</td>
+            <td class="tabular-nums lte-col-time">{{ p.at | waktu }}</td>
+            {% if reviewer %}<td>{{ p.author }}</td>{% endif %}
+            <td data-label="Usulan" class="lte-cell-name">{{ p.summary }}
+                {% if p.changes %}<ul class="proposal-diff">{% for c in p.changes %}
+                    <li><span class="muted">{{ c.field }}:</span> {{ c.before if c.before is not none else '-' }} <span aria-hidden="true">&rarr;</span><span class="sr-only">menjadi</span> <strong>{{ c.after if c.after is not none else '-' }}</strong></li>
+                {% endfor %}</ul>{% endif %}
+                {% if p.note %}<p class="muted">Catatan {{ p.reviewer }}: {{ p.note }}</p>{% endif %}
+            </td>
+            <td data-label="Status"><span class="lte-status {% if p.status == 'rejected' %}is-off{% endif %}">{{ {'pending': 'Menunggu', 'approved': 'Disetujui', 'rejected': 'Ditolak'}[p.status] }}</span></td>
+            {% if reviewer %}<td class="lte-actions-col">{% if p.status == 'pending' %}
+                <form method="post" class="proposal-review">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <label class="sr-only" for="note-{{ p.id }}">Catatan untuk relawan</label>
+                    <input class="input" id="note-{{ p.id }}" name="note" maxlength="500" placeholder="Catatan (opsional)">
+                    <button class="btn btn-primary lte-btn-xs" formaction="{{ url_for('admin.proposal_decide', proposal_id=p.id, decision='approve') }}">Setujui</button>
+                    <button class="btn btn-secondary lte-btn-xs" formaction="{{ url_for('admin.proposal_decide', proposal_id=p.id, decision='reject') }}">Tolak</button>
+                </form>
+            {% else %}<span class="muted">{{ p.reviewer }}</span>{% endif %}</td>{% endif %}
+        </tr>
+        {% else %}<tr><td colspan="{{ 6 if reviewer else 4 }}" class="muted">Belum ada usulan.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table></div>
+    {{ pagination(pager, 'usulan') }}
+</div></section>
+{% endblock %}

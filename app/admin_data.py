@@ -3,25 +3,35 @@ row's version (so two admins never overwrite each other) and logs the change for
 
 import json
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Optional
 
 from flask import abort, current_app, flash, g, redirect, render_template, request, url_for
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy import update as sa_update
 from sqlalchemy.exc import IntegrityError
 
-from app import WIB
-from app.admin import CATEGORIES, KEPT_TAGS, TAGS, admin_bp, back, db, load_all, paginate
+from app.admin import ACTIONS, CATEGORIES, ENTITIES, KEPT_TAGS, TAGS, admin_bp, back, db, load_all, paginate
 from app.routes import maps_urls, parse_budget
-from core.db import Blocked, Conflict, audit_log, canteens, insert, items, merchants, remove, row, set_active, update
+from core.db import (
+    TABLES, Blocked, Conflict, audit_log, canteens, insert, items, merchants, proposals, proposing, remove, replay,
+    row, set_active, stamp, update,
+)
 
 LIMITS = {"name": 120, "faculty": 120, "map_query": 200, "description": 1000}
+MAX_PENDING = 30  # a volunteer waits for reviews before sending more
+FIELDS = {"name": "Nama", "faculty": "Fakultas", "map_query": "Posisi peta", "canteen_id": "Kantin",
+          "merchant_id": "Stan", "rating": "Rating", "description": "Deskripsi", "category": "Kategori",
+          "price": "Harga", "satisfaction_score": "Skor kepuasan", "calories": "Kalori",
+          "dietary_tags": "Label", "is_available": "Tersedia", "is_active": "Aktif"}
 STATUSES = [("active", "Aktif"), ("inactive", "Nonaktif")]
 
 
 def _write(change: Callable[[Any], None]) -> Optional[str]:
-    """Run one change in one transaction. Returns a message for the admin, or None when saved."""
+    """Run one change in one transaction. Returns a message for the admin, or None when saved.
+    A volunteer's change is recorded as a proposal instead, and the request ends on the proposals page."""
+    if g.admin["role"] == "kontributor":
+        return _propose(change)
     try:
         with db() as conn:
             change(conn)
@@ -31,6 +41,43 @@ def _write(change: Callable[[Any], None]) -> Optional[str]:
         return "Data bentrok dengan data lain: nama atau ID sudah dipakai, atau induknya sudah dihapus."
     current_app.clear_data_cache()
     return None
+
+
+def _summary(conn, ops: List[list]) -> str:
+    parts = []
+    for op in ops:
+        if op[0] == "stamp":
+            continue
+        values = op[2] if op[0] == "insert" else (op[3] if op[0] == "update" else {})
+        key = values.get("id") if op[0] == "insert" else op[2]
+        current = row(conn, TABLES[op[1]], key) or {}
+        verb = {"insert": "create", "remove": "delete"}.get(op[0]) or op[5]
+        text = f"{ACTIONS[verb]} {ENTITIES[op[1]]} {values.get('name') or current.get('name') or key}"
+        if op[0] == "remove" and op[1] == "merchants":  # the stall's menus go with it
+            menus = conn.execute(select(func.count()).select_from(items).where(items.c.merchant_id == key)).scalar_one()
+            text += f" beserta {menus} menu" if menus else ""
+        parts.append(text)
+    text = "; ".join(parts) or "tidak mengubah apa pun"
+    return text[:1].upper() + text[1:]
+
+
+def _propose(change: Callable[[Any], None]) -> Optional[str]:
+    user, ops = g.admin["username"], []
+    try:
+        with proposing(ops), db() as conn:
+            waiting = conn.execute(select(func.count()).select_from(proposals)
+                                   .where(proposals.c.author == user, proposals.c.status == "pending")).scalar_one()
+            if waiting >= MAX_PENDING:
+                return f"Kamu masih punya {MAX_PENDING} usulan yang belum ditinjau. Tunggu sebagian disetujui dulu."
+            change(conn)
+            if ops:
+                conn.execute(proposals.insert(), {"at": datetime.now(timezone.utc), "author": user,
+                                                  "status": "pending", "summary": _summary(conn, ops),
+                                                  "ops": json.dumps(ops, ensure_ascii=False), "note": ""})
+    except (Conflict, Blocked) as err:
+        return str(err)
+    flash("Usulan terkirim. Pemilik atau editor akan memeriksanya dulu sebelum tampil di situs.")
+    abort(redirect(url_for("admin.proposals_list")))
 
 
 def _text(form, key: str, errors: List[str], label: str, required: bool = True) -> str:
@@ -71,12 +118,6 @@ def _taken(conn, table, rows: List[Dict[str, Any]]) -> set:
     a new row), and "new", which the URLs use for the add form."""
     logged = conn.execute(select(audit_log.c.entity_id).where(audit_log.c.entity == table.name)).scalars()
     return {r["id"] for r in rows} | set(logged) | {"new"}
-
-
-def _stamp(conn, merchant_id: str) -> None:
-    """Record today (WIB) as the day the stall's data was checked. Not a form field, so no version bump."""
-    today = datetime.now(WIB).date().isoformat()
-    conn.execute(sa_update(merchants).where(merchants.c.id == merchant_id).values(checked_at=today))
 
 
 def _status_ok(r: Dict[str, Any], status: str) -> bool:
@@ -227,7 +268,7 @@ def merchant(merchant_id: str):
                 else:
                     key = _unique(f"m_{values['canteen_id']}", _taken(conn, merchants, everything["merchants"]))
                     insert(conn, merchants, dict(values, id=key, position=len(everything["merchants"])), user)
-                _stamp(conn, key)
+                stamp(conn, key)
 
             error = _write(change)
             if error is None:
@@ -259,7 +300,7 @@ def restock_merchant(merchant_id: str):
         for it in conn.execute(items.select().where(items.c.merchant_id == merchant_id, items.c.is_active,
                                                     items.c.is_available.is_(False))).mappings().all():
             update(conn, items, it["id"], {"is_available": True}, it["version"], g.admin["username"])
-        _stamp(conn, stall["id"])
+        stamp(conn, stall["id"])
 
     flash(_write(change) or "Semua menu stan ini ditandai tersedia.")
     return back("admin.merchants_list")
@@ -340,11 +381,11 @@ def item(item_id: str):
             def change(conn):
                 if info["id"]:
                     update(conn, items, info["id"], stored, version, user)
-                    _stamp(conn, info["merchant_id"])
+                    stamp(conn, info["merchant_id"])
                 else:
                     key = _unique(f"{values['merchant_id']}_item", _taken(conn, items, everything["items"]))
                     insert(conn, items, dict(stored, id=key, position=len(everything["items"])), user)
-                _stamp(conn, values["merchant_id"])
+                stamp(conn, values["merchant_id"])
 
             error = _write(change)
             if error is None:
@@ -373,9 +414,67 @@ def toggle_item(item_id: str):
         it = row(conn, items, item_id) or abort(404)
         update(conn, items, item_id, {"is_available": not it["is_available"]},
                request.form.get("version", 0, type=int), g.admin["username"])
-        _stamp(conn, it["merchant_id"])
+        stamp(conn, it["merchant_id"])
 
     error = _write(change)
     if error:
         flash(error)
     return back("admin.items_list")
+
+
+# ---- Usulan relawan ----------------------------------------------------------------------------
+
+def _changes(conn, ops: List[list]) -> List[Dict[str, Any]]:
+    """What each pending update would change, field by field, against the row as it is now."""
+    out = []
+    for op in ops:
+        if op[0] != "update":
+            continue
+        current = row(conn, TABLES[op[1]], op[2]) or {}
+        out += [{"field": FIELDS.get(k, k), "before": current.get(k), "after": v}
+                for k, v in op[3].items() if current.get(k) != v]
+    return out
+
+
+@admin_bp.route("/usulan")
+def proposals_list():
+    reviewer = g.admin["role"] != "kontributor"
+    status = request.args.get("status", "pending" if reviewer else "")
+    query = select(proposals).order_by(proposals.c.status != "pending", proposals.c.at.desc())
+    if not reviewer:
+        query = query.where(proposals.c.author == g.admin["username"])
+    if status in ("pending", "approved", "rejected"):
+        query = query.where(proposals.c.status == status)
+    with db() as conn:
+        rows = [dict(r) for r in conn.execute(query).mappings()]
+        pager = paginate(rows)
+        for p in pager["rows"]:
+            p["changes"] = _changes(conn, json.loads(p["ops"])) if p["status"] == "pending" else []
+    return render_template("admin/proposals.html", pager=pager, reviewer=reviewer, status=status,
+                           max_pending=MAX_PENDING)
+
+
+@admin_bp.route("/usulan/<int:proposal_id>/<decision>", methods=["POST"])
+def proposal_decide(proposal_id: int, decision: str):
+    if g.admin["role"] == "kontributor":
+        abort(403)
+    if decision not in ("approve", "reject"):
+        abort(404)
+    user, note = g.admin["username"], " ".join(request.form.get("note", "").split())[:500]
+
+    def change(conn):
+        found = conn.execute(select(proposals).where(proposals.c.id == proposal_id)).mappings().first()
+        if found is None:
+            abort(404)
+        if decision == "approve" and found["status"] == "pending":
+            # History names both: who approved and whose proposal it was.
+            replay(conn, json.loads(found["ops"]), f"{user} (usulan {found['author']})"[:60])
+        done = conn.execute(sa_update(proposals).where(proposals.c.id == proposal_id, proposals.c.status == "pending")
+                            .values(status="approved" if decision == "approve" else "rejected", reviewer=user,
+                                    note=note, reviewed_at=datetime.now(timezone.utc)))
+        if done.rowcount != 1:
+            raise Blocked("Usulan ini sudah ditinjau admin lain.")
+
+    error = _write(change)
+    flash(error or ("Usulan disetujui dan sudah tampil di situs." if decision == "approve" else "Usulan ditolak."))
+    return redirect(url_for("admin.proposals_list"))
