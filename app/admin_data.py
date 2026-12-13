@@ -52,7 +52,11 @@ def _summary(conn, ops: List[list]) -> str:
         key = values.get("id") if op[0] == "insert" else op[2]
         current = row(conn, TABLES[op[1]], key) or {}
         verb = {"insert": "create", "remove": "delete"}.get(op[0]) or op[5]
-        parts.append(f"{ACTIONS[verb]} {ENTITIES[op[1]]} {values.get('name') or current.get('name') or key}")
+        text = f"{ACTIONS[verb]} {ENTITIES[op[1]]} {values.get('name') or current.get('name') or key}"
+        if op[0] == "remove" and op[1] == "merchants":  # the stall's menus go with it
+            menus = conn.execute(select(func.count()).select_from(items).where(items.c.merchant_id == key)).scalar_one()
+            text += f" beserta {menus} menu" if menus else ""
+        parts.append(text)
     text = "; ".join(parts) or "tidak mengubah apa pun"
     return text[:1].upper() + text[1:]
 
@@ -463,7 +467,8 @@ def proposal_decide(proposal_id: int, decision: str):
         if found is None:
             abort(404)
         if decision == "approve" and found["status"] == "pending":
-            replay(conn, json.loads(found["ops"]), user)
+            # History names both: who approved and whose proposal it was.
+            replay(conn, json.loads(found["ops"]), f"{user} (usulan {found['author']})"[:60])
         done = conn.execute(sa_update(proposals).where(proposals.c.id == proposal_id, proposals.c.status == "pending")
                             .values(status="approved" if decision == "approve" else "rejected", reviewer=user,
                                     note=note, reviewed_at=datetime.now(timezone.utc)))
