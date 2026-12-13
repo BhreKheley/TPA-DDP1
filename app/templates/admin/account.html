@@ -16,7 +16,9 @@
                 <option value="1" {% if account.is_active %}selected{% endif %}>Aktif</option>
                 <option value="" {% if not account.is_active %}selected{% endif %}>Nonaktif</option>
             </select></div>
-        <p class="muted lte-hint lte-span-2">Pemilik bisa mengelola akun, editor hanya mengurus data kantin. Akun nonaktif langsung keluar dan tidak bisa masuk lagi.</p>
+        <p class="muted lte-hint lte-span-2">Pemilik bisa mengelola akun, editor mengurus data kantin, kontributor hanya bisa mengirim usulan. Akun nonaktif langsung keluar dan tidak bisa masuk lagi. Password baru untuk kontributor bersifat sementara (3 hari).</p>
+        <div class="field lte-span-2"><label class="field-label" for="a-public">Nama di halaman relawan <span class="muted">(opsional, hanya kalau relawannya setuju)</span></label>
+            <input class="input" id="a-public" name="public_name" value="{{ account.public_name or '' }}" maxlength="60" autocomplete="off"></div>
         <div class="field"><label class="field-label" for="a-pw">Password baru <span class="muted">(kosongkan kalau tidak diganti)</span></label>
             <input class="input" id="a-pw" name="password" type="password" minlength="12" autocomplete="new-password"></div>
         <div class="field"><label class="field-label" for="a-pw2">Ulangi password baru</label>

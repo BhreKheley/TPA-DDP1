@@ -13,7 +13,9 @@
             <input class="input" id="a-name" name="username" value="{{ form.username }}" maxlength="60" autocomplete="off" required></div>
         <div class="field"><label class="field-label" for="a-role">Peran</label>
             <select class="select" id="a-role" name="role">{% for v, l in roles %}<option value="{{ v }}" {% if form.role == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
-        <p class="muted lte-hint lte-span-2">Nama akun: huruf kecil, angka, titik, garis bawah, atau tanda minus. Pemilik bisa mengelola akun, editor hanya mengurus data kantin.</p>
+        <p class="muted lte-hint lte-span-2">Nama akun: huruf kecil, angka, titik, garis bawah, atau tanda minus. Pemilik bisa mengelola akun, editor mengurus data kantin, kontributor hanya bisa mengirim usulan. Password kontributor bersifat sementara: wajib diganti saat pertama masuk dan hangus setelah 3 hari.</p>
+        <div class="field lte-span-2"><label class="field-label" for="a-public">Nama di halaman relawan <span class="muted">(opsional, hanya kalau relawannya setuju)</span></label>
+            <input class="input" id="a-public" name="public_name" value="{{ form.public_name or '' }}" maxlength="60" autocomplete="off"></div>
         <div class="field"><label class="field-label" for="a-pw">Password awal <span class="muted">(minimal 12 huruf)</span></label>
             <input class="input" id="a-pw" name="password" type="password" minlength="12" autocomplete="new-password" required></div>
         <div class="field"><label class="field-label" for="a-pw2">Ulangi password</label>

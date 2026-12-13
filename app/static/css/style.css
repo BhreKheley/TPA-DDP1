@@ -523,6 +523,19 @@ a.nota-place:hover .nota-place-arrow, a.nota-place:focus-visible .nota-place-arr
 .profile-hero-art { position: relative; display: grid; place-items: center; min-height: 220px; }
 .hero-disc { position: absolute; width: min(260px, 70vw); aspect-ratio: 1; border-radius: 50%; background: var(--yellow); border: var(--edge); box-shadow: var(--hard-lg); }
 .profile-pandu { rotate: calc(var(--mx, 0) * 8deg); transition: rotate .2s; }
+/* Papan relawan (/relawan) */
+.relawan { max-width: 760px; margin: 0 auto; padding: 48px 0 64px; }
+.relawan-head { display: flex; align-items: center; gap: 24px; margin-bottom: 32px; }
+.relawan-list { display: grid; gap: 8px; padding: 0; list-style: none; }
+.relawan-row { display: grid; grid-template-columns: 48px 1fr auto; align-items: center; gap: 12px; padding: 12px 16px; background: var(--surface); border: var(--edge); border-radius: var(--r-lg); }
+.relawan-row.is-top { background: var(--yellow-soft); box-shadow: var(--hard); }
+.relawan-rank { font: 700 var(--t-lg)/1 "Silkscreen", monospace; }
+.relawan-name { font-weight: 700; overflow-wrap: anywhere; }
+.relawan-count { color: var(--ink-2); font-size: var(--t-sm); }
+.relawan-empty { padding: 24px 0; }
+.relawan-cta { margin-top: 40px; padding: 24px; border: var(--edge); border-radius: var(--r-lg); background: var(--surface); }
+.relawan-cta p { margin: 8px 0 16px; color: var(--ink-2); }
+@media (max-width: 600px) { .relawan-head { flex-direction: column; align-items: flex-start; } }
 .about-note { margin-top: 12px; font-size: var(--t-sm); color: var(--ink-3); }
 .about-section { margin-top: 48px; }
 .about-prose { margin-top: 12px; max-width: 60ch; line-height: 1.7; color: var(--ink-2); }
@@ -632,7 +645,34 @@ a.nota-place:hover .nota-place-arrow, a.nota-place:focus-visible .nota-place-arr
 .has-js .ask-pandu:active { transform: translate(2px, 2px); box-shadow: none; }
 /* Minggir saat digulir ke bawah supaya tidak menutupi nota, kembali saat digulir ke atas */
 .has-js .ask-pandu.is-tucked { transform: translateY(96px); }
-.ribu-stop { min-height: 44px; margin: 8px 0 0; padding: 6px 14px; font-size: var(--t-sm); }
+/* Panggung Pandu (easter egg Rp 5.000): lampu sorot, koin jatuh, pemutar di bawah */
+.panggung {
+    position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; overflow: hidden;
+    background: radial-gradient(circle at 50% 44%, rgb(255 245 204 / .28) 0 120px, rgb(20 20 20 / .9) 280px);
+    animation: fade-in .3s ease-out;
+}
+.panggung-pandu { margin-bottom: 96px; }
+.panggung-coins { position: absolute; inset: 0; pointer-events: none; }
+.panggung-coin {
+    position: absolute; top: -40px; left: calc(4% + var(--i) * 8%); display: grid; place-items: center;
+    width: 32px; height: 32px; background: var(--yellow); border: 3px solid var(--ink); color: var(--ink);
+    font: 700 10px/1 "Silkscreen", monospace; image-rendering: pixelated;
+    clip-path: polygon(25% 0, 75% 0, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0 75%, 0 25%);
+    animation: coin-fall 2.6s linear calc(var(--i) * -.37s) infinite;
+}
+.panggung-bar {
+    position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); width: min(560px, calc(100% - 32px));
+    display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 16px;
+    background: var(--surface); color: var(--ink); border: var(--edge); border-radius: var(--r-lg); box-shadow: var(--hard);
+}
+.panggung-title { font-weight: 700; white-space: nowrap; }
+.panggung-track { flex: 1; height: 8px; background: var(--paper); border: var(--edge); border-radius: 4px; overflow: hidden; }
+.panggung-fill { display: block; height: 100%; background: var(--yellow); transform: scaleX(0); transform-origin: left; transition: transform .25s linear; }
+.panggung-time { font-variant-numeric: tabular-nums; font-size: var(--t-sm); color: var(--ink-2); }
+.panggung-stop { min-height: 44px; padding: 6px 14px; font-size: var(--t-sm); white-space: nowrap; }
+@media (max-width: 480px) { .panggung-title { display: none; } }
+@media (prefers-reduced-motion: reduce) { .panggung-coins { display: none; } .panggung { animation: none; } }
+@keyframes coin-fall { to { transform: translateY(calc(100vh + 80px)) rotate(360deg); } }
 .ask-pandu-face { display: block; width: 40px; height: 40px; background-size: 120px 40px; background-position: 0 0; image-rendering: pixelated; }
 .has-js .ask-pandu.is-calling { animation: ask-call 1.6s ease-in-out infinite; }
 .has-js .ask-pandu:hover .ask-pandu-face { animation: pandu-frames-ask .6s steps(3) infinite; }
@@ -706,6 +746,17 @@ html.is-loading .page-progress { opacity: 1; animation: maksi-progress 2.4s cubi
 .fx .pandu:hover .pandu-sprite { transform: translateY(-4px) rotate(-5deg) scale(1.06); }
 .maksi-loader .pandu-sprite, .tour .pandu-sprite { cursor: default; }
 .pandu.is-hop { animation: pandu-hop .6s var(--spring), pandu-bob .9s steps(2) .6s infinite; }
+/* Lapisan mata Pandu (fx.js): satu unit = satu piksel grid 34 */
+.pandu-sprite:has(.pandu-eyes) { position: relative; }
+.pandu-eyes { display: none; position: absolute; inset: 0; pointer-events: none; --u: calc(var(--pandu-size) / 34); }
+.pandu--lapar .pandu-eyes, .pandu--makan .pandu-eyes { display: block; }
+.pandu-eyes b { position: absolute; top: calc(var(--u) * 12); left: calc(var(--u) * 12); width: calc(var(--u) * 2); height: calc(var(--u) * 2); background: #FFFFFF; }
+.pandu-eyes b + b { left: calc(var(--u) * 20); }
+.pandu-eyes b::after { content: ""; position: absolute; width: 50%; height: 50%; top: 50%; left: 50%; background: #141414; }
+.pandu-eyes b + b::after { left: 0; }
+.pandu-eyes.is-looking b::after { left: calc(var(--gx) * 50%); top: calc(var(--gy) * 50%); }
+.pandu-eyes.is-blink b { background: linear-gradient(#1F1F1F 50%, #FFFFFF 50%); }
+.pandu-eyes.is-blink b::after { display: none; }
 .pop-bit { position: absolute; z-index: 80; width: 10px; height: 10px; background: var(--bad); border: var(--edge); pointer-events: none; animation: pop-bit .8s cubic-bezier(.2, .8, .3, 1) forwards; }
 .pop-bit--coin { background: var(--yellow); border-radius: 50%; }
 

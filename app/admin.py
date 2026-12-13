@@ -48,7 +48,10 @@ CATEGORIES = [("food", "Makanan"), ("beverage", "Minuman"), ("snack", "Camilan")
 TAGS = [("spicy", "Pedas"), ("non-spicy", "Tidak pedas")]
 # Not edited in the admin any more, but the public filter still reads them, so a save keeps them as they were.
 KEPT_TAGS = ("halal", "vegetarian")
-ROLES = [("owner", "Pemilik"), ("editor", "Editor")]
+ROLES = [("owner", "Pemilik"), ("editor", "Editor"), ("kontributor", "Kontributor (relawan)")]
+TEMP_PASSWORD_DAYS = 3
+# Pages a volunteer may open besides the canteen, stall and menu pages (where every save becomes a proposal).
+KONTRIBUTOR_PAGES = {"admin.dashboard", "admin.password", "admin.logout"}
 PER_PAGE = 20
 PER_PAGE_CHOICES = (10, 20, 50, 100)
 MIN_PASSWORD = 12
@@ -109,7 +112,28 @@ def _guard():
         session.clear()
         return redirect(url_for("admin.login"))
     g.admin = {"username": account["username"], "role": account["role"]}
+    if account["role"] == "kontributor" and request.endpoint not in KONTRIBUTOR_PAGES \
+            and getattr(current_app.view_functions.get(request.endpoint), "__module__", "") != "app.admin_data":
+        abort(403)
+    if account["must_change_password"] and request.endpoint not in ("admin.password", "admin.logout"):
+        flash("Ganti password sementaramu dulu sebelum mulai.")
+        return redirect(url_for("admin.password"))
     return None
+
+
+def _temp_password(role: str) -> Dict[str, Any]:
+    """A password an owner sets for a volunteer is temporary: changed at first login, void after 3 days."""
+    if role != "kontributor":
+        return {"must_change_password": False, "temp_password_expires": None}
+    return {"must_change_password": True,
+            "temp_password_expires": datetime.now(timezone.utc) + timedelta(days=TEMP_PASSWORD_DAYS)}
+
+
+def _expired(account: Dict[str, Any]) -> bool:
+    ends = account.get("temp_password_expires")
+    if not account.get("must_change_password") or ends is None:
+        return False
+    return (ends if ends.tzinfo else ends.replace(tzinfo=timezone.utc)) < datetime.now(timezone.utc)
 
 
 @admin_bp.after_request
@@ -149,7 +173,7 @@ def login():
         return render_template("admin/login.html")
     name = request.form.get("username", "").strip().lower()[:60]
     ip = _client_ip()
-    ok, mark = False, ""
+    ok, mark, expired = False, "", False
     with db() as conn:
         bootstrap_admins(conn, _env_users())
         blocked = login_blocked(conn, ip)
@@ -157,6 +181,8 @@ def login():
             account = row(conn, admins, name)
             ok = check_password_hash(account["password_hash"] if account else _DUMMY_HASH,
                                      request.form.get("password", "")) and account["is_active"]
+            if ok and _expired(account):
+                ok, expired = False, True
             if ok:
                 conn.execute(sa_update(admins).where(admins.c.username == name)
                              .values(last_login_at=datetime.now(timezone.utc)))
@@ -166,6 +192,9 @@ def login():
                 record_failed_login(conn, name, ip)
     if blocked:
         return render_template("admin/login.html", error="Terlalu banyak percobaan. Coba lagi 15 menit lagi."), 429
+    if expired:
+        return render_template("admin/login.html", error="Password sementaramu sudah lewat "
+                               f"{TEMP_PASSWORD_DAYS} hari. Minta pemilik membuatkan yang baru."), 401
     if not ok:
         return render_template("admin/login.html", error="Nama atau password salah."), 401
     session.clear()
@@ -191,16 +220,25 @@ def _password_errors(password: str, again: str) -> List[str]:
 
 
 def _public_account(a: Dict[str, Any]) -> Dict[str, Any]:
-    return {"username": a["username"], "role": a["role"], "is_active": a["is_active"]}
+    return {"username": a["username"], "role": a["role"], "is_active": a["is_active"],
+            "public_name": a.get("public_name")}
+
+
+def _public_name(form, errors: List[str]):
+    name = " ".join(form.get("public_name", "").split())
+    if len(name) > 60:
+        errors.append("Nama di halaman relawan paling banyak 60 huruf.")
+    return name or None
 
 
 @admin_bp.route("/accounts", methods=["GET", "POST"])
 @owner_only
 def accounts():
     errors: List[str] = []
-    form = {"username": "", "role": "editor"}
+    form = {"username": "", "role": "editor", "public_name": ""}
     if request.method == "POST":
-        form = {"username": request.form.get("username", "").strip().lower(), "role": request.form.get("role", "")}
+        form = {"username": request.form.get("username", "").strip().lower(), "role": request.form.get("role", ""),
+                "public_name": _public_name(request.form, errors) or ""}
         if not USERNAME.match(form["username"]):
             errors.append("Nama akun 3-60 huruf kecil, angka, titik, garis bawah, atau tanda minus.")
         if form["role"] not in dict(ROLES):
@@ -211,7 +249,8 @@ def accounts():
                 with db() as conn:
                     values = {"username": form["username"], "role": form["role"], "is_active": True,
                               "password_hash": generate_password_hash(request.form["password"]),
-                              "created_at": datetime.now(timezone.utc)}
+                              "created_at": datetime.now(timezone.utc), "public_name": form["public_name"] or None,
+                              **_temp_password(form["role"])}
                     conn.execute(admins.insert(), values)
                     log_change(conn, g.admin["username"], "create", admins, form["username"], None,
                                _public_account(values))
@@ -230,7 +269,8 @@ def accounts():
 @admin_bp.route("/accounts/new")
 @owner_only
 def account_new():
-    return render_template("admin/account_new.html", form={"username": "", "role": "editor"}, errors=[], roles=ROLES)
+    return render_template("admin/account_new.html", form={"username": "", "role": "editor", "public_name": ""},
+                           errors=[], roles=ROLES)
 
 
 @admin_bp.route("/account/<username>", methods=["GET", "POST"])
@@ -242,6 +282,7 @@ def account(username: str):
     if request.method == "POST":
         role, active = request.form.get("role", ""), bool(request.form.get("is_active"))
         password = request.form.get("password", "")
+        public_name = _public_name(request.form, errors)
         if role not in dict(ROLES):
             errors.append("Pilih peran.")
         if username == g.admin["username"] and (role != target["role"] or not active):
@@ -256,16 +297,17 @@ def account(username: str):
                 if loses_owner and active_owner_count(conn) <= 1:
                     errors.append("Harus ada paling sedikit satu pemilik yang aktif.")
                 else:
-                    values: Dict[str, Any] = {"role": role, "is_active": active}
+                    values: Dict[str, Any] = {"role": role, "is_active": active, "public_name": public_name}
                     if password:
                         values["password_hash"] = generate_password_hash(password)
+                        values.update(_temp_password(role))
                     conn.execute(sa_update(admins).where(admins.c.username == username).values(**values))
                     log_change(conn, g.admin["username"], "update", admins, username, _public_account(target),
                                dict(_public_account({**target, **values}), password_reset=bool(password)))
             if not errors:
                 flash(f"Akun {username} tersimpan.")
                 return redirect(url_for("admin.accounts"))
-        target = {**target, "role": role or target["role"], "is_active": active}
+        target = {**target, "role": role or target["role"], "is_active": active, "public_name": public_name}
     return render_template("admin/account.html", account=target, errors=errors, roles=ROLES), 400 if errors else 200
 
 
@@ -282,7 +324,7 @@ def password():
             if not errors:
                 new_hash = generate_password_hash(new)
                 conn.execute(sa_update(admins).where(admins.c.username == me["username"])
-                             .values(password_hash=new_hash))
+                             .values(password_hash=new_hash, must_change_password=False, temp_password_expires=None))
                 session["pw"] = _pw_mark({"password_hash": new_hash})  # this browser stays signed in
                 log_change(conn, me["username"], "update", admins, me["username"], _public_account(me),
                            dict(_public_account(me), password_reset=True))
