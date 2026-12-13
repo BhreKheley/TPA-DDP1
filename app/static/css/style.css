@@ -833,7 +833,8 @@ html.is-loading .page-progress { opacity: 1; animation: maksi-progress 2.4s cubi
     .main { padding-top: 40px; padding-bottom: 64px; }
     .display, .page-title { font-size: var(--t-2xl); }
     .planner { padding: 24px; }
-    .catalog-sticky { position: sticky; top: 56px; z-index: 5; background: var(--bg); padding: 12px 0 4px; border-bottom: var(--edge); }
+    /* 12px lebih lebar ke tiap sisi: bayangan keras kartu di bawahnya ikut tertutup saat digulir */
+    .catalog-sticky { position: sticky; top: 56px; z-index: 5; background: var(--bg); margin-inline: -12px; padding: 12px 12px 4px; border-bottom: var(--edge); }
     .catalog-tools { flex-direction: row; align-items: center; }
     .search { flex: 1; }
     .canteen-row { flex-direction: row; justify-content: space-between; align-items: center; padding: 16px 8px; }
