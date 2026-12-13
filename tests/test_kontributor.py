@@ -155,3 +155,24 @@ def row_of(admin_app, key):
 def csrf(client):
     from tests.test_admin import csrf_from
     return csrf_from(client.get("/admin").get_data(as_text=True))
+
+
+def test_stall_delete_proposal_names_its_menus(client, admin_app):
+    other = volunteer(client, admin_app)
+    with admin_app.store.begin() as conn:
+        stall = dict(conn.execute(__import__("core.db", fromlist=["merchants"]).merchants.select().limit(1))
+                     .mappings().first())
+        n = len(conn.execute(items.select().where(items.c.merchant_id == stall["id"])).all())
+    _post(client, f"/admin/merchant/{stall['id']}/active", active="0", version=stall["version"])
+    _post(other, f"/admin/merchant/{stall['id']}/delete", version=stall["version"] + 1)
+    [p] = pending(admin_app)
+    assert p["summary"].endswith(f"beserta {n} menu")
+
+
+def test_history_names_the_volunteer_behind_an_approved_change(client, admin_app):
+    other = volunteer(client, admin_app)
+    it = first_item(admin_app)
+    _post(other, f"/admin/item/{it['id']}/toggle", version=it["version"])
+    [p] = pending(admin_app)
+    _post(client, f"/admin/usulan/{p['id']}/approve")
+    assert "naisya (usulan relawan1)" in client.get("/admin/history").get_data(as_text=True)
