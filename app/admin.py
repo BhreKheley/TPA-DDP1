@@ -46,7 +46,6 @@ admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
 
 CATEGORIES = [("food", "Makanan"), ("beverage", "Minuman"), ("snack", "Camilan")]
 TAGS = [("spicy", "Pedas"), ("non-spicy", "Tidak pedas")]
-DIET_TAGS = [("halal", "Halal"), ("vegetarian", "Vegetarian")]  # the home page filters on these
 ROLES = [("owner", "Pemilik"), ("editor", "Editor"), ("kontributor", "Kontributor (relawan)")]
 TEMP_PASSWORD_DAYS = 3
 # Pages a volunteer may open besides the canteen, stall and menu pages (where every save becomes a proposal).

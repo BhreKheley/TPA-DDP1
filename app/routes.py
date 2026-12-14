@@ -34,8 +34,6 @@ from .pandu import result_mood
 main_bp = Blueprint("main", __name__)
 
 DIETARY_OPTIONS: List[Dict[str, str]] = [
-    {"id": "halal", "label": "Halal"},
-    {"id": "vegetarian", "label": "Vegetarian"},
     {"id": "spicy", "label": "Pedas"},
     {"id": "non-spicy", "label": "Tidak Pedas"},
 ]
@@ -109,7 +107,7 @@ def _build_canteen_summaries(merchants) -> List[Dict[str, Any]]:
 
 
 def _parse_dietary_params(form_or_args) -> Optional[List[str]]:
-    """Mengekstrak preferensi diet (halal, pedas, vegetarian) dari query string atau form data."""
+    """Mengekstrak preferensi diet (pedas atau tidak pedas) dari query string atau form data."""
     raw_list = form_or_args.getlist("dietary")
     tags: Set[str] = set()
 

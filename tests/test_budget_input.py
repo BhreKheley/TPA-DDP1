@@ -58,13 +58,13 @@ def test_dotted_budget_reaches_results(client):
 
 
 def test_invalid_budget_stays_on_home_and_keeps_choices(client):
-    response = client.get("/recommend?budget=abc&mode=tumbler&dietary=halal")
+    response = client.get("/recommend?budget=abc&mode=tumbler&dietary=spicy")
     html = response.get_data(as_text=True)
     assert response.status_code == 400
     assert 'id="recommend-form"' in html, "Galat tampil di beranda, bukan halaman terpisah"
     assert 'value="abc"' in html
     assert 'value="tumbler" id="mode-tumbler" checked' in html
-    assert 'value="halal" checked' in html
+    assert 'value="spicy" checked' in html
     assert 'aria-invalid="true"' in html
 
 

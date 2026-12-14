@@ -183,9 +183,9 @@ def test_two_new_menus_for_one_stall_can_both_be_approved_and_show_their_price(c
     stall = first_item(admin_app)["merchant_id"]
     for name, price in (("Menu Satu", "12345"), ("Menu Dua", "13000")):
         _post(other, "/admin/item/new", merchant_id=stall, name=name, category="food", price=price,
-              satisfaction_score="50", available="1", calories="", diet="halal")
+              satisfaction_score="50", available="1", calories="")
     page = client.get("/admin/usulan").get_data(as_text=True)
-    assert "12345" in page and "13000" in page and "Halal" in page
+    assert "12345" in page and "13000" in page
     for p in pending(admin_app):
         _post(client, f"/admin/usulan/{p['id']}/approve")
     assert pending(admin_app) == []
