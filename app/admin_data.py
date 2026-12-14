@@ -429,6 +429,8 @@ def _shown(conn, key: str, value):
     """A stored value the way a reviewer reads it."""
     if key in ("canteen_id", "merchant_id") and value:
         return (row(conn, canteens if key == "canteen_id" else merchants, value) or {}).get("name", value)
+    if key == "category":
+        return dict(CATEGORIES).get(value, value)
     if key == "dietary_tags" and value:
         return ", ".join(dict(TAGS + DIET_TAGS).get(t, t) for t in json.loads(value)) or "-"
     if isinstance(value, bool):
