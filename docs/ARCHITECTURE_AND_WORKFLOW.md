@@ -1,5 +1,9 @@
 # Arsitektur dan alur kerja MakSi
 
+> **Sekilas:** browser mengirim nominal ke Flask, Flask mengambil data kantin (Postgres di Vercel, JSON di laptop), `core/budget.py` menghitung paket terbaik per kantin, lalu hasilnya kembali sebagai nota. Admin mengubah data lewat `/admin`, dengan riwayat dan cek versi supaya tidak saling timpa.
+
+**Isi:** [1. Alur pengguna](#1-alur-pengguna) · [2. Peta layar](#2-peta-layar) · [3. Arsitektur sistem](#3-arsitektur-sistem) · [4. Alur satu permintaan](#4-alur-satu-permintaan) · [5. Logika inti](#5-logika-inti) · [6. Pandu](#6-pandu) · [7. Data dan kesegarannya](#7-dari-mana-data-dan-seberapa-segar) · [8. Database admin](#8-database-untuk-dashboard-admin) · [9. Alur kerja tim](#9-alur-kerja-tim)
+
 MakSi (makan siang) membantu mahasiswa UI mencari menu kantin kampus Depok yang muat di uang makannya. Pengguna mengetik nominal, memilih cara makan, lalu membaca hasilnya sebagai nota berisi menu, total, dan sisa uang. Tidak ada login dan tidak ada izin lokasi.
 
 Diagram di dokumen ini memakai Mermaid, jadi tampil langsung di GitHub.
@@ -13,7 +17,7 @@ flowchart TD
     C -- tidak --> C1[Pesan merah di bawah kolom<br/>isian lain tetap tersimpan] --> B
     C -- ya --> D[Pilih cara makan:<br/>makan dan minum, bawa tumbler,<br/>atau jajan bebas]
     D --> E{Perlu atur kantin<br/>atau preferensi?}
-    E -- ya --> E1[Buka Kantin dan preferensi:<br/>kantin, halal, vegetarian,<br/>pedas atau tidak pedas] --> F
+    E -- ya --> E1[Buka Kantin dan preferensi:<br/>kantin,<br/>pedas atau tidak pedas] --> F
     E -- tidak --> F[Tekan Cari makan]
     A -. pertama kali .-> T1[Tur Pandu 4 langkah<br/>bisa dilewati, sekali saja]
     T1 -.-> B
@@ -48,7 +52,7 @@ flowchart LR
     Hasil -->|Ubah| Hasil
     Hasil -->|Beranda| Home
     Home -->|Kantin| Dir["Kantin /merchants<br/>tab kantin, peta, Rute, cari menu"]
-    Home -->|Tentang| Abt["Tentang /about<br/>Cara Kerja, data, Tim Kami"]
+    Home -->|Tentang| Abt["Tentang /about<br/>cara kerja, data, tim"]
     Dir -->|Cari paket di kantin ini| Hasil
     Home -. nominal salah .-> Err["Halaman galat<br/>400 atau 404"]
     Err --> Home
@@ -56,11 +60,11 @@ flowchart LR
 
 | Layar | Isi | Tujuan |
 | --- | --- | --- |
-| Beranda | Hero dengan Pandu, kolom nominal, empat nominal cepat, tiga cara makan, kantin dan preferensi (opsional), tombol Cari makan, Cara Kerja, Kenapa MakSi, daftar kantin (Lihat menu, Buka di Maps) | Sampai ke hasil secepat mungkin |
+| Beranda | Hero dengan Pandu, kolom nominal, empat nominal cepat, tiga cara makan, kantin dan preferensi (opsional), tombol Cari makan, Cara kerja, Kenapa MakSi, daftar kantin (Lihat menu, Buka di Maps) | Sampai ke hasil secepat mungkin |
 | Hasil | Ringkasan pencarian yang bisa diubah di tempat, nota per paket, penjelasan cara memilih paket | Memutuskan mau makan apa |
 | Uang kurang | Selisih yang kurang, tiga jalan keluar, menu yang tetap terbeli | Tidak pernah halaman kosong |
 | Kantin | Tab per kantin, pencarian langsung, saring kategori, daftar menu dengan harga. Saat satu kantin dipilih: catatan, tanggal "Dicek tim" (kalau ada), pratinjau peta Google Maps, tombol Rute. Di tab Semua: tautan "Buka di Maps" per kantin | Melihat semua pilihan dan tahu jalan ke kantin |
-| Tentang | Kenapa MakSi ada, Cara Kerja (alur lima langkah dan satu nota contoh dari data saat itu), dari mana datanya, Tim Kami (Kelompok 5), penutup Coba cari makan | Menjelaskan cara kerja dan siapa pembuatnya |
+| Tentang | Kenapa MakSi ada, cara kerjanya (alur lima langkah dan satu nota contoh dari data saat itu), dari mana datanya, tim di balik MakSi (Kelompok 5), penutup Coba cari makan | Menjelaskan cara kerja dan siapa pembuatnya |
 | Admin | Ringkasan angka, menu tersedia per kantin, tabel semua menu dengan saringan, stan, riwayat perubahan, unduh JSON dan CSV | Tim memperbarui data tanpa menyentuh kode |
 
 ## 3. Arsitektur sistem
@@ -76,16 +80,20 @@ flowchart LR
         subgraph Core["core: logika murni"]
             B["budget.py<br/>recommend_meals<br/>knapsack_01_dp"]
             L["loader.py<br/>load_merchants<br/>validasi skema"]
+            S["db.py / store.py<br/>pilih sumber data"]
         end
     end
-    D[("data/merchants.json<br/>kantin, stan, menu, harga")]
+    D[("data/merchants.json<br/>di laptop")]
+    P[("Postgres Supabase<br/>di Vercel")]
 
     UI -- "GET /, GET /recommend,<br/>GET /merchants" --> R
     R --> T
     T -- HTML --> UI
     R -- panggil fungsi --> B
     R -- get_merchants --> L
-    L -- baca dan validasi --> D
+    L --> S
+    S -- tanpa DATABASE_URL --> D
+    S -- dengan DATABASE_URL --> P
     B -. memakai model .-> L
 ```
 
@@ -99,6 +107,8 @@ flowchart LR
 app/
   __init__.py          create_app(), filter rupiah dan label diet, halaman galat
   routes.py            rute web dan API
+  admin.py             login, akun, ringkasan, riwayat, unduhan
+  admin_data.py        halaman kantin, stan, dan menu di admin
   pandu.py             mood Pandu dan result_mood
   templates/           base, index, results, merchants, about, error, macros/icons.html, macros/pandu.html
   static/css/style.css token warna, tipografi, tata letak mobile-first
@@ -108,6 +118,8 @@ app/
 core/
   loader.py            model MenuItem dan Merchant, memuat dan memvalidasi JSON
   budget.py            kandidat paket per kantin, knapsack 0/1 untuk jajan, kasus uang kurang
+  db.py                tabel database, cek versi, riwayat, batas login
+  store.py             pembaca file JSON kalau tidak ada database
 data/merchants.json    hasil survei lapangan
 scripts/build_pandu.py pembuat SVG Pandu (--check untuk verifikasi)
 tests/                 pytest unit dan e2e (dijalankan CI di setiap push)
@@ -162,47 +174,52 @@ Pandu adalah maskot MakSi. Gambarnya SVG piksel yang dibuat oleh `scripts/build_
 | Mood | Tempat | Kalimat contoh |
 | --- | --- | --- |
 | Lapar | Beranda, di samping judul | Laper nih. Uang makanmu hari ini berapa? |
-| Semangat | Beranda, saat nominal valid diketik (JS ganti gambar) | Rp 15.000? Siap, Pandu cariin! |
-| Kaget | Beranda, saat nominal di atas Rp 50.000 (JS) | Wih, sultan! Semua kantin bisa nih. |
-| Menghitung | Layar muat | Ngitung receh dulu... / Ngintip menu {kantin}... / Nyari yang paling kenyang... |
-| Kenyang | Hasil, ada paket | Ketemu! Paket ini pas di kantong. |
-| Bangga | Hasil, paket teratas menyisakan Rp 2.000 atau lebih | Hemat! Masih sisa Rp X buat jajan. |
+| Semangat | Beranda, saat nominal valid diketik (JS ganti gambar) | Rp 15.000? Siap, Pandu cariin. |
+| Kaget | Beranda, saat nominal di atas Rp 50.000 (JS) | Wih, sultan. Semua kantin bisa nih. |
+| Menghitung | Layar muat | Ngitung receh dulu… / Ngintip menu {kantin}… / Nyari yang paling kenyang… |
+| Kenyang | Hasil, ada paket | Ketemu, paket ini pas di kantong. |
+| Bangga | Hasil, paket teratas menyisakan Rp 2.000 atau lebih | Hemat, masih sisa Rp X buat jajan. |
 | Sedih | Hasil, uang kurang | Yah, masih kurang Rp X. |
-| Bingung | Hasil, tidak ada menu yang cocok | Nggak ada menu yang cocok. Coba hapus filter? |
-| Menunjuk | Halaman Kantin, di samping peta | Kantinnya di sini. Tekan Rute buat jalan ke sana. |
-| Melambai | Halaman Tentang, bagian Tim | Halo! Ini tim di balik MakSi. |
+| Bingung | Hasil, tidak ada menu yang cocok | Belum ada yang cocok. Coba kurangi syarat menunya. |
+| Menunjuk | Halaman Kantin, di samping peta | Kantinnya di bawah ini. Tekan Rute buat jalan ke sana. |
+| Melambai | Halaman Tentang, bagian Tim | (tanpa kalimat) |
 | Ngemil | Halaman Tentang, penutup | Yuk cari makan. |
-| Pusing | Halaman galat 500 dan 400 | Aduh, ada yang error. Coba lagi sebentar ya. |
-| Tidur | Halaman galat 404 dan 405 | Zzz... halaman ini nggak ada. |
+| Pusing | Halaman galat 500 dan 400 | Aduh, ada yang salah. Coba lagi sebentar ya. |
+| Tidur | Halaman galat 404 dan 405 | Zzz… halaman ini nggak ada. |
 
 Pandu juga jadi pemandu: tur empat langkah di beranda (sekali saja, `localStorage['maksi-tour']`), tombol Tanya Pandu di semua halaman pengunjung, satu petunjuk di nota pertama (`localStorage['maksi-hint-result']`), dan rel penanda gulir di layar lebar. Kalau desain Pandu berubah, jalankan `python scripts/build_pandu.py` dan commit SVG-nya; `--check` dipakai untuk memastikan SVG di repo sama dengan skrip.
 
 ## 7. Dari mana data dan seberapa segar
 
-- Harga dan porsi dicatat tim langsung di kantin dan disimpan di `data/merchants.json` (atau di Supabase, lihat bagian 8). MakSi tidak punya data stok langsung: menu bisa habis, jadi pengunjung diminta mengecek di stan.
+- Harga dan porsi dicatat tim langsung di kantin. Data awalnya ada di `data/merchants.json`; setelah database tersambung, data diubah lewat dashboard admin (lihat bagian 8). MakSi tidak punya data stok langsung: menu bisa habis, jadi pengunjung diminta mengecek di stan.
 - Tiap stan punya kolom opsional `checked_at` (`YYYY-MM-DD`), divalidasi di `parse_merchants` di `core/loader.py`. Halaman Kantin menampilkan tanggal terbaru dari stan di kantin itu sebagai "Dicek tim". Kalau kosong, kalimatnya tidak tampil. Saat rilis kolom ini kosong untuk semua stan; tanggal tidak dikarang.
-- Admin mengisi `checked_at` dengan tanggal hari itu setiap kali stan disimpan dari formulir, saat satu menu ditandai habis atau tersedia, dan saat "Tandai semua tersedia". Memulihkan versi lama memakai tanggal yang ada di versi itu.
+- Admin mengisi `checked_at` dengan tanggal hari itu setiap kali stan disimpan dari formulir, saat satu menu ditandai tidak dijual atau dijual lagi, dan saat "Jual lagi semua menu". Memulihkan versi lama memakai tanggal yang ada di versi itu.
 - Nilai stan (bintang) di kartu diberi label "Nilai dari tim".
 - Kantin Fasilkom bernama "Kancil (Kantin Pacil) Fasilkom" dengan ID `fasilkom`. Tautan lama dengan `balgebun` tetap terbuka.
 - Tempat peta tiap kantin ada di `CANTEEN_PLACES` di `app/routes.py`. Kantin baru dari admin memakai `"<nama kantin>, Universitas Indonesia, Depok"`.
 
-## 8. Keputusan: data pindah ke Supabase untuk dashboard admin
+## 8. Database untuk dashboard admin
 
-Rancangan memilih file JSON dan menyebut akan ditinjau ulang "jika data melewati beberapa ratus merchant". Alasan meninjau ulang lebih awal: tim ingin menambah data seluruh kantin UI lewat halaman admin, dan Vercel tidak bisa menulis file.
+Tim ingin menambah data seluruh kantin UI lewat halaman admin, dan Vercel tidak bisa menulis file. Karena itu data pindah dari file JSON ke database relasional.
 
-- **Yang berubah:** `core/store.py` memilih tempat data. Dengan `DATABASE_URL`, data disimpan di Supabase Postgres sebagai satu nilai JSON per versi (tabel `data_versions`). Tanpa itu, dipakai `data/merchants.json` seperti sebelumnya.
-- **Yang tetap:** bentuk data, validasi (`parse_merchants`), dan seluruh logika rekomendasi. Pengunjung tetap tanpa login; hanya `/admin` yang butuh login.
-- **Dua admin menyimpan bersamaan:** penyimpanan memakai kunci di Postgres, jadi perubahan diterapkan bergantian di atas data terbaru dan tidak saling menghapus. Kalau dua orang mengedit stan yang sama di waktu yang sama, simpanan terakhir yang berlaku.
-- **Data baru terlihat:** setiap instance Vercel membaca ulang data paling lama 30 detik sekali.
-- **Catatan rilis (ganti nama di database live):** database Supabase hanya menyalin `data/merchants.json` sekali, sebagai versi 1. Perubahan nama kantin di file JSON (misalnya Balgebun menjadi Kancil (Kantin Pacil) Fasilkom) tidak ikut masuk ke database yang sudah terisi. Setelah rilis, ganti nama kantin Fasilkom lewat `/admin`; tanggal "Dicek tim" juga baru terisi setelah stan disimpan dari sana.
+| Hal | Cara kerjanya |
+|---|---|
+| Tempat data | `DATABASE_URL` diisi: Supabase Postgres (di Vercel) atau SQLite (di laptop). Kosong: `data/merchants.json`, dan `/admin` mati |
+| Tabel | `canteens`, `merchants`, `items` (saling terhubung dengan foreign key), `admins`, `audit_log`, `login_attempts`, `proposals` |
+| Peran | Pemilik (semua, termasuk akun), editor (data kantin), kontributor (relawan: setiap simpanan menjadi usulan di `proposals` dan baru diterapkan setelah pemilik atau editor menyetujuinya) |
+| Yang tidak berubah | Bentuk data untuk `core/budget.py`, validasi, dan seluruh logika rekomendasi. Pengunjung tetap tanpa akun |
+| Dua admin menyimpan bersamaan | Setiap baris punya nomor versi. Form yang dibuka sebelum admin lain menyimpan ditolak dengan pesan, tidak menimpa |
+| Riwayat | Setiap perubahan dicatat di `audit_log` (siapa, kapan, sebelum dan sesudah) dan bisa dibatalkan selama barisnya belum diubah lagi |
+| Data baru terlihat | Setiap instance membaca ulang data paling lama 30 detik sekali |
+| Pertama kali tersambung | Tabel dibuat, lalu diisi dari baris terbaru tabel lama `data_versions` kalau ada, atau dari `data/merchants.json` |
 
 ```mermaid
 flowchart LR
-    A[Admin di /admin] -->|login + CSRF| R[app/admin.py]
-    R -->|validasi parse_merchants| S[core/store.py]
-    S -->|DATABASE_URL ada| P[(Supabase Postgres<br/>data_versions)]
-    S -->|tanpa DATABASE_URL| F[(data/merchants.json)]
-    V[Pengunjung] --> W[app/routes.py] --> C[get_merchants<br/>cache 30 detik] --> S
+    A[Admin di /admin] -->|login + CSRF| R[app/admin.py<br/>app/admin_data.py]
+    R -->|cek versi + catat riwayat| DB[core/db.py]
+    DB -->|DATABASE_URL| P[(Postgres atau SQLite<br/>canteens, merchants, items)]
+    V[Pengunjung] --> W[app/routes.py] --> C[data kantin<br/>cache 30 detik] --> DB
+    C -. tanpa DATABASE_URL .-> F[(data/merchants.json)]
 ```
 
 ## 9. Alur kerja tim

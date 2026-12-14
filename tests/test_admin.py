@@ -163,6 +163,29 @@ def test_change_own_password(client, admin_app):
     assert login(fresh, password=new).status_code == 302
 
 
+def test_password_reset_signs_out_sessions_made_with_the_old_password(client, admin_app):
+    login(client)
+    make_account(client, "bhre", "editor")
+    stolen = admin_app.test_client()
+    login(stolen, "bhre", OTHER_PASSWORD)
+    assert stolen.get("/admin").status_code == 200
+    new = "password-baru-99"
+    reset = _post(client, "/admin/account/bhre", role="editor", is_active="1", password=new, password2=new)
+    assert reset.status_code == 302
+    assert stolen.get("/admin").status_code == 302
+    assert _post(client, "/admin/password", current=PASSWORD, password=new, password2=new).status_code == 302
+    assert client.get("/admin").status_code == 200  # the browser that changed it stays signed in
+
+
+def test_wrong_passwords_from_elsewhere_do_not_lock_the_owner_out(admin_app):
+    attacker, owner = admin_app.test_client(), admin_app.test_client()
+    for _ in range(5):
+        token = csrf_from(attacker.get("/admin/login").get_data(as_text=True))
+        attacker.post("/admin/login", data={"username": "naisya", "password": "salah-sekali-123", "csrf_token": token},
+                      environ_base={"REMOTE_ADDR": "203.0.113.9"})
+    assert login(owner).status_code == 302
+
+
 def test_admin_pages_cannot_be_framed_or_cached(client):
     login(client)
     response = client.get("/admin/items")
@@ -385,7 +408,7 @@ def test_every_list_puts_each_field_in_its_own_column(client):
     login(client)
     _post(client, "/admin/item/dallas_food_01/toggle", version=1)  # so the history has a row
     expected = {"/admin/canteens": ["No.", "Nama kantin", "Fakultas", "Posisi peta", "Status", "Diubah (WIB)", "Aksi"],
-                "/admin/merchants": ["No.", "Nama stan", "Kantin", "Status kantin", "Rating", "Diperiksa", "Aksi"],
+                "/admin/merchants": ["No.", "Nama stan", "Kantin", "Status kantin", "Diperiksa", "Aksi"],
                 "/admin/items": ["No.", "Nama menu", "Stan · Kantin", "Harga", "Stok", "Status", "Aksi"],
                 "/admin/history": ["No.", "Waktu (WIB)", "Admin", "Tindakan", "Jenis data", "Nama", "Aksi"],
                 "/admin/accounts": ["No.", "Nama akun", "Peran", "Dibuat (WIB)", "Terakhir masuk (WIB)"]}
@@ -409,23 +432,17 @@ def test_stock_filters_find_sold_out_menus_and_stalls(client):
     login(client)
     _post(client, "/admin/item/dallas_food_01/toggle", version=1)
     soldout = client.get("/admin/items?stock=soldout").get_data(as_text=True)
-    assert soldout.count('class="lte-cell-name"') == soldout.count("is-off\">Habis<") >= 1
+    assert soldout.count('class="lte-cell-name"') == soldout.count("is-off\">Tidak dijual<") >= 1
     stalls = client.get("/admin/merchants?stock=soldout").get_data(as_text=True)
     assert "Warung Penyetan Mas Brow" in stalls and "Semua tersedia" not in stalls
 
 
-def test_saving_a_menu_keeps_halal_and_vegetarian_it_no_longer_shows(client, admin_app):
+def test_halal_and_vegetarian_are_gone_from_the_menu_form_and_the_home_filter(client, admin_app):
     login(client)
-    with admin_app.store.begin() as conn:
-        conn.execute(items.update().where(items.c.id == "dallas_food_01").values(dietary_tags='["halal", "spicy"]'))
     form = client.get("/admin/item/dallas_food_01").get_data(as_text=True)
-    assert ">Halal<" not in form and ">Vegetarian<" not in form
-    _post(client, "/admin/item/dallas_food_01", merchant_id="m_dallas_01", name="Nasi Uji", category="food",
-          price="9000", satisfaction_score="80", calories="", description="", tags=["halal", "non-spicy"],
-          available="on", version=1)
-    with admin_app.store.begin() as conn:
-        saved = conn.execute(items.select().where(items.c.id == "dallas_food_01")).mappings().one()
-    assert json.loads(saved["dietary_tags"]) == ["halal", "non-spicy"] and saved["name"] == "Nasi Uji"
+    home = client.get("/").get_data(as_text=True)
+    for word in ("halal", "vegetarian"):
+        assert f'value="{word}"' not in form and f'value="{word}"' not in home
 
 
 def test_times_show_in_wib_with_indonesian_months():

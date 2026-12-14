@@ -46,7 +46,7 @@
     {% set ticker_lines = [
         ticker.canteens ~ " kantin di UI Depok",
         ticker.menus ~ " menu siap dipilih",
-        "Menu termurah " ~ (ticker.cheapest | rupiah),
+        "Menu termurah " ~ (ticker.cheapest | format_rupiah),
         "Makanan dan minuman satu paket selalu satu kantin",
         "Ketik uangmu, Pandu yang hitung",
     ] %}
@@ -63,7 +63,11 @@
                 {{ mark(32) }}
                 <span class="brand-word">MakSi</span>
             </a>
-            <ul class="nav">
+            <button type="button" class="nav-toggle" id="nav-toggle" aria-controls="nav-menu" aria-expanded="false" aria-label="Buka menu" hidden>
+                {{ icon("menu", 22, "nav-open") }}
+                {{ icon("x", 22, "nav-close") }}
+            </button>
+            <ul class="nav" id="nav-menu">
                 <li>
                     <a href="/" class="nav-link" {% if request.path in ['/', '/recommend'] %}aria-current="page"{% endif %}>Cari</a>
                 </li>
@@ -71,7 +75,7 @@
                     <a href="/merchants" class="nav-link" {% if request.path == '/merchants' %}aria-current="page"{% endif %}>Kantin</a>
                 </li>
                 <li>
-                    <a href="/about" class="nav-link" {% if request.path == '/about' %}aria-current="page"{% endif %}>Profil</a>
+                    <a href="/about" class="nav-link" {% if request.path == '/about' %}aria-current="page"{% endif %}>Tentang MakSi</a>
                 </li>
                 <li>
                     <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Ganti tema" hidden>
@@ -103,6 +107,7 @@
                     <li><span>{{ m.name }}</span><span class="muted">{{ m.role }}</span></li>
                     {% endfor %}
                 </ul>
+                <a href="/relawan" class="footer-team-link">Papan relawan</a>
             </div>
         </div>
     </footer>

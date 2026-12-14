@@ -3,24 +3,35 @@ row's version (so two admins never overwrite each other) and logs the change for
 
 import json
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Optional
 
 from flask import abort, current_app, flash, g, redirect, render_template, request, url_for
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy import update as sa_update
 from sqlalchemy.exc import IntegrityError
 
-from app.admin import CATEGORIES, KEPT_TAGS, TAGS, admin_bp, back, db, load_all, paginate
+from app.admin import ACTIONS, CATEGORIES, ENTITIES, TAGS, admin_bp, back, db, load_all, paginate
 from app.routes import maps_urls, parse_budget
-from core.db import Blocked, Conflict, audit_log, canteens, insert, items, merchants, remove, row, set_active, update
+from core.db import (
+    TABLES, Blocked, Conflict, audit_log, canteens, insert, items, merchants, proposals, proposing, remove, replay,
+    row, set_active, stamp, update,
+)
 
 LIMITS = {"name": 120, "faculty": 120, "map_query": 200, "description": 1000}
+MAX_PENDING = 30  # a volunteer waits for reviews before sending more
+FIELDS = {"name": "Nama", "faculty": "Fakultas", "map_query": "Posisi peta", "canteen_id": "Kantin",
+          "merchant_id": "Stan", "rating": "Rating", "description": "Deskripsi", "category": "Kategori",
+          "price": "Harga", "satisfaction_score": "Skor kepuasan", "calories": "Kalori",
+          "dietary_tags": "Label", "is_available": "Tersedia", "is_active": "Aktif"}
 STATUSES = [("active", "Aktif"), ("inactive", "Nonaktif")]
 
 
 def _write(change: Callable[[Any], None]) -> Optional[str]:
-    """Run one change in one transaction. Returns a message for the admin, or None when saved."""
+    """Run one change in one transaction. Returns a message for the admin, or None when saved.
+    A volunteer's change is recorded as a proposal instead, and the request ends on the proposals page."""
+    if g.admin["role"] == "kontributor":
+        return _propose(change)
     try:
         with db() as conn:
             change(conn)
@@ -30,6 +41,43 @@ def _write(change: Callable[[Any], None]) -> Optional[str]:
         return "Data bentrok dengan data lain: nama atau ID sudah dipakai, atau induknya sudah dihapus."
     current_app.clear_data_cache()
     return None
+
+
+def _summary(conn, ops: List[list]) -> str:
+    parts = []
+    for op in ops:
+        if op[0] == "stamp":
+            continue
+        values = op[2] if op[0] == "insert" else (op[3] if op[0] == "update" else {})
+        key = values.get("id") if op[0] == "insert" else op[2]
+        current = row(conn, TABLES[op[1]], key) or {}
+        verb = {"insert": "create", "remove": "delete"}.get(op[0]) or op[5]
+        text = f"{ACTIONS[verb]} {ENTITIES[op[1]]} {values.get('name') or current.get('name') or key}"
+        if op[0] == "remove" and op[1] == "merchants":  # the stall's menus go with it
+            menus = conn.execute(select(func.count()).select_from(items).where(items.c.merchant_id == key)).scalar_one()
+            text += f" beserta {menus} menu" if menus else ""
+        parts.append(text)
+    text = "; ".join(parts) or "tidak mengubah apa pun"
+    return text[:1].upper() + text[1:]
+
+
+def _propose(change: Callable[[Any], None]) -> Optional[str]:
+    user, ops = g.admin["username"], []
+    try:
+        with proposing(ops), db() as conn:
+            waiting = conn.execute(select(func.count()).select_from(proposals)
+                                   .where(proposals.c.author == user, proposals.c.status == "pending")).scalar_one()
+            if waiting >= MAX_PENDING:
+                return f"Kamu masih punya {MAX_PENDING} usulan yang belum ditinjau. Tunggu sebagian disetujui dulu."
+            change(conn)
+            if ops:
+                conn.execute(proposals.insert(), {"at": datetime.now(timezone.utc), "author": user,
+                                                  "status": "pending", "summary": _summary(conn, ops),
+                                                  "ops": json.dumps(ops, ensure_ascii=False), "note": ""})
+    except (Conflict, Blocked) as err:
+        return str(err)
+    flash("Usulan terkirim. Pemilik atau editor akan memeriksanya dulu sebelum tampil di situs.")
+    abort(redirect(url_for("admin.proposals_list")))
 
 
 def _text(form, key: str, errors: List[str], label: str, required: bool = True) -> str:
@@ -65,18 +113,13 @@ def _unique(base: str, taken: set) -> str:
     return f"{base}_{n}"
 
 
-def _taken(table, rows: List[Dict[str, Any]]) -> set:
+def _taken(conn, table, rows: List[Dict[str, Any]]) -> set:
     """IDs a new row may not take: current ones, any the history ever named (so an old undo never hits
-    a new row), and "new", which the URLs use for the add form."""
-    with db() as conn:
-        logged = conn.execute(select(audit_log.c.entity_id).where(audit_log.c.entity == table.name)).scalars()
-        return {r["id"] for r in rows} | set(logged) | {"new"}
-
-
-def _stamp(conn, merchant_id: str) -> None:
-    """Record today (WIB) as the day the stall's data was checked. Not a form field, so no version bump."""
-    today = datetime.now(timezone(timedelta(hours=7))).date().isoformat()
-    conn.execute(sa_update(merchants).where(merchants.c.id == merchant_id).values(checked_at=today))
+    a new row), those promised to a waiting proposal, and "new", which the URLs use for the add form."""
+    logged = conn.execute(select(audit_log.c.entity_id).where(audit_log.c.entity == table.name)).scalars()
+    waiting = conn.execute(select(proposals.c.ops).where(proposals.c.status == "pending")).scalars()
+    promised = {op[2]["id"] for ops in waiting for op in json.loads(ops) if op[:2] == ["insert", table.name]}
+    return {r["id"] for r in rows} | set(logged) | promised | {"new"}
 
 
 def _status_ok(r: Dict[str, Any], status: str) -> bool:
@@ -97,7 +140,7 @@ def _toggle_active(table, key: str, what: str, fallback: str):
 
 def _remove(table, key: str, what: str, fallback: str):
     error = _write(lambda conn: remove(conn, table, key, request.form.get("version", 0, type=int), g.admin["username"]))
-    flash(error or f"{what} dihapus permanen. Bisa dikembalikan dari Riwayat.")
+    flash(error or f"{what} dihapus. Masih bisa dikembalikan dari Riwayat.")
     return back(fallback)
 
 
@@ -148,9 +191,9 @@ def canteen(canteen_id: str):
             if info["id"]:
                 error = _write(lambda conn: update(conn, canteens, info["id"], values, version, user))
             else:
-                new_id = _unique(_slug(values["name"]), _taken(canteens, everything["canteens"]))
                 error = _write(lambda conn: insert(conn, canteens, dict(
-                    values, id=new_id, position=len(everything["canteens"])), user))
+                    values, id=_unique(_slug(values["name"]), _taken(conn, canteens, everything["canteens"])),
+                    position=len(everything["canteens"])), user))
             if error is None:
                 flash(f"Kantin {values['name']} tersimpan.")
                 return redirect(url_for("admin.canteens_list"))
@@ -205,27 +248,28 @@ def merchant(merchant_id: str):
     info = next((m for m in _merchant_rows(everything) if m["id"] == merchant_id), None)
     if info is None and merchant_id != "new":
         abort(404)
-    info = info or {"id": "", "name": "", "canteen_id": request.args.get("canteen", ""), "rating": "",
+    info = info or {"id": "", "name": "", "canteen_id": request.args.get("canteen", ""),
                     "description": "", "is_active": True, "version": 0, "total_items": 0}
     errors: List[str] = []
     if request.method == "POST":
         f = request.form
         values = {"name": _text(f, "name", errors, "Nama stan"),
                   "description": _text(f, "description", errors, "Deskripsi", required=False),
-                  "canteen_id": f.get("canteen_id", ""),
-                  "rating": _number(f.get("rating", ""), 0, 5, errors, "Rating harus angka 0 sampai 5, misalnya 4.5.")}
+                  "canteen_id": f.get("canteen_id", "")}
         if values["canteen_id"] not in {c["id"] for c in everything["canteens"]}:
             errors.append("Pilih kantin.")
         if not errors:
             user, version = g.admin["username"], f.get("version", 0, type=int)
-            key = info["id"] or _unique(f"m_{values['canteen_id']}", _taken(merchants, everything["merchants"]))
+            key = info["id"]
 
             def change(conn):
+                nonlocal key
                 if info["id"]:
                     update(conn, merchants, key, values, version, user)
                 else:
-                    insert(conn, merchants, dict(values, id=key, position=len(everything["merchants"])), user)
-                _stamp(conn, key)
+                    key = _unique(f"m_{values['canteen_id']}", _taken(conn, merchants, everything["merchants"]))
+                    insert(conn, merchants, dict(values, id=key, rating=0.0, position=len(everything["merchants"])), user)
+                stamp(conn, key)
 
             error = _write(change)
             if error is None:
@@ -257,9 +301,9 @@ def restock_merchant(merchant_id: str):
         for it in conn.execute(items.select().where(items.c.merchant_id == merchant_id, items.c.is_active,
                                                     items.c.is_available.is_(False))).mappings().all():
             update(conn, items, it["id"], {"is_available": True}, it["version"], g.admin["username"])
-        _stamp(conn, stall["id"])
+        stamp(conn, stall["id"])
 
-    flash(_write(change) or "Semua menu stan ini ditandai tersedia.")
+    flash(_write(change) or "Semua menu stan ini dijual lagi.")
     return back("admin.merchants_list")
 
 
@@ -298,7 +342,7 @@ def _item_from_form(form, errors: List[str]) -> Dict[str, Any]:
     out: Dict[str, Any] = {"name": name, "category": form.get("category", ""),
                            "description": _text(form, "description", errors, "Deskripsi", required=False),
                            "is_available": bool(form.get("available")),
-                           "dietary_tags": sorted({t for t in form.getlist("tags") if t in dict(TAGS) or t in KEPT_TAGS})}
+                           "dietary_tags": sorted({t for t in form.getlist("tags") if t in dict(TAGS)})}
     if out["category"] not in dict(CATEGORIES):
         errors.append("Pilih kategori.")
     price, price_error = parse_budget(form.get("price", "").strip())
@@ -308,8 +352,8 @@ def _item_from_form(form, errors: List[str]) -> Dict[str, Any]:
     out["satisfaction_score"] = _number(form.get("satisfaction_score", ""), 0, 100, errors,
                                         "Skor kepuasan harus angka 0 sampai 100.")
     calories = form.get("calories", "").strip()
-    out["calories"] = int(calories) if calories.isdigit() else (calories or None)
-    if calories and not calories.isdigit():
+    out["calories"] = int(calories) if calories.isdecimal() else (calories or None)
+    if calories and not calories.isdecimal():
         errors.append("Kalori harus angka bulat atau dikosongkan.")
     return out
 
@@ -334,15 +378,15 @@ def item(item_id: str):
         if not errors:
             user, version = g.admin["username"], request.form.get("version", 0, type=int)
             stored = dict(values, dietary_tags=json.dumps(values["dietary_tags"]))
-            key = info["id"] or _unique(f"{values['merchant_id']}_item", _taken(items, everything["items"]))
 
             def change(conn):
                 if info["id"]:
-                    update(conn, items, key, stored, version, user)
-                    _stamp(conn, info["merchant_id"])
+                    update(conn, items, info["id"], stored, version, user)
+                    stamp(conn, info["merchant_id"])
                 else:
+                    key = _unique(f"{values['merchant_id']}_item", _taken(conn, items, everything["items"]))
                     insert(conn, items, dict(stored, id=key, position=len(everything["items"])), user)
-                _stamp(conn, values["merchant_id"])
+                stamp(conn, values["merchant_id"])
 
             error = _write(change)
             if error is None:
@@ -350,7 +394,7 @@ def item(item_id: str):
                 return redirect(url_for("admin.items_list", merchant=values["merchant_id"]))
             errors.append(error)
         info = dict(info, **values, version=request.form.get("version", 0, type=int))
-    return render_template("admin/item.html", item=info, merchants=stalls, categories=CATEGORIES, tags=TAGS, kept_tags=KEPT_TAGS,
+    return render_template("admin/item.html", item=info, merchants=stalls, categories=CATEGORIES, tags=TAGS,
                            errors=errors), 400 if errors else 200
 
 
@@ -371,9 +415,83 @@ def toggle_item(item_id: str):
         it = row(conn, items, item_id) or abort(404)
         update(conn, items, item_id, {"is_available": not it["is_available"]},
                request.form.get("version", 0, type=int), g.admin["username"])
-        _stamp(conn, it["merchant_id"])
+        stamp(conn, it["merchant_id"])
 
     error = _write(change)
     if error:
         flash(error)
     return back("admin.items_list")
+
+
+# ---- Usulan relawan ----------------------------------------------------------------------------
+
+def _shown(conn, key: str, value):
+    """A stored value the way a reviewer reads it."""
+    if key in ("canteen_id", "merchant_id") and value:
+        return (row(conn, canteens if key == "canteen_id" else merchants, value) or {}).get("name", value)
+    if key == "category":
+        return dict(CATEGORIES).get(value, value)
+    if key == "dietary_tags" and value:
+        return ", ".join(dict(TAGS)[t] for t in json.loads(value) if t in dict(TAGS)) or "-"
+    if isinstance(value, bool):
+        return "Ya" if value else "Tidak"
+    return "-" if value is None or value == "" else value
+
+
+def _changes(conn, ops: List[list]) -> List[Dict[str, Any]]:
+    """What each pending proposal would write, field by field: updates against the row as it is now,
+    new rows with everything filled in."""
+    out = []
+    for op in ops:
+        if op[0] == "update":
+            current = row(conn, TABLES[op[1]], op[2]) or {}
+            out += [{"field": FIELDS.get(k, k), "new": False, "before": _shown(conn, k, current.get(k)),
+                     "after": _shown(conn, k, v)} for k, v in op[3].items() if current.get(k) != v]
+        elif op[0] == "insert":
+            out += [{"field": FIELDS[k], "new": True, "after": _shown(conn, k, v)}
+                    for k, v in op[2].items() if k in FIELDS and v not in (None, "") and k != "rating"]
+    return out
+
+
+@admin_bp.route("/usulan")
+def proposals_list():
+    reviewer = g.admin["role"] != "kontributor"
+    status = request.args.get("status", "pending" if reviewer else "")
+    query = select(proposals).order_by(proposals.c.status != "pending", proposals.c.at.desc())
+    if not reviewer:
+        query = query.where(proposals.c.author == g.admin["username"])
+    if status in ("pending", "approved", "rejected"):
+        query = query.where(proposals.c.status == status)
+    with db() as conn:
+        rows = [dict(r) for r in conn.execute(query).mappings()]
+        pager = paginate(rows)
+        for p in pager["rows"]:
+            p["changes"] = _changes(conn, json.loads(p["ops"])) if p["status"] == "pending" else []
+    return render_template("admin/proposals.html", pager=pager, reviewer=reviewer, status=status,
+                           max_pending=MAX_PENDING)
+
+
+@admin_bp.route("/usulan/<int:proposal_id>/<decision>", methods=["POST"])
+def proposal_decide(proposal_id: int, decision: str):
+    if g.admin["role"] == "kontributor":
+        abort(403)
+    if decision not in ("approve", "reject"):
+        abort(404)
+    user, note = g.admin["username"], " ".join(request.form.get("note", "").split())[:500]
+
+    def change(conn):
+        found = conn.execute(select(proposals).where(proposals.c.id == proposal_id)).mappings().first()
+        if found is None:
+            abort(404)
+        if decision == "approve" and found["status"] == "pending":
+            # History names both: who approved and whose proposal it was.
+            replay(conn, json.loads(found["ops"]), f"{user} (usulan {found['author']})"[:60])
+        done = conn.execute(sa_update(proposals).where(proposals.c.id == proposal_id, proposals.c.status == "pending")
+                            .values(status="approved" if decision == "approve" else "rejected", reviewer=user,
+                                    note=note, reviewed_at=datetime.now(timezone.utc)))
+        if done.rowcount != 1:
+            raise Blocked("Usulan ini sudah ditinjau admin lain.")
+
+    error = _write(change)
+    flash(error or ("Usulan disetujui dan sudah tampil di situs." if decision == "approve" else "Usulan ditolak."))
+    return redirect(url_for("admin.proposals_list"))

@@ -34,8 +34,6 @@ from .pandu import result_mood
 main_bp = Blueprint("main", __name__)
 
 DIETARY_OPTIONS: List[Dict[str, str]] = [
-    {"id": "halal", "label": "Halal"},
-    {"id": "vegetarian", "label": "Vegetarian"},
     {"id": "spicy", "label": "Pedas"},
     {"id": "non-spicy", "label": "Tidak Pedas"},
 ]
@@ -109,7 +107,7 @@ def _build_canteen_summaries(merchants) -> List[Dict[str, Any]]:
 
 
 def _parse_dietary_params(form_or_args) -> Optional[List[str]]:
-    """Mengekstrak preferensi diet (halal, pedas, vegetarian) dari query string atau form data."""
+    """Mengekstrak preferensi diet (pedas atau tidak pedas) dari query string atau form data."""
     raw_list = form_or_args.getlist("dietary")
     tags: Set[str] = set()
 
@@ -158,6 +156,13 @@ def _match_canteen(query: str, merchants) -> List[Any]:
     q = OLD_CANTEEN_NAMES.get(q, q)
     by_id = [m for m in merchants if m.canteen_id.lower() == q]
     return by_id or [m for m in merchants if canteen_matches(q, m.canteen_name) or canteen_matches(q, m.faculty)]
+
+
+def _recommend(merchants, canteen: Optional[str], **options):
+    """recommend_meals dengan kantin dicocokkan seperti di halaman Stan (ID, nama lama, nama, fakultas)."""
+    scope = _match_canteen(canteen, merchants) if canteen else merchants
+    # Tidak ada stan yang cocok: biarkan recommend_meals yang menjelaskan filternya
+    return recommend_meals(merchants_or_items=scope or merchants, canteen_filter=None if scope else canteen, **options)
 
 
 def _compute_dataset_metrics(merchants) -> Dict[str, int]:
@@ -256,10 +261,10 @@ def recommend():
     require_combo, food_only, active_mode = _resolve_dining_mode(source)
 
     # 3. Panggil Mesin Algoritma Knapsack DP
-    result = recommend_meals(
-        merchants_or_items=merchants,
+    result = _recommend(
+        merchants,
+        canteen,
         budget=budget_val,
-        canteen_filter=canteen,
         dietary_preferences=dietary_tags,
         require_combo=require_combo,
         food_only=food_only,
@@ -370,6 +375,17 @@ def about():
     )
 
 
+@main_bp.route("/relawan", methods=["GET"])
+def volunteers():
+    """Papan relawan: kontributor yang setuju namanya tampil, diurutkan dari usulan yang disetujui."""
+    from core.db import SqlStore, volunteer_board
+    board = []
+    if isinstance(current_app.store, SqlStore):
+        with current_app.store.begin() as conn:
+            board = volunteer_board(conn)
+    return render_template("relawan.html", board=board)
+
+
 def _team_with_photos() -> List[Dict[str, Any]]:
     """Pakai foto anggota kalau filenya ada di static/img/team (jpg, webp, atau png)."""
     team = []
@@ -395,10 +411,10 @@ def api_recommend():
     require_combo, food_only_api, _ = _resolve_dining_mode(request.args)
 
     merchants = current_app.get_merchants()
-    result = recommend_meals(
-        merchants_or_items=merchants,
+    result = _recommend(
+        merchants,
+        canteen,
         budget=budget_val,
-        canteen_filter=canteen,
         dietary_preferences=dietary_tags,
         require_combo=require_combo,
         food_only=food_only_api,
@@ -411,13 +427,9 @@ def api_recommend():
 def api_merchants():
     """Endpoint REST API: Mengembalikan seluruh data merchant dan daftar menu dalam format JSON."""
     merchants = current_app.get_merchants()
-    canteen_filter = request.args.get("canteen", "").strip().lower()
-
+    canteen_filter = request.args.get("canteen", "").strip()
     if canteen_filter:
-        merchants = [
-            m for m in merchants
-            if canteen_filter == m.canteen_id.lower() or canteen_matches(canteen_filter, m.canteen_name)
-        ]
+        merchants = _match_canteen(canteen_filter, merchants)
 
     serialized = []
     for m in merchants:

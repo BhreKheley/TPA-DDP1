@@ -11,7 +11,7 @@
     {{ food_field("about") }}
     <div class="profile-hero-text" data-reveal>
         <p class="eyebrow">Profil proyek · {{ TEAM_NAME }}</p>
-        <h1 class="display" id="about-heading">Kenapa MakSi Ada</h1>
+        <h1 class="display" id="about-heading">Kenapa MakSi ada</h1>
         <p class="lead">Uang makan siang mahasiswa sering pas-pasan, dan harga menu tiap kantin UI berbeda. MakSi mencarikan menu yang muat di uangmu sebelum kamu jalan ke kantin.</p>
         <div class="profile-cta">
             <a href="/" class="btn btn-primary">{{ icon("search", 20) }}<span>Coba cari makan</span></a>
@@ -40,7 +40,7 @@
 </dl>
 
 <section class="about-section" id="masalah" aria-labelledby="problem-heading">
-    <h2 class="section-title" id="problem-heading">Masalah dan Solusinya</h2>
+    <h2 class="section-title" id="problem-heading">Masalah dan jawabannya</h2>
     <div class="ps-grid">
         <div class="ps-col ps-col--problem" data-reveal>
             {{ pandu("pusing", 72, None, "ps-pandu") }}
@@ -53,7 +53,7 @@
         </div>
         <div class="ps-col ps-col--answer" data-reveal style="--i:1">
             {{ pandu("semangat", 72, None, "ps-pandu") }}
-            <h3>Solusi MakSi</h3>
+            <h3>Jawaban MakSi</h3>
             <ul>
                 <li>Menu dan harga dari tiap stan dikumpulkan dalam satu daftar yang dicek langsung oleh tim.</li>
                 <li>MakSi menghitung semua pasangan menu yang muat di uangmu, lalu mengurutkannya dari yang paling mengenyangkan.</li>
@@ -64,11 +64,11 @@
 </section>
 
 <section class="about-section" id="cara-kerja" aria-labelledby="how-heading">
-    <h2 class="section-title" id="how-heading">Cara Kerja</h2>
+    <h2 class="section-title" id="how-heading">Cara kerjanya</h2>
     <div class="about-split">
         <ol class="flow">
             {% for text in [
-                "Kamu ketik uang",
+                "Kamu ketik uang makanmu",
                 "Pandu menyaring menu yang ada",
                 "Pandu mencoba pasangan makanan dan minuman di tiap kantin",
                 "Pandu menaruh yang paling kenyang dan paling hemat di atas",
@@ -102,6 +102,7 @@
             ("kenyang", "Pas di kantong"), ("bangga", "Masih ada sisa"), ("kaget", "Uangnya banyak"),
             ("bingung", "Kurang jelas"), ("sedih", "Belum cukup"), ("pusing", "Kebanyakan pilihan"),
             ("menunjuk", "Lewat sini"), ("melambai", "Halo"), ("ngemil", "Jajan dulu"), ("tidur", "Kantin tutup"),
+            ("makan", "Makan dulu"), ("joget", "Lagi senang"), ("nyanyi", "Nyanyi dulu"),
         ] %}
         <li class="mood-card" data-reveal style="--i:{{ loop.index0 % 4 }}">
             {{ pandu(mood, 72, None, "mood-pandu") }}
@@ -112,7 +113,7 @@
 </section>
 
 <section class="about-section" id="data" aria-labelledby="data-heading">
-    <h2 class="section-title" id="data-heading">Dari Mana Datanya</h2>
+    <h2 class="section-title" id="data-heading">Dari mana datanya</h2>
     <p class="about-prose">Tim mencatat harga dan menilai porsi langsung di kantin. Tanggal pengecekan tampil di tiap kantin setelah tim mengeceknya. Stok bisa habis, jadi cek lagi di stan sebelum antre.</p>
     <ul class="values">
         {% for ic, title, line in [
@@ -130,7 +131,7 @@
 </section>
 
 <section class="about-section" id="perjalanan" aria-labelledby="journey-heading">
-    <h2 class="section-title" id="journey-heading">Perjalanan Proyek</h2>
+    <h2 class="section-title" id="journey-heading">Perjalanan MakSi</h2>
     <ol class="journey">
         {% for mood, title, line in [
             ("lapar", "Ide", "Berawal dari uang makan yang sering pas-pasan di akhir bulan."),
@@ -151,7 +152,7 @@
 </section>
 
 <section class="about-section" id="tim" aria-labelledby="team-heading">
-    <h2 class="section-title" id="team-heading">Tim Kami</h2>
+    <h2 class="section-title" id="team-heading">Tim di balik MakSi</h2>
     <p class="page-sub muted">{{ TEAM_NAME }} · Kelompok 5, Dasar-Dasar Pemrograman 1, Fasilkom Universitas Indonesia</p>
     <div class="team-grid">
         {% for m in team %}
@@ -183,7 +184,7 @@
 </section>
 
 <section class="about-section" id="tanya" aria-labelledby="faq-heading">
-    <h2 class="section-title" id="faq-heading">Yang Sering Ditanya</h2>
+    <h2 class="section-title" id="faq-heading">Yang sering ditanya</h2>
     <div class="faq">
         {% for q, a in [
             ("Apakah MakSi gratis?", "Gratis, dan tidak perlu daftar akun."),
@@ -202,7 +203,7 @@
 <section class="about-section about-cta" aria-labelledby="cta-heading" data-scene data-reveal>
     {{ pandu("ngemil", 112, "Yuk cari makan.", "about-pandu") }}
     <div>
-        <h2 class="section-title" id="cta-heading">Coba Cari Makan</h2>
+        <h2 class="section-title" id="cta-heading">Coba cari makan</h2>
         <p>Ketik uangmu, Pandu yang hitung.</p>
     </div>
     <a href="/" class="btn btn-primary btn-lg">{{ icon("search", 20) }}<span>Coba cari makan</span></a>

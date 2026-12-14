@@ -48,7 +48,8 @@
                     <li><a href="{{ url_for('admin.canteens_list') }}" class="lte-nav-link" {% if request.endpoint in ('admin.canteens_list', 'admin.canteen') %}aria-current="page"{% endif %}>{{ icon("canteen", 18) }}<span>Kantin</span></a></li>
                     <li><a href="{{ url_for('admin.merchants_list') }}" class="lte-nav-link" {% if request.endpoint in ('admin.merchants_list', 'admin.merchant') %}aria-current="page"{% endif %}>{{ icon("food", 18) }}<span>Stan</span></a></li>
                     <li><a href="{{ url_for('admin.items_list') }}" class="lte-nav-link" {% if request.endpoint in ('admin.items_list', 'admin.item') %}aria-current="page"{% endif %}>{{ icon("receipt", 18) }}<span>Menu</span></a></li>
-                    <li><a href="{{ url_for('admin.history') }}" class="lte-nav-link" {% if request.endpoint in ('admin.history', '') %}aria-current="page"{% endif %}>{{ icon("clock", 18) }}<span>Riwayat</span></a></li>
+                    <li><a href="{{ url_for('admin.proposals_list') }}" class="lte-nav-link" {% if request.endpoint == 'admin.proposals_list' %}aria-current="page"{% endif %}>{{ icon("check", 18) }}<span>{{ 'Usulanku' if admin_role == 'kontributor' else 'Usulan relawan' }}</span></a></li>
+                    {% if admin_role != 'kontributor' %}<li><a href="{{ url_for('admin.history') }}" class="lte-nav-link" {% if request.endpoint in ('admin.history', '') %}aria-current="page"{% endif %}>{{ icon("clock", 18) }}<span>Riwayat</span></a></li>{% endif %}
                 </ul>
 
                 <p class="lte-nav-header">Akun</p>
@@ -57,6 +58,7 @@
                     <li><a href="{{ url_for('admin.password') }}" class="lte-nav-link" {% if request.endpoint == 'admin.password' %}aria-current="page"{% endif %}>{{ icon("lock", 18) }}<span>Ganti password</span></a></li>
                 </ul>
 
+                {% if admin_role != 'kontributor' %}
                 <p class="lte-nav-header">Unduh</p>
                 <ul class="lte-nav-list">
                     <li>
@@ -66,6 +68,7 @@
                         <a href="{{ url_for('admin.export_csv') }}" class="lte-nav-link">{{ icon("download", 18) }}<span>CSV untuk spreadsheet</span></a>
                     </li>
                 </ul>
+                {% endif %}
             </nav>
 
             <div class="lte-sidebar-foot">

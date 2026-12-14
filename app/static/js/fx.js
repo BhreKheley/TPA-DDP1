@@ -41,7 +41,7 @@
     }
 
     // ===== Pandu bisa diajak main: tekan untuk lompat, keluar hati kecil =====
-    var LINES = ['Hehe, geli!', 'Laper nih...', 'Cari makan yuk!', 'Pandu siap!', 'Nasi ayam enak kayaknya.', 'Sisa uangnya ditabung ya.'];
+    var LINES = ['Hehe, geli', 'Laper nih', 'Cari makan yuk', 'Pandu siap', 'Nasi ayam enak kayaknya', 'Sisa uangnya ditabung ya'];
     var lineIx = 0;
     function burst(fig, x, y) {
         if (still) return;
@@ -78,6 +78,41 @@
         burst(fig, r.left + r.width / 2 + window.scrollX, r.top + window.scrollY + 8);
         bubble(fig);
     });
+
+    // ===== Mata Pandu: berkedip dan melirik ke kursor (hanya suasana bermata bulat) =====
+    var eyes = [];
+    if (!still) {
+        document.querySelectorAll('.pandu--lapar span.pandu-sprite, .pandu--makan span.pandu-sprite').forEach(function (s) {
+            var e = document.createElement('i');
+            e.className = 'pandu-eyes';
+            e.setAttribute('aria-hidden', 'true');
+            e.innerHTML = '<b></b><b></b>';
+            s.appendChild(e);
+            eyes.push(e);
+            (function blink() {
+                setTimeout(function () {
+                    e.classList.add('is-blink');
+                    setTimeout(function () { e.classList.remove('is-blink'); blink(); }, 140);
+                }, 2000 + Math.random() * 4000);
+            })();
+        });
+    }
+    if (eyes.length && finePointer) {
+        var look = 0;
+        document.addEventListener('pointermove', function (ev) {
+            if (look) return;
+            look = requestAnimationFrame(function () {
+                look = 0;
+                eyes.forEach(function (e) {
+                    var r = e.getBoundingClientRect();
+                    if (r.bottom < 0 || r.top > innerHeight) return;
+                    e.classList.add('is-looking');
+                    e.style.setProperty('--gx', ev.clientX < r.left + r.width / 2 ? 0 : 1);
+                    e.style.setProperty('--gy', ev.clientY < r.top + r.height * 0.35 ? 0 : 1);
+                });
+            });
+        }, { passive: true });
+    }
 
     // ===== Parallax ikut kursor (dan sedikit ikut gulir di layar sentuh) =====
     var scenes = Array.prototype.slice.call(document.querySelectorAll('[data-scene]'));

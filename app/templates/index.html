@@ -11,7 +11,7 @@
     <div class="home-intro" data-reveal>
         <p class="eyebrow">Universitas Indonesia</p>
         <h1 class="display" id="hero-heading">Makan siang pas di kantong</h1>
-        <p class="lead">Ketik berapa uang yang kamu punya. MakSi carikan menu di kantin UI yang cukup, dan kasih tahu sisa uangmu.</p>
+        <p class="lead">Ketik uang makanmu hari ini. MakSi carikan menu di kantin UI yang cukup, lengkap dengan sisa uangnya.</p>
         <p class="coverage tabular-nums">
             Ada {{ metrics.available_item_count }} menu dari {{ metrics.merchant_count }} stan di {{ metrics.canteen_count }} kantin
         </p>
@@ -19,7 +19,7 @@
 
     <div class="planner" data-reveal style="--i:1">
         <div class="planner-peek" data-depth="-0.4">
-            {{ pandu("lapar", 80, "Laper nih. Uang makanmu hari ini berapa?", "hero-pandu", true) }}
+            {{ pandu("lapar", 80, pandu_hello(), "hero-pandu", true) }}
         </div>
         <form action="/recommend" method="GET" class="planner-form" id="recommend-form" novalidate>
             {% set f_budget = form.budget if form.budget is defined else "15.000" %}
@@ -35,6 +35,7 @@
                         type="text"
                         name="budget"
                         id="budget-input"
+                        data-sound-5000="{{ url_for('static', filename='audio/5-ribu.mp3') }}"
                         class="amount-input tabular-nums"
                         inputmode="numeric"
                         enterkeyhint="search"
@@ -137,7 +138,7 @@
 
 <section class="howto" aria-labelledby="howto-heading">
     <div class="steps-head">
-        <h2 class="section-title" id="howto-heading">Cara Kerja</h2>
+        <h2 class="section-title" id="howto-heading">Cara kerja</h2>
         <a href="/about#cara-kerja" class="link-arrow">Lihat cara kerja lengkap{{ icon("arrow-right", 16) }}</a>
     </div>
     <ol class="howto-list">
@@ -169,7 +170,7 @@
             <p>Makanan dan minuman dalam satu paket dijual di tempat yang sama, jadi kamu tidak bolak-balik.</p>
         </li>
         <li class="why-item" data-reveal>
-            <h3>Tanpa daftar, tanpa login</h3>
+            <h3>Langsung pakai, tanpa akun</h3>
             <p>Ketik uangmu, langsung dapat hasil.</p>
         </li>
     </ul>
@@ -198,7 +199,7 @@
                     <span class="canteen-lore">{{ c.lore }}</span>
                 </span>
                 <span class="canteen-meta tabular-nums">
-                    <span class="canteen-price">{% if c.min_price is not none %}mulai {{ c.min_price | format_rupiah }}{% else %}semua menu habis{% endif %}</span>
+                    <span class="canteen-price">{% if c.min_price is not none %}mulai {{ c.min_price | format_rupiah }}{% else %}belum ada menu{% endif %}</span>
                     <span class="muted">{{ c.merchant_count }} stan · {{ c.available_count }} menu</span>
                     {% if c.checked_at %}<span class="muted">Dicek tim {{ c.checked_at | tanggal }}</span>{% endif %}
                 </span>
@@ -208,4 +209,20 @@
         {% endfor %}
     </ul>
 </section>
+
+{# Panggung Pandu: muncul saat nominal Rp 5.000 memutar lagu (main.js) #}
+<template id="panggung-pandu" data-sheet-nyanyi="{{ url_for('static', filename='brand/pandu/pandu-nyanyi-sheet.svg') }}" data-frames-nyanyi="{{ PANDU_MOODS['nyanyi'] }}">
+    <div class="panggung" role="dialog" aria-modal="true" aria-label="Panggung Pandu">
+        <div class="panggung-coins" aria-hidden="true">
+            {%- for i in range(12) %}<span class="panggung-coin" style="--i:{{ i }}">500</span>{% endfor -%}
+        </div>
+        {{ pandu("joget", 168, None, "panggung-pandu") }}
+        <div class="panggung-bar">
+            <span class="panggung-title">Lagu “5 ribu”</span>
+            <span class="panggung-track" aria-hidden="true"><span class="panggung-fill"></span></span>
+            <span class="panggung-time" aria-hidden="true">0:00</span>
+            <button type="button" class="btn panggung-stop">Matikan suara</button>
+        </div>
+    </div>
+</template>
 {% endblock %}
