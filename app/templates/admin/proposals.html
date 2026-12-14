@@ -16,7 +16,7 @@
         {{ filter_buttons(pager) }}
     </form>
     {{ per_page(pager) }}
-    <div class="lte-table-wrap"><table class="lte-table">
+    <div class="lte-table-wrap"><table class="lte-table lte-proposals">
         <thead><tr><th scope="col" class="lte-col-no">No.</th><th scope="col">Waktu (WIB)</th>{% if reviewer %}<th scope="col">Relawan</th>{% endif %}<th scope="col">Usulan</th><th scope="col">Status</th>{% if reviewer %}<th scope="col" class="lte-actions-col">Tinjau</th>{% endif %}</tr></thead>
         <tbody>
         {% for p in pager.rows %}

@@ -312,6 +312,8 @@ a.lte-kpi-card:hover { transform: translate(-2px, -2px); }
 }
 
 /* Usulan relawan */
-.proposal-diff { margin: 6px 0 0; padding-left: 16px; font-size: var(--t-sm); }
+/* Kolom Tinjau lebar; kalau menempel di kanan, di HP ia menutupi seluruh tabel */
+@media (max-width: 719px) { .lte-table.lte-proposals .lte-actions-col { position: static; box-shadow: none; } }
+.proposal-diff { margin: 6px 0 0; padding-left: 16px; font-size: var(--t-sm); min-width: 260px; }
 .proposal-review { display: flex; flex-wrap: wrap; gap: 6px; min-width: 220px; }
 .proposal-review .input { flex: 1 1 100%; min-height: 36px; }
