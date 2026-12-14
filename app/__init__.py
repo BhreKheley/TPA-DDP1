@@ -19,8 +19,6 @@ from .pandu import MOODS as PANDU_MOODS, hello_line
 
 
 DIET_LABELS = {
-    "halal": "halal",
-    "vegetarian": "vegetarian",
     "spicy": "pedas",
     "pedas": "pedas",
     "non-spicy": "tidak pedas",
@@ -32,6 +30,8 @@ def diet_labels(tags: Any) -> str:
     """Mengubah tag diet di data (bahasa Inggris atau campuran) menjadi label bahasa Indonesia."""
     seen = []
     for tag in sorted(tags or []):
+        if str(tag).lower() in ("halal", "vegetarian"):  # masih ada di data lama, tidak ditampilkan
+            continue
         label = DIET_LABELS.get(str(tag).lower(), str(tag))
         if label not in seen:
             seen.append(label)

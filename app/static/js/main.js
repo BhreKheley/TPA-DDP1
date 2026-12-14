@@ -379,7 +379,7 @@ document.addEventListener('DOMContentLoaded', function () {
         var STEPS = [
             { n: '1', mood: 'melambai', title: 'Ketik uang makanmu', line: 'Boleh 15000, 15.000, atau Rp 15.000.' },
             { n: '2', mood: 'lapar', title: 'Pilih cara makan', line: 'Makan dan minum, bawa tumbler, atau jajan saja.' },
-            { n: '3', mood: 'lapar', title: 'Atur kantin kalau perlu', line: 'Pilih kantin terdekat, halal, atau tidak pedas.' },
+            { n: '3', mood: 'lapar', title: 'Atur kantin kalau perlu', line: 'Pilih kantin terdekat, pedas, atau tidak pedas.' },
             { n: '4', mood: 'lapar', title: 'Tekan Cari makan', line: 'Pandu langsung hitungin paket yang pas.' }
         ];
         var TIPS = {

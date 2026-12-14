@@ -437,18 +437,12 @@ def test_stock_filters_find_sold_out_menus_and_stalls(client):
     assert "Warung Penyetan Mas Brow" in stalls and "Semua tersedia" not in stalls
 
 
-def test_halal_and_vegetarian_are_shown_as_ticks_and_saved(client, admin_app):
+def test_halal_and_vegetarian_are_gone_from_the_menu_form_and_the_home_filter(client, admin_app):
     login(client)
-    with admin_app.store.begin() as conn:
-        conn.execute(items.update().where(items.c.id == "dallas_food_01").values(dietary_tags='["halal", "spicy"]'))
     form = client.get("/admin/item/dallas_food_01").get_data(as_text=True)
-    assert 'value="halal" checked' in form and 'value="vegetarian" >' in form
-    _post(client, "/admin/item/dallas_food_01", merchant_id="m_dallas_01", name="Nasi Uji", category="food",
-          price="9000", satisfaction_score="80", calories="", description="", tags="non-spicy", diet="halal",
-          available="on", version=1)
-    with admin_app.store.begin() as conn:
-        saved = conn.execute(items.select().where(items.c.id == "dallas_food_01")).mappings().one()
-    assert json.loads(saved["dietary_tags"]) == ["halal", "non-spicy"] and saved["name"] == "Nasi Uji"
+    home = client.get("/").get_data(as_text=True)
+    for word in ("halal", "vegetarian"):
+        assert f'value="{word}"' not in form and f'value="{word}"' not in home
 
 
 def test_times_show_in_wib_with_indonesian_months():

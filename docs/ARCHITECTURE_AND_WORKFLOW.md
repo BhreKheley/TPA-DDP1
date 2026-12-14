@@ -17,7 +17,7 @@ flowchart TD
     C -- tidak --> C1[Pesan merah di bawah kolom<br/>isian lain tetap tersimpan] --> B
     C -- ya --> D[Pilih cara makan:<br/>makan dan minum, bawa tumbler,<br/>atau jajan bebas]
     D --> E{Perlu atur kantin<br/>atau preferensi?}
-    E -- ya --> E1[Buka Kantin dan preferensi:<br/>kantin, halal, vegetarian,<br/>pedas atau tidak pedas] --> F
+    E -- ya --> E1[Buka Kantin dan preferensi:<br/>kantin,<br/>pedas atau tidak pedas] --> F
     E -- tidak --> F[Tekan Cari makan]
     A -. pertama kali .-> T1[Tur Pandu 4 langkah<br/>bisa dilewati, sekali saja]
     T1 -.-> B

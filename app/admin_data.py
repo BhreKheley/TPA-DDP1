@@ -11,7 +11,7 @@ from sqlalchemy import func, select
 from sqlalchemy import update as sa_update
 from sqlalchemy.exc import IntegrityError
 
-from app.admin import ACTIONS, CATEGORIES, DIET_TAGS, ENTITIES, TAGS, admin_bp, back, db, load_all, paginate
+from app.admin import ACTIONS, CATEGORIES, ENTITIES, TAGS, admin_bp, back, db, load_all, paginate
 from app.routes import maps_urls, parse_budget
 from core.db import (
     TABLES, Blocked, Conflict, audit_log, canteens, insert, items, merchants, proposals, proposing, remove, replay,
@@ -342,7 +342,7 @@ def _item_from_form(form, errors: List[str]) -> Dict[str, Any]:
     out: Dict[str, Any] = {"name": name, "category": form.get("category", ""),
                            "description": _text(form, "description", errors, "Deskripsi", required=False),
                            "is_available": bool(form.get("available")),
-                           "dietary_tags": sorted({t for t in form.getlist("tags") + form.getlist("diet") if t in dict(TAGS + DIET_TAGS)})}
+                           "dietary_tags": sorted({t for t in form.getlist("tags") if t in dict(TAGS)})}
     if out["category"] not in dict(CATEGORIES):
         errors.append("Pilih kategori.")
     price, price_error = parse_budget(form.get("price", "").strip())
@@ -394,7 +394,7 @@ def item(item_id: str):
                 return redirect(url_for("admin.items_list", merchant=values["merchant_id"]))
             errors.append(error)
         info = dict(info, **values, version=request.form.get("version", 0, type=int))
-    return render_template("admin/item.html", item=info, merchants=stalls, categories=CATEGORIES, tags=TAGS, diet_tags=DIET_TAGS,
+    return render_template("admin/item.html", item=info, merchants=stalls, categories=CATEGORIES, tags=TAGS,
                            errors=errors), 400 if errors else 200
 
 
@@ -432,7 +432,7 @@ def _shown(conn, key: str, value):
     if key == "category":
         return dict(CATEGORIES).get(value, value)
     if key == "dietary_tags" and value:
-        return ", ".join(dict(TAGS + DIET_TAGS).get(t, t) for t in json.loads(value)) or "-"
+        return ", ".join(dict(TAGS)[t] for t in json.loads(value) if t in dict(TAGS)) or "-"
     if isinstance(value, bool):
         return "Ya" if value else "Tidak"
     return "-" if value is None or value == "" else value
