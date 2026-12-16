@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "mkdir -p public && cp -r app/static public/static",
+  "regions": ["hnd1"],
   "functions": {
     "index.py": {
       "excludeFiles": "{tests/**,docs/**,public/**,.github/**,**/__pycache__/**}"

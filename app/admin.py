@@ -382,14 +382,11 @@ def _dashboard_context(public: List[Dict[str, Any]], everything: Dict[str, List[
     """Summary cards and charts over what visitors see, plus what needs a look."""
     menu = [i for m in public for i in m["items"]]
     prices = [i["price"] for i in menu]
-    available = sum(i["is_available"] for i in menu)
     inactive = sum(not r["is_active"] for rows in everything.values() for r in rows)
     kpi = {
         "total_canteens": len({m["canteen_id"] for m in public}), "total_merchants": len(public),
-        "total_items": len(menu), "available_items": available, "soldout_items": len(menu) - available,
-        "availability_pct": round(100 * available / len(menu)) if menu else 0, "inactive": inactive,
+        "total_items": len(menu), "inactive": inactive,
         "min_price": min(prices, default=0), "avg_price": round(sum(prices) / len(prices)) if prices else 0,
-        "soldout_stalls": sum(any(not i["is_available"] for i in m["items"]) for m in public),
     }
     by_cat, start, stops = [], 0.0, []
     for (value, label), color in zip(CATEGORIES, CHART_COLORS):
@@ -403,20 +400,10 @@ def _dashboard_context(public: List[Dict[str, Any]], everything: Dict[str, List[
     top = max((b["count"] for b in bins), default=0) or 1
     for b in bins:
         b["pct"] = round(100 * b["count"] / top)
-    stats: Dict[str, Dict[str, Any]] = {}
-    for m in public:
-        s = stats.setdefault(m["canteen_id"], {"id": m["canteen_id"], "name": m["canteen_name"],
-                                               "total_items": 0, "available_items": 0})
-        s["total_items"] += len(m["items"])
-        s["available_items"] += sum(i["is_available"] for i in m["items"])
-    for s in stats.values():
-        s["pct"] = round(100 * s["available_items"] / s["total_items"]) if s["total_items"] else 0
-    warnings = [{"target": m["id"], "text": f"Semua menu {m['name']} ({m['canteen_name']}) ditandai tidak dijual."}
-                for m in public if not any(i["is_available"] for i in m["items"])]
     with_menu = {i["merchant_id"] for i in everything["items"] if i["is_active"]}
-    warnings += [{"target": "", "text": f"Stan {m['name']} belum punya menu aktif, jadi tidak tampil di situs."}
+    warnings = [{"target": "", "text": f"Stan {m['name']} belum punya menu aktif, jadi tidak tampil di situs."}
                  for m in everything["merchants"] if m["is_active"] and m["id"] not in with_menu]
-    return {"kpi": kpi, "canteen_stats": sorted(stats.values(), key=lambda s: s["name"]), "by_category": by_cat,
+    return {"kpi": kpi, "by_category": by_cat,
             "donut": ", ".join(stops), "price_bins": bins, "health_warnings": warnings}
 
 
@@ -500,15 +487,15 @@ def export_csv():
     buf = io.StringIO()
     writer = csv.writer(buf)
     writer.writerow(["canteen_id", "canteen_name", "faculty", "canteen_active", "merchant_id", "merchant_name",
-                     "rating", "merchant_active", "item_id", "item_name", "category", "price", "satisfaction_score",
-                     "calories", "is_available", "item_active", "dietary_tags"])
+                     "merchant_active", "item_id", "item_name", "category", "price", "satisfaction_score",
+                     "calories", "item_active", "dietary_tags"])
     for it in everything["items"]:
         m = by_merchant[it["merchant_id"]]
         c = by_canteen[m["canteen_id"]]
         writer.writerow([_csv_cell(v) for v in (
-            c["id"], c["name"], c["faculty"], c["is_active"], m["id"], m["name"], m["rating"], m["is_active"],
+            c["id"], c["name"], c["faculty"], c["is_active"], m["id"], m["name"], m["is_active"],
             it["id"], it["name"], it["category"], it["price"], it["satisfaction_score"], it["calories"],
-            it["is_available"], it["is_active"], ", ".join(json.loads(it["dietary_tags"])),
+            it["is_active"], ", ".join(json.loads(it["dietary_tags"])),
         )])
     return Response(buf.getvalue(), mimetype="text/csv; charset=utf-8",
                     headers={"Content-Disposition": "attachment; filename=maksi_menus.csv"})

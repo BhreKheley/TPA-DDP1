@@ -50,7 +50,7 @@ def test_tier3_loader_to_knapsack_pipeline(temp_merchants_file: str):
     merchants = loader.load_merchants(temp_merchants_file)
     assert len(merchants) > 0, "Loader must return non-empty merchant records"
     
-    available_items = loader.extract_all_items(merchants, only_available=True)
+    available_items = loader.extract_all_items(merchants)
     assert len(available_items) > 0, "Should have available menu items from dataset"
 
     # 2. Feed extracted items directly into canonical knapsack solver
@@ -70,7 +70,6 @@ def test_tier3_loader_to_knapsack_pipeline(temp_merchants_file: str):
     available_ids = {it.id for it in available_items}
     for item in selected_items:
         assert item.id in available_ids, f"Selected item {item.id} not in available items pool"
-        assert item.is_available is True, f"Unavailable item {item.name} selected by knapsack"
 
 
 def test_tier3_loader_to_recommend_meals_pipeline(temp_merchants_file: str):

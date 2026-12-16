@@ -53,7 +53,7 @@ merchants = Table(
     Column("id", String(80), primary_key=True),
     Column("canteen_id", String(80), ForeignKey("canteens.id", ondelete="RESTRICT"), nullable=False, index=True),
     Column("name", String(120), nullable=False),
-    Column("rating", Float, nullable=False),
+    Column("rating", Float, nullable=False, default=0.0),  # unused; kept because existing tables require it
     Column("description", Text, nullable=False, default=""),
     Column("checked_at", String(10)),
     Column("position", Integer, nullable=False, default=0),
@@ -72,7 +72,7 @@ items = Table(
     Column("calories", Integer),
     Column("description", Text, nullable=False, default=""),
     Column("dietary_tags", Text, nullable=False, default="[]"),
-    Column("is_available", Boolean, nullable=False, default=True),
+    Column("is_available", Boolean, nullable=False, default=True),  # unused, as above
     Column("position", Integer, nullable=False, default=0),
     *_stamps(),
     CheckConstraint("category IN ('food', 'beverage', 'snack')", name="item_category"),
@@ -84,7 +84,7 @@ admins = Table(
     "admins", metadata,
     Column("username", String(60), primary_key=True),
     Column("password_hash", Text, nullable=False),
-    Column("role", String(10), nullable=False),
+    Column("role", String(20), nullable=False),
     Column("is_active", Boolean, nullable=False, default=True),
     Column("created_at", DateTime(timezone=True), nullable=False, default=_now),
     Column("last_login_at", DateTime(timezone=True)),
@@ -179,8 +179,11 @@ class SqlStore:
 
 
 def _migrate(conn, is_sqlite: bool) -> None:
-    """create_all never alters a table that exists: add the volunteer columns to an older admins table."""
-    have = {c["name"] for c in inspect(conn).get_columns("admins")}
+    """create_all never alters a table that exists: bring an older admins table up to date."""
+    have = {c["name"]: c["type"] for c in inspect(conn).get_columns("admins")}
+    # "kontributor" is 11 letters; the first tables allowed 10. SQLite never enforces the length.
+    if not is_sqlite and (have["role"].length or 0) < 20:
+        conn.execute(text("ALTER TABLE admins ALTER COLUMN role TYPE VARCHAR(20)"))
     if "public_name" in have:
         return
     conn.execute(text("ALTER TABLE admins ADD COLUMN must_change_password BOOLEAN NOT NULL DEFAULT false"))
@@ -203,7 +206,7 @@ def seed(conn, data: Dataset) -> None:
             }
             conn.execute(canteens.insert(), seen_canteens[m["canteen_id"]])
         conn.execute(merchants.insert(), {
-            "id": m["id"], "canteen_id": m["canteen_id"], "name": m["name"], "rating": float(m["rating"]),
+            "id": m["id"], "canteen_id": m["canteen_id"], "name": m["name"],
             "description": m.get("description") or "", "checked_at": m.get("checked_at"), "position": m_pos,
         })
         for i_pos, it in enumerate(m["items"]):
@@ -212,7 +215,7 @@ def seed(conn, data: Dataset) -> None:
                 "price": int(it["price"]), "satisfaction_score": float(it["satisfaction_score"]),
                 "calories": it.get("calories"), "description": it.get("description") or "",
                 "dietary_tags": json.dumps(it.get("dietary_tags") or []),
-                "is_available": it.get("is_available", True), "position": i_pos,
+                "position": i_pos,
             })
 
 
@@ -228,7 +231,7 @@ def public_data(conn) -> Dataset:
         if c is None or m.id not in menu:
             continue
         record = {"id": m.id, "name": m.name, "canteen_id": c.id, "canteen_name": c.name, "faculty": c.faculty,
-                  "rating": m.rating, "description": m.description, "items": menu[m.id]}
+                  "description": m.description, "items": menu[m.id]}
         if m.checked_at:
             record["checked_at"] = m.checked_at
         if c.map_query:
@@ -240,7 +243,7 @@ def public_data(conn) -> Dataset:
 def _public_item(it) -> Dict[str, Any]:
     return {"id": it.id, "name": it.name, "category": it.category, "price": it.price,
             "satisfaction_score": it.satisfaction_score, "dietary_tags": json.loads(it.dietary_tags),
-            "calories": it.calories, "description": it.description, "is_available": it.is_available}
+            "calories": it.calories, "description": it.description}
 
 
 def row(conn, table: Table, key: str) -> Optional[Dict[str, Any]]:

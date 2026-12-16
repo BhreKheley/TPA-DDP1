@@ -309,7 +309,6 @@ def test_tier4_scenario5_merchant_exploration_discovery(temp_merchants_file: str
     
     pusgiwa_merchants = [m for m in merchants_list if m.get("canteen_name") == "Pusgiwa"]
     assert len(pusgiwa_merchants) > 0, "Pusgiwa merchants must be returned by API"
-    assert pusgiwa_merchants[0].get("rating", 0) >= 4.0, "Pusgiwa merchant rating must be >= 4.0"
 
     # Step 3: Student initiates recommendation request for Pusgiwa with Rp 25,000 budget
     pusgiwa_budget = 25000

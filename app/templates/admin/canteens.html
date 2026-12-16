@@ -17,7 +17,7 @@
         </form>
         {{ per_page(pager) }}
         <div class="lte-table-wrap"><table class="lte-table">
-            <thead><tr><th scope="col" class="lte-col-no">No.</th><th scope="col">Nama kantin</th><th scope="col">Fakultas</th><th scope="col">Posisi peta</th><th scope="col" class="num">Stan</th><th scope="col" class="num">Menu</th><th scope="col" class="num">Tersedia</th><th scope="col" class="num">Termurah</th><th scope="col">Status</th><th scope="col">Diubah (WIB)</th><th scope="col" class="lte-actions-col">Aksi</th></tr></thead>
+            <thead><tr><th scope="col" class="lte-col-no">No.</th><th scope="col">Nama kantin</th><th scope="col">Fakultas</th><th scope="col">Posisi peta</th><th scope="col" class="num">Stan</th><th scope="col" class="num">Menu</th><th scope="col" class="num">Termurah</th><th scope="col">Status</th><th scope="col">Diubah (WIB)</th><th scope="col" class="lte-actions-col">Aksi</th></tr></thead>
             <tbody>
             {% for c in pager.rows %}
             <tr class="{% if not c.is_active %}is-soldout{% endif %}">
@@ -27,7 +27,6 @@
                 <td class="tabular-nums">{{ c.map_query or 'Bawaan' }}</td>
                 <td class="num tabular-nums">{{ c.merchant_count }}</td>
                 <td class="num tabular-nums">{{ c.total_items }}</td>
-                <td class="num tabular-nums">{{ c.available_items }}</td>
                 <td class="num tabular-nums">{{ c.min_price | format_rupiah if c.min_price is not none else '-' }}</td>
                 <td>{{ status_badge(c) }}</td>
                 <td class="tabular-nums lte-col-time">{{ c.updated_at | waktu }}</td>
@@ -40,7 +39,7 @@
                     {{ status_buttons('canteen', c, 'kantin', menu=True) }}
                 {% endcall %}</td>
             </tr>
-            {% else %}<tr><td colspan="11" class="muted">Tidak ada kantin yang cocok.</td></tr>
+            {% else %}<tr><td colspan="10" class="muted">Tidak ada kantin yang cocok.</td></tr>
             {% endfor %}
             </tbody>
         </table></div>

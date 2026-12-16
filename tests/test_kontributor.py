@@ -71,14 +71,14 @@ def test_volunteer_cannot_open_history_accounts_or_review(client, admin_app):
 def test_volunteer_edit_waits_for_approval_then_applies(client, admin_app):
     other = volunteer(client, admin_app)
     it = first_item(admin_app)
-    response = _post(other, f"/admin/item/{it['id']}/toggle", version=it["version"])
+    response = _post(other, f"/admin/item/{it['id']}/active", active="0", version=it["version"])
     assert response.status_code == 302 and response.headers["Location"].endswith("/admin/usulan")
-    assert row_of(admin_app, it["id"])["is_available"] == it["is_available"]  # nothing changed yet
+    assert row_of(admin_app, it["id"])["is_active"]  # nothing changed yet
     [p] = pending(admin_app)
     assert p["author"] == "relawan1" and it["name"] in p["summary"]
     assert it["name"] in client.get("/admin/usulan").get_data(as_text=True)
     assert _post(client, f"/admin/usulan/{p['id']}/approve").status_code == 302
-    assert row_of(admin_app, it["id"])["is_available"] == (not it["is_available"])
+    assert not row_of(admin_app, it["id"])["is_active"]
     assert pending(admin_app) == []
     assert "Disetujui" in other.get("/admin/usulan").get_data(as_text=True)
 
@@ -86,18 +86,18 @@ def test_volunteer_edit_waits_for_approval_then_applies(client, admin_app):
 def test_rejected_proposal_changes_nothing_and_keeps_the_note(client, admin_app):
     other = volunteer(client, admin_app)
     it = first_item(admin_app)
-    _post(other, f"/admin/item/{it['id']}/toggle", version=it["version"])
+    _post(other, f"/admin/item/{it['id']}/active", active="0", version=it["version"])
     [p] = pending(admin_app)
     _post(client, f"/admin/usulan/{p['id']}/reject", note="Fotonya belum ada")
-    assert row_of(admin_app, it["id"])["is_available"] == it["is_available"]
+    assert row_of(admin_app, it["id"])["is_active"]
     assert "Fotonya belum ada" in other.get("/admin/usulan?status=").get_data(as_text=True)
 
 
 def test_approving_a_stale_proposal_is_refused(client, admin_app):
     other = volunteer(client, admin_app)
     it = first_item(admin_app)
-    _post(other, f"/admin/item/{it['id']}/toggle", version=it["version"])
-    _post(client, f"/admin/item/{it['id']}/toggle", version=it["version"])  # an editor changed it meanwhile
+    _post(other, f"/admin/item/{it['id']}/active", active="0", version=it["version"])
+    _post(client, f"/admin/item/{it['id']}/active", active="0", version=it["version"])  # an editor changed it meanwhile
     [p] = pending(admin_app)
     page = client.post(f"/admin/usulan/{p['id']}/approve", data={"csrf_token": csrf(client)},
                        follow_redirects=True).get_data(as_text=True)
@@ -112,7 +112,7 @@ def test_volunteer_can_have_at_most_30_pending(client, admin_app):
             conn.execute(proposals.insert(), {"at": datetime.now(timezone.utc), "author": "relawan1",
                                               "status": "pending", "summary": "x", "ops": "[]", "note": ""})
     it = first_item(admin_app)
-    response = _post(other, f"/admin/item/{it['id']}/toggle", version=it["version"])
+    response = _post(other, f"/admin/item/{it['id']}/active", active="0", version=it["version"])
     assert response.status_code == 302 and "/admin/usulan" not in response.headers["Location"]
     assert len(pending(admin_app)) == 30
 
@@ -121,7 +121,7 @@ def test_board_shows_only_volunteers_who_agreed(client, admin_app):
     shown = volunteer(client, admin_app, "relawan1", public_name="Rara FIB")
     hidden = volunteer(client, admin_app, "relawan2")
     it = first_item(admin_app)
-    _post(shown, f"/admin/item/{it['id']}/toggle", version=it["version"])
+    _post(shown, f"/admin/item/{it['id']}/active", active="0", version=it["version"])
     _post(hidden, f"/admin/item/{it['id']}/active", active="0", version=it["version"])
     for p in pending(admin_app):
         _post(client, f"/admin/usulan/{p['id']}/approve")
@@ -172,7 +172,7 @@ def test_stall_delete_proposal_names_its_menus(client, admin_app):
 def test_history_names_the_volunteer_behind_an_approved_change(client, admin_app):
     other = volunteer(client, admin_app)
     it = first_item(admin_app)
-    _post(other, f"/admin/item/{it['id']}/toggle", version=it["version"])
+    _post(other, f"/admin/item/{it['id']}/active", active="0", version=it["version"])
     [p] = pending(admin_app)
     _post(client, f"/admin/usulan/{p['id']}/approve")
     assert "naisya (usulan relawan1)" in client.get("/admin/history").get_data(as_text=True)
@@ -183,7 +183,7 @@ def test_two_new_menus_for_one_stall_can_both_be_approved_and_show_their_price(c
     stall = first_item(admin_app)["merchant_id"]
     for name, price in (("Menu Satu", "12345"), ("Menu Dua", "13000")):
         _post(other, "/admin/item/new", merchant_id=stall, name=name, category="food", price=price,
-              satisfaction_score="50", available="1", calories="")
+              satisfaction_score="50", calories="")
     page = client.get("/admin/usulan").get_data(as_text=True)
     assert "12345" in page and "13000" in page
     for p in pending(admin_app):

@@ -5,7 +5,6 @@
     "canteen_id": "dallas",
     "canteen_name": "Dallas (Di Bawah Lindungan Allah SWT)",
     "faculty": "FMIPA UI",
-    "rating": 4.7,
     "description": "Stan penyetan favorit mahasiswa MIPA di lantai bawah musala. Sambal bawangnya pedas segar dengan porsi nasi hangat.",
     "items": [
       {
@@ -16,8 +15,7 @@
         "satisfaction_score": 89.0,
         "dietary_tags": ["halal", "spicy"],
         "calories": 580,
-        "description": "Nasi hangat dengan ayam goreng crispy dipenyet sambal bawang rawit merah dan lalapan.",
-        "is_available": true
+        "description": "Nasi hangat dengan ayam goreng crispy dipenyet sambal bawang rawit merah dan lalapan."
       },
       {
         "id": "dallas_food_02",
@@ -27,8 +25,7 @@
         "satisfaction_score": 81.0,
         "dietary_tags": ["halal", "non-spicy", "vegetarian"],
         "calories": 440,
-        "description": "Paket hemat anak kos: nasi putih, telur dadar daun bawang, dan tempe orek manis gurih.",
-        "is_available": true
+        "description": "Paket hemat anak kos: nasi putih, telur dadar daun bawang, dan tempe orek manis gurih."
       },
       {
         "id": "dallas_bev_01",
@@ -38,8 +35,7 @@
         "satisfaction_score": 78.0,
         "dietary_tags": ["halal", "non-spicy", "vegetarian"],
         "calories": 120,
-        "description": "Es teh manis melati gelas besar pelepas dahaga habis kelas siang di MIPA.",
-        "is_available": true
+        "description": "Es teh manis melati gelas besar pelepas dahaga habis kelas siang di MIPA."
       },
       {
         "id": "dallas_snack_01",
@@ -49,8 +45,7 @@
         "satisfaction_score": 75.0,
         "dietary_tags": ["halal", "non-spicy", "vegetarian"],
         "calories": 210,
-        "description": "Tahu pong goreng tepung renyah disajikan dengan cabai rawit hijau.",
-        "is_available": true
+        "description": "Tahu pong goreng tepung renyah disajikan dengan cabai rawit hijau."
       }
     ]
   },
@@ -60,7 +55,6 @@
     "canteen_id": "dallas",
     "canteen_name": "Dallas (Di Bawah Lindungan Allah SWT)",
     "faculty": "FMIPA UI",
-    "rating": 4.8,
     "description": "Stan jus buah segar, roti panggang, dan camilan pagi untuk sarapan mahasiswa sebelum kuliah jam 8.",
     "items": [
       {
@@ -71,8 +65,7 @@
         "satisfaction_score": 87.0,
         "dietary_tags": ["halal", "non-spicy", "vegetarian"],
         "calories": 160,
-        "description": "Jus mangga manalagi kental dingin dengan manis alami buah matang.",
-        "is_available": true
+        "description": "Jus mangga manalagi kental dingin dengan manis alami buah matang."
       },
       {
         "id": "dallas_bev_03",
@@ -82,8 +75,7 @@
         "satisfaction_score": 74.0,
         "dietary_tags": ["halal", "non-spicy", "vegetarian"],
         "calories": 45,
-        "description": "Perasan jeruk nipis segar dingin dengan campuran madu ringan.",
-        "is_available": true
+        "description": "Perasan jeruk nipis segar dingin dengan campuran madu ringan."
       },
       {
         "id": "dallas_snack_02",
@@ -93,8 +85,7 @@
         "satisfaction_score": 86.0,
         "dietary_tags": ["halal", "non-spicy", "vegetarian"],
         "calories": 190,
-        "description": "Potongan apel, melon, semangka, dan nata de coco berbalut saus yogurt dan keju parut.",
-        "is_available": true
+        "description": "Potongan apel, melon, semangka, dan nata de coco berbalut saus yogurt dan keju parut."
       },
       {
         "id": "dallas_food_03",
@@ -104,8 +95,7 @@
         "satisfaction_score": 83.0,
         "dietary_tags": ["halal", "non-spicy", "vegetarian"],
         "calories": 310,
-        "description": "Dua tangkup roti panggang mentega isi telur dadar, selada, tomat, dan keju slice.",
-        "is_available": true
+        "description": "Dua tangkup roti panggang mentega isi telur dadar, selada, tomat, dan keju slice."
       }
     ]
   },
@@ -115,7 +105,6 @@
     "canteen_id": "pusgiwa",
     "canteen_name": "Pusgiwa (Pusat Kegiatan Mahasiswa)",
     "faculty": "Pusgiwa UI",
-    "rating": 4.8,
     "description": "Masakan Padang andalan anak organisasi dan UKM UI di Pusgiwa dengan kuah gulai pekat dan porsi mengenyangkan.",
     "items": [
       {
@@ -126,8 +115,7 @@
         "satisfaction_score": 95.0,
         "dietary_tags": ["halal", "spicy"],
         "calories": 720,
-        "description": "Nasi Padang porsi penuh dengan rendang daging empuk, gulai nangka, daun singkong, dan sambal ijo.",
-        "is_available": true
+        "description": "Nasi Padang porsi penuh dengan rendang daging empuk, gulai nangka, daun singkong, dan sambal ijo."
       },
       {
         "id": "pusgiwa_food_02",
@@ -137,8 +125,7 @@
         "satisfaction_score": 90.0,
         "dietary_tags": ["halal", "spicy"],
         "calories": 630,
-        "description": "Nasi putih siram kuah gulai kental dengan ayam gulai dan rebusan daun singkong.",
-        "is_available": true
+        "description": "Nasi putih siram kuah gulai kental dengan ayam gulai dan rebusan daun singkong."
       },
       {
         "id": "pusgiwa_food_03",
@@ -148,8 +135,7 @@
         "satisfaction_score": 84.0,
         "dietary_tags": ["halal", "spicy", "vegetarian"],
         "calories": 490,
-        "description": "Paket hemat anak UKM: nasi porsi kenyang dengan 2 butir telur balado cabe merah.",
-        "is_available": true
+        "description": "Paket hemat anak UKM: nasi porsi kenyang dengan 2 butir telur balado cabe merah."
       },
       {
         "id": "pusgiwa_bev_01",
@@ -159,8 +145,7 @@
         "satisfaction_score": 70.0,
         "dietary_tags": ["halal", "non-spicy", "vegetarian"],
         "calories": 0,
-        "description": "Segelas es teh tawar dingin penetral rasa santan dan sambal Padang.",
-        "is_available": true
+        "description": "Segelas es teh tawar dingin penetral rasa santan dan sambal Padang."
       },
       {
         "id": "pusgiwa_snack_01",
@@ -170,8 +155,7 @@
         "satisfaction_score": 80.0,
         "dietary_tags": ["halal", "spicy"],
         "calories": 180,
-        "description": "Kerupuk kulit jangek renyah disiram kuah gulai hangat.",
-        "is_available": true
+        "description": "Kerupuk kulit jangek renyah disiram kuah gulai hangat."
       }
     ]
   },
@@ -181,7 +165,6 @@
     "canteen_id": "pusgiwa",
     "canteen_name": "Pusgiwa (Pusat Kegiatan Mahasiswa)",
     "faculty": "Pusgiwa UI",
-    "rating": 4.5,
     "description": "Tempat kumpul santai saat rapat kegiatan mahasiswa UI dengan menu kopi susu, Indomie, dan roti bakar.",
     "items": [
       {
@@ -192,8 +175,7 @@
         "satisfaction_score": 85.0,
         "dietary_tags": ["halal", "non-spicy", "vegetarian"],
         "calories": 360,
-        "description": "Roti tawar tebal dibakar mentega berisi meses cokelat dan parutan keju cheddar.",
-        "is_available": true
+        "description": "Roti tawar tebal dibakar mentega berisi meses cokelat dan parutan keju cheddar."
       },
       {
         "id": "pusgiwa_bev_02",
@@ -203,8 +185,7 @@
         "satisfaction_score": 88.0,
         "dietary_tags": ["halal", "non-spicy", "vegetarian"],
         "calories": 180,
-        "description": "Kopi susu dingin manis gula aren teman lembur rapat kepanitiaan.",
-        "is_available": true
+        "description": "Kopi susu dingin manis gula aren teman lembur rapat kepanitiaan."
       },
       {
         "id": "pusgiwa_food_04",
@@ -214,8 +195,7 @@
         "satisfaction_score": 88.0,
         "dietary_tags": ["halal", "spicy"],
         "calories": 590,
-        "description": "Indomie goreng porsi dobel lengkap dengan tumisan kornet, telur ceplok, dan sawi.",
-        "is_available": true
+        "description": "Indomie goreng porsi dobel lengkap dengan tumisan kornet, telur ceplok, dan sawi."
       }
     ]
   },
@@ -225,7 +205,6 @@
     "canteen_id": "takor",
     "canteen_name": "Takor (Taman Korea)",
     "faculty": "FISIP UI",
-    "rating": 4.6,
     "description": "Stan bento cepat saji di area Taman Korea FISIP UI (eks-Balsem) yang ramai saat jam makan siang.",
     "items": [
       {
@@ -236,8 +215,7 @@
         "satisfaction_score": 91.0,
         "dietary_tags": ["halal", "non-spicy"],
         "calories": 610,
-        "description": "Dada ayam goreng tepung roti renyah disiram saus teriyaki manis gurih dan salad kol.",
-        "is_available": true
+        "description": "Dada ayam goreng tepung roti renyah disiram saus teriyaki manis gurih dan salad kol."
       },
       {
         "id": "takor_food_02",
@@ -247,8 +225,7 @@
         "satisfaction_score": 85.0,
         "dietary_tags": ["halal", "spicy"],
         "calories": 480,
-        "description": "Nasi bento dengan telur ceplok renyah disiram kecap bawang gurih dan cabai rawit.",
-        "is_available": true
+        "description": "Nasi bento dengan telur ceplok renyah disiram kecap bawang gurih dan cabai rawit."
       },
       {
         "id": "takor_bev_01",
@@ -258,8 +235,7 @@
         "satisfaction_score": 82.0,
         "dietary_tags": ["halal", "non-spicy", "vegetarian"],
         "calories": 110,
-        "description": "Jeruk peras segar disajikan dingin dengan es batu.",
-        "is_available": true
+        "description": "Jeruk peras segar disajikan dingin dengan es batu."
       },
       {
         "id": "takor_snack_01",
@@ -269,8 +245,7 @@
         "satisfaction_score": 79.0,
         "dietary_tags": ["halal", "non-spicy"],
         "calories": 220,
-        "description": "Olahan ayam giling balut kulit kembang tahu isi telur puyuh.",
-        "is_available": true
+        "description": "Olahan ayam giling balut kulit kembang tahu isi telur puyuh."
       }
     ]
   },
@@ -280,7 +255,6 @@
     "canteen_id": "takor",
     "canteen_name": "Takor (Taman Korea)",
     "faculty": "FISIP UI",
-    "rating": 4.7,
     "description": "Mie ayam rumahan dan bakso urat kuah hangat langganan mahasiswa FISIP di Taman Korea.",
     "items": [
       {
@@ -291,8 +265,7 @@
         "satisfaction_score": 89.0,
         "dietary_tags": ["halal", "non-spicy"],
         "calories": 520,
-        "description": "Mie kenyal dengan topping ayam kecap jamur dan pangsit goreng renyah.",
-        "is_available": true
+        "description": "Mie kenyal dengan topping ayam kecap jamur dan pangsit goreng renyah."
       },
       {
         "id": "takor_food_04",
@@ -302,8 +275,7 @@
         "satisfaction_score": 87.0,
         "dietary_tags": ["halal", "non-spicy"],
         "calories": 410,
-        "description": "Bakso urat sapi dengan kuah kaldu gurih, bihun, dan sayuran.",
-        "is_available": true
+        "description": "Bakso urat sapi dengan kuah kaldu gurih, bihun, dan sayuran."
       },
       {
         "id": "takor_bev_02",
@@ -313,8 +285,7 @@
         "satisfaction_score": 70.0,
         "dietary_tags": ["halal", "non-spicy", "vegetarian"],
         "calories": 0,
-        "description": "Air mineral botol dingin 600ml.",
-        "is_available": true
+        "description": "Air mineral botol dingin 600ml."
       }
     ]
   },
@@ -324,7 +295,6 @@
     "canteen_id": "kansas",
     "canteen_name": "Kansas (Kantin Sastra)",
     "faculty": "FIB UI",
-    "rating": 4.8,
     "description": "Soto Betawi kuah santan gurih di Kantin Sastra FIB UI dengan bangunan atap kerucut ikonik.",
     "items": [
       {
@@ -335,8 +305,7 @@
         "satisfaction_score": 93.0,
         "dietary_tags": ["halal", "non-spicy"],
         "calories": 640,
-        "description": "Soto daging sapi kuah santan rempah lengkap dengan emping dan nasi putih.",
-        "is_available": true
+        "description": "Soto daging sapi kuah santan rempah lengkap dengan emping dan nasi putih."
       },
       {
         "id": "kansas_food_02",
@@ -346,8 +315,7 @@
         "satisfaction_score": 89.0,
         "dietary_tags": ["halal", "non-spicy"],
         "calories": 550,
-        "description": "Suwiran ayam dalam kuah soto santan kuning bersama kentang goreng dan tomat.",
-        "is_available": true
+        "description": "Suwiran ayam dalam kuah soto santan kuning bersama kentang goreng dan tomat."
       },
       {
         "id": "kansas_bev_01",
@@ -357,8 +325,7 @@
         "satisfaction_score": 81.0,
         "dietary_tags": ["halal", "non-spicy", "vegetarian"],
         "calories": 130,
-        "description": "Teh hitam dingin dengan perasan jeruk lemon segar.",
-        "is_available": true
+        "description": "Teh hitam dingin dengan perasan jeruk lemon segar."
       }
     ]
   },
@@ -368,7 +335,6 @@
     "canteen_id": "kansas",
     "canteen_name": "Kansas (Kantin Sastra)",
     "faculty": "FIB UI",
-    "rating": 4.6,
     "description": "Stan jajanan dimsum kukus, lontong sayur, dan gorengan hangat untuk duduk santai di Kansas.",
     "items": [
       {
@@ -379,8 +345,7 @@
         "satisfaction_score": 88.0,
         "dietary_tags": ["halal", "non-spicy"],
         "calories": 280,
-        "description": "Dimsum kukus isi cincangan daging ayam dengan saus cabai asam manis.",
-        "is_available": true
+        "description": "Dimsum kukus isi cincangan daging ayam dengan saus cabai asam manis."
       },
       {
         "id": "kansas_snack_02",
@@ -390,8 +355,7 @@
         "satisfaction_score": 82.0,
         "dietary_tags": ["halal", "non-spicy", "vegetarian"],
         "calories": 260,
-        "description": "Gorengan hangat bakwan sayur dan tempe mendoan dengan sambal kecap.",
-        "is_available": true
+        "description": "Gorengan hangat bakwan sayur dan tempe mendoan dengan sambal kecap."
       },
       {
         "id": "kansas_bev_02",
@@ -401,8 +365,7 @@
         "satisfaction_score": 80.0,
         "dietary_tags": ["halal", "non-spicy", "vegetarian"],
         "calories": 150,
-        "description": "Sari kedelai murni manis segar buatan harian.",
-        "is_available": true
+        "description": "Sari kedelai murni manis segar buatan harian."
       },
       {
         "id": "kansas_food_03",
@@ -412,8 +375,7 @@
         "satisfaction_score": 82.0,
         "dietary_tags": ["halal", "spicy", "vegetarian"],
         "calories": 430,
-        "description": "Lontong kuah sayur labu siam santan gurih pedas dengan tahu cokelat dan kerupuk.",
-        "is_available": true
+        "description": "Lontong kuah sayur labu siam santan gurih pedas dengan tahu cokelat dan kerupuk."
       }
     ]
   },
@@ -423,7 +385,6 @@
     "canteen_id": "texas",
     "canteen_name": "Kantek (Kantin Teknik)",
     "faculty": "FT UI",
-    "rating": 4.7,
     "description": "Stan ayam geprek dan masakan porsi besar di Kantin Teknik UI dekat jembatan Teksas.",
     "items": [
       {
@@ -434,8 +395,7 @@
         "satisfaction_score": 92.0,
         "dietary_tags": ["halal", "spicy"],
         "calories": 630,
-        "description": "Ayam crispy digeprek sambal korek rawit merah dengan porsi nasi melimpah khas anak Teknik.",
-        "is_available": true
+        "description": "Ayam crispy digeprek sambal korek rawit merah dengan porsi nasi melimpah khas anak Teknik."
       },
       {
         "id": "texas_food_02",
@@ -445,8 +405,7 @@
         "satisfaction_score": 94.0,
         "dietary_tags": ["halal", "spicy"],
         "calories": 710,
-        "description": "Bebek ungkep goreng renyah dipadukan sambal ijo rawit segar.",
-        "is_available": true
+        "description": "Bebek ungkep goreng renyah dipadukan sambal ijo rawit segar."
       },
       {
         "id": "texas_bev_01",
@@ -456,8 +415,7 @@
         "satisfaction_score": 78.0,
         "dietary_tags": ["halal", "non-spicy", "vegetarian"],
         "calories": 130,
-        "description": "Teh botol dingin pereda pedas makanan.",
-        "is_available": true
+        "description": "Teh botol dingin pereda pedas makanan."
       },
       {
         "id": "texas_snack_01",
@@ -467,8 +425,7 @@
         "satisfaction_score": 81.0,
         "dietary_tags": ["halal", "spicy", "vegetarian"],
         "calories": 240,
-        "description": "Potongan dadu tahu goreng garing dengan cocolan sambal bawang.",
-        "is_available": true
+        "description": "Potongan dadu tahu goreng garing dengan cocolan sambal bawang."
       },
       {
         "id": "texas_food_03",
@@ -478,8 +435,7 @@
         "satisfaction_score": 80.0,
         "dietary_tags": ["halal", "non-spicy", "vegetarian"],
         "calories": 400,
-        "description": "Nasi putih hangat dengan sayur lodeh kacang panjang, labu, tahu, dan tempe.",
-        "is_available": true
+        "description": "Nasi putih hangat dengan sayur lodeh kacang panjang, labu, tahu, dan tempe."
       }
     ]
   },
@@ -489,7 +445,6 @@
     "canteen_id": "fasilkom",
     "canteen_name": "Kancil (Kantin Pacil) Fasilkom",
     "faculty": "Fasilkom UI",
-    "rating": 4.9,
     "description": "Warung makan andalan mahasiswa Ilmu Komputer di Kancil (Kantin Pacil) Fasilkom UI.",
     "items": [
       {
@@ -500,8 +455,7 @@
         "satisfaction_score": 88.0,
         "dietary_tags": ["halal", "non-spicy", "vegetarian"],
         "calories": 390,
-        "description": "Menu rumahan seimbang dengan tahu tempe bacem manis gurih dan sayur asem segar.",
-        "is_available": true
+        "description": "Menu rumahan seimbang dengan tahu tempe bacem manis gurih dan sayur asem segar."
       },
       {
         "id": "fasilkom_food_02",
@@ -511,8 +465,7 @@
         "satisfaction_score": 92.0,
         "dietary_tags": ["halal", "spicy"],
         "calories": 580,
-        "description": "Chicken katsu renyah di atas nasi hangat dengan topping sambal matah iris segar.",
-        "is_available": true
+        "description": "Chicken katsu renyah di atas nasi hangat dengan topping sambal matah iris segar."
       },
       {
         "id": "fasilkom_bev_01",
@@ -522,8 +475,7 @@
         "satisfaction_score": 94.0,
         "dietary_tags": ["halal", "non-spicy", "vegetarian"],
         "calories": 270,
-        "description": "Alpukat mentega kocok lembut dengan es serut dan sirup gula aren.",
-        "is_available": true
+        "description": "Alpukat mentega kocok lembut dengan es serut dan sirup gula aren."
       },
       {
         "id": "fasilkom_snack_01",
@@ -533,8 +485,7 @@
         "satisfaction_score": 84.0,
         "dietary_tags": ["halal", "non-spicy", "vegetarian"],
         "calories": 190,
-        "description": "Jamur tiram goreng tepung gurih renyah untuk teman belajar di Kancil.",
-        "is_available": true
+        "description": "Jamur tiram goreng tepung gurih renyah untuk teman belajar di Kancil."
       },
       {
         "id": "fasilkom_bev_02",
@@ -544,8 +495,7 @@
         "satisfaction_score": 86.0,
         "dietary_tags": ["halal", "non-spicy", "vegetarian"],
         "calories": 170,
-        "description": "Es teh hijau susu dingin manis seimbang.",
-        "is_available": true
+        "description": "Es teh hijau susu dingin manis seimbang."
       },
       {
         "id": "fasilkom_food_03",
@@ -555,8 +505,7 @@
         "satisfaction_score": 93.0,
         "dietary_tags": ["halal", "non-spicy"],
         "calories": 510,
-        "description": "Fillet ikan dori panggang saus teriyaki dengan tumis brokoli wortel.",
-        "is_available": false
+        "description": "Fillet ikan dori panggang saus teriyaki dengan tumis brokoli wortel."
       }
     ]
   },
@@ -566,7 +515,6 @@
     "canteen_id": "fasilkom_baru",
     "canteen_name": "Kancil (Kantin Fasilkom Baru)",
     "faculty": "Fasilkom UI",
-    "rating": 4.9,
     "description": "Spesialis ayam goreng tulang lunak yang empuk sampai ke tulang. Pilih nasi liwet, rempah, atau putih, lengkap dengan tempe dan tahu.",
     "items": [
       {
@@ -577,8 +525,7 @@
         "satisfaction_score": 95.0,
         "dietary_tags": ["halal", "high-protein", "dairy-free"],
         "calories": 650,
-        "description": "Ayam goreng dengan kombinasi nasi liwet gurih beraroma rempah dan santan.",
-        "is_available": true
+        "description": "Ayam goreng dengan kombinasi nasi liwet gurih beraroma rempah dan santan."
       },
       {
         "id": "pacil_food_02",
@@ -588,8 +535,7 @@
         "satisfaction_score": 92.0,
         "dietary_tags": ["halal", "high-protein", "dairy-free"],
         "calories": 600,
-        "description": "Ayam goreng dengan nasi yang berempah.",
-        "is_available": true
+        "description": "Ayam goreng dengan nasi yang berempah."
       },
       {
         "id": "pacil_food_03",
@@ -599,8 +545,7 @@
         "satisfaction_score": 94.0,
         "dietary_tags": ["halal", "high-protein", "dairy-free"],
         "calories": 550,
-        "description": "Ayam goreng yang disajikan dengan nasi biasa yang hangat.",
-        "is_available": true
+        "description": "Ayam goreng yang disajikan dengan nasi biasa yang hangat."
       },
       {
         "id": "pacil_snack_01",
@@ -610,8 +555,7 @@
         "satisfaction_score": 80.0,
         "dietary_tags": ["halal", "vegetarian", "gluten-free"],
         "calories": 150,
-        "description": "Tempe goreng renyah di luar, lembut di dalam.",
-        "is_available": true
+        "description": "Tempe goreng renyah di luar, lembut di dalam."
       },
       {
         "id": "pacil_snack_02",
@@ -621,8 +565,7 @@
         "satisfaction_score": 86.0,
         "dietary_tags": ["halal", "vegetarian", "gluten-free"],
         "calories": 120,
-        "description": "Tahu goreng dengan tekstur lembut yang menyerap pada bumbu.",
-        "is_available": true
+        "description": "Tahu goreng dengan tekstur lembut yang menyerap pada bumbu."
       }
     ]
   },
@@ -632,7 +575,6 @@
     "canteen_id": "fasilkom_baru",
     "canteen_name": "Kancil (Kantin Fasilkom Baru)",
     "faculty": "Fasilkom UI",
-    "rating": 4.9,
     "description": "Aneka makanan cepat saji! Satu tempat, dengan banyak pilihan.",
     "items": [
       {
@@ -643,8 +585,7 @@
         "satisfaction_score": 95.0,
         "dietary_tags": ["halal", "high-protein"],
         "calories": 550,
-        "description": "Burger dengan patty ayam gurih.",
-        "is_available": true
+        "description": "Burger dengan patty ayam gurih."
       },
       {
         "id": "pacil_food_05",
@@ -654,8 +595,7 @@
         "satisfaction_score": 92.0,
         "dietary_tags": ["halal", "high-protein"],
         "calories": 600,
-        "description": "Burger dengan patty daging sapi juicy.",
-        "is_available": true
+        "description": "Burger dengan patty daging sapi juicy."
       },
       {
         "id": "pacil_food_06",
@@ -665,8 +605,7 @@
         "satisfaction_score": 94.0,
         "dietary_tags": ["halal", "high-protein"],
         "calories": 600,
-        "description": "Kebab klasik berisi daging panggang, sayuran, dan saus.",
-        "is_available": true
+        "description": "Kebab klasik berisi daging panggang, sayuran, dan saus."
       },
       {
         "id": "pacil_snack_03",
@@ -676,8 +615,7 @@
         "satisfaction_score": 86.0,
         "dietary_tags": ["halal", "non-spicy", "vegetarian"],
         "calories": 350,
-        "description": "Aneka gorengan yang gurih dan renyah.",
-        "is_available": true
+        "description": "Aneka gorengan yang gurih dan renyah."
       },
       {
         "id": "pacil_food_07",
@@ -687,8 +625,7 @@
         "satisfaction_score": 86.0,
         "dietary_tags": ["halal", "contains-gluten"],
         "calories": 350,
-        "description": "Pasta dengan beraneka ragam.",
-        "is_available": true
+        "description": "Pasta dengan beraneka ragam."
       },
       {
         "id": "pacil_food_08",
@@ -698,8 +635,7 @@
         "satisfaction_score": 86.0,
         "dietary_tags": ["halal", "non-spicy", "vegetarian"],
         "calories": 600,
-        "description": "Pizza dengan roti lembut, saus, keju, dan topping pilihan.",
-        "is_available": true
+        "description": "Pizza dengan roti lembut, saus, keju, dan topping pilihan."
       },
       {
         "id": "pacil_snack_04",
@@ -709,8 +645,7 @@
         "satisfaction_score": 86.0,
         "dietary_tags": ["halal", "non-spicy", "vegetarian"],
         "calories": 400,
-        "description": "Dimsum lembut disiram saus mentai creamy yang gurih.",
-        "is_available": true
+        "description": "Dimsum lembut disiram saus mentai creamy yang gurih."
       },
       {
         "id": "pacil_snack_05",
@@ -720,8 +655,7 @@
         "satisfaction_score": 86.0,
         "dietary_tags": ["halal", "contains-gluten", "vegetarian"],
         "calories": 400,
-        "description": "Roti maryam berlapis, lembut dan gurih.",
-        "is_available": true
+        "description": "Roti maryam berlapis, lembut dan gurih."
       }
     ]
   }

@@ -70,7 +70,6 @@ class MenuItem:
         faculty: Faculty or campus zone (e.g. 'RIK UI', 'Fasilkom UI').
         calories: Optional estimated caloric content in kcal.
         description: Informative description of the item.
-        is_available: Operational availability status (default True).
     """
     id: str
     name: str
@@ -84,7 +83,6 @@ class MenuItem:
     faculty: str
     calories: Optional[int] = None
     description: str = ""
-    is_available: bool = True
 
     def __post_init__(self) -> None:
         """Enforces type and value invariants for frozen MenuItem."""
@@ -121,7 +119,6 @@ class MenuItem:
             "faculty": self.faculty,
             "calories": self.calories,
             "description": self.description,
-            "is_available": self.is_available,
         }
 
 
@@ -135,7 +132,6 @@ class Merchant:
         canteen_id: Unique slug for the canteen.
         canteen_name: Display name of the canteen.
         faculty: Faculty or zone associated with the canteen.
-        rating: Customer rating between 0.0 and 5.0.
         items: List of MenuItem objects offered by this merchant.
         description: Brief description of the merchant stall and specialties.
         checked_at: Optional ISO date (YYYY-MM-DD) when the stall data was last checked.
@@ -145,7 +141,6 @@ class Merchant:
     canteen_id: str
     canteen_name: str
     faculty: str
-    rating: float
     items: List[MenuItem] = field(default_factory=list)
     description: str = ""
     checked_at: Optional[str] = None
@@ -214,7 +209,6 @@ def parse_merchants(data: Any, strict: bool = True) -> List[Merchant]:
         m_name = m_dict.get("name")
         canteen_name = m_dict.get("canteen_name")
         faculty = m_dict.get("faculty")
-        rating_raw = m_dict.get("rating")
         items_raw = m_dict.get("items")
         canteen_id = m_dict.get("canteen_id")
         description = m_dict.get("description", "")
@@ -245,11 +239,6 @@ def parse_merchants(data: Any, strict: bool = True) -> List[Merchant]:
         if not canteen_id:
             canteen_id = canteen_name.lower().replace(" ", "_")
 
-        if rating_raw is None or not isinstance(rating_raw, (int, float)) or isinstance(rating_raw, bool):
-            raise DataValidationError(f"Merchant '{m_name}' missing valid numeric 'rating'")
-        rating = float(rating_raw)
-        if not (0.0 <= rating <= 5.0):
-            raise DataValidationError(f"Merchant '{m_name}' rating {rating} outside valid range [0.0, 5.0]")
 
         if items_raw is None or not isinstance(items_raw, list):
             raise DataValidationError(f"Merchant '{m_name}' missing 'items' list")
@@ -269,7 +258,6 @@ def parse_merchants(data: Any, strict: bool = True) -> List[Merchant]:
             dietary_raw = it_dict.get("dietary_tags", [])
             calories_raw = it_dict.get("calories")
             it_desc = it_dict.get("description", "")
-            is_available = it_dict.get("is_available", True)
 
             if not it_id or not isinstance(it_id, str):
                 raise DataValidationError(f"Item {it_idx} in merchant '{m_name}' missing valid 'id'")
@@ -330,7 +318,6 @@ def parse_merchants(data: Any, strict: bool = True) -> List[Merchant]:
                 faculty=it_dict.get("faculty") or faculty,
                 calories=calories,
                 description=str(it_desc),
-                is_available=bool(is_available),
             )
             parsed_items.append(menu_item)
 
@@ -340,7 +327,6 @@ def parse_merchants(data: Any, strict: bool = True) -> List[Merchant]:
             canteen_id=canteen_id,
             canteen_name=canteen_name,
             faculty=faculty,
-            rating=rating,
             items=parsed_items,
             description=str(description),
             checked_at=checked_at,
@@ -351,12 +337,11 @@ def parse_merchants(data: Any, strict: bool = True) -> List[Merchant]:
     return merchants
 
 
-def extract_all_items(merchants: List[Merchant], only_available: bool = True) -> List[MenuItem]:
+def extract_all_items(merchants: List[Merchant]) -> List[MenuItem]:
     """Extracts and flattens all menu items from a collection of merchants.
     
     Args:
         merchants: List of Merchant objects.
-        only_available: If True, only returns items where is_available is True.
         
     Returns:
         List of MenuItem objects.
@@ -364,8 +349,7 @@ def extract_all_items(merchants: List[Merchant], only_available: bool = True) ->
     items: List[MenuItem] = []
     for merchant in merchants:
         for item in merchant.items:
-            if not only_available or item.is_available:
-                items.append(item)
+            items.append(item)
     return items
 
 
