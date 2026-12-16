@@ -31,8 +31,9 @@ Kontributor:
 
 from dataclasses import dataclass
 from functools import reduce
+import heapq
 import math
-from typing import Any, Dict, List, Optional, Set, Tuple, Union
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 from core.loader import (
     Category,
@@ -322,70 +323,81 @@ def recommend_meals(
     pool_has_bevs = any(_is_beverage(it) for it in filtered_items)
 
     # 4. Generate candidate meal combinations per canteen
-    raw_candidates: List[Tuple[MenuItem, ...]] = []
+    def candidates():
+        for _, c_items in canteen_groups.items():
+            foods = [it for it in c_items if _is_food(it)]
+            bevs = [it for it in c_items if _is_beverage(it)]
+            snacks = [it for it in c_items if _is_snack(it)]
 
-    for _, c_items in canteen_groups.items():
-        foods = [it for it in c_items if _is_food(it)]
-        bevs = [it for it in c_items if _is_beverage(it)]
-        snacks = [it for it in c_items if _is_snack(it)]
+            if require_combo:
+                if foods and bevs:
+                    # Standard combo: 1 Food + 1 Beverage
+                    for f in foods:
+                        for b in bevs:
+                            yield (f, b)
+                    # Deluxe combo: 1 Food + 1 Beverage + 1 Snack
+                    for f in foods:
+                        for b in bevs:
+                            for s in snacks:
+                                yield (f, b, s)
+                elif foods and not pool_has_bevs:
+                    # Graceful fallback: solo food when no beverages exist in the entire filtered pool
+                    for f in foods:
+                        yield (f,)
+                elif bevs and not pool_has_foods:
+                    # Graceful fallback: solo drink when no foods exist in the entire filtered pool
+                    for b in bevs:
+                        yield (b,)
+                elif not pool_has_foods and not pool_has_bevs:
+                    for s in snacks:
+                        yield (s,)
+            else:
+                # Flexible combinations (require_combo=False)
+                if foods and bevs:
+                    for f in foods:
+                        for b in bevs:
+                            yield (f, b)
+                if snacks and bevs:
+                    # Quick study break: 1 Snack + 1 Beverage
+                    for s in snacks:
+                        for b in bevs:
+                            yield (s, b)
+                if foods and bevs and snacks:
+                    for f in foods:
+                        for b in bevs:
+                            for s in snacks:
+                                yield (f, b, s)
+                # Solo items
+                for it in c_items:
+                    yield (it,)
+                # Gabungan jajan paling memuaskan di kantin ini: knapsack 0/1 (pemrograman dinamis)
+                # atas camilan dan minuman saja, supaya "jajan" tidak berisi beberapa porsi nasi
+                best_set, _, _ = knapsack_01_dp(snacks + bevs, budget)
+                # A snack and drink pair is already listed above
+                pair = len(best_set) == 2 and {x.category for x in best_set} == {Category.SNACK, Category.BEVERAGE}
+                if len(best_set) > 1 and not pair:
+                    yield tuple(best_set)
 
-        if require_combo:
-            if foods and bevs:
-                # Standard combo: 1 Food + 1 Beverage
-                for f in foods:
-                    for b in bevs:
-                        raw_candidates.append((f, b))
-                # Deluxe combo: 1 Food + 1 Beverage + 1 Snack
-                for f in foods:
-                    for b in bevs:
-                        for s in snacks:
-                            raw_candidates.append((f, b, s))
-            elif foods and not pool_has_bevs:
-                # Graceful fallback: solo food when no beverages exist in the entire filtered pool
-                for f in foods:
-                    raw_candidates.append((f,))
-            elif bevs and not pool_has_foods:
-                # Graceful fallback: solo drink when no foods exist in the entire filtered pool
-                for b in bevs:
-                    raw_candidates.append((b,))
-            elif not pool_has_foods and not pool_has_bevs:
-                for s in snacks:
-                    raw_candidates.append((s,))
-        else:
-            # Flexible combinations (require_combo=False)
-            if foods and bevs:
-                for f in foods:
-                    for b in bevs:
-                        raw_candidates.append((f, b))
-            if snacks and bevs:
-                # Quick study break: 1 Snack + 1 Beverage
-                for s in snacks:
-                    for b in bevs:
-                        raw_candidates.append((s, b))
-            if foods and bevs and snacks:
-                for f in foods:
-                    for b in bevs:
-                        for s in snacks:
-                            raw_candidates.append((f, b, s))
-            # Solo items
-            for it in c_items:
-                raw_candidates.append((it,))
-            # Gabungan jajan paling memuaskan di kantin ini: knapsack 0/1 (pemrograman dinamis)
-            # atas camilan dan minuman saja, supaya "jajan" tidak berisi beberapa porsi nasi
-            best_set, _, _ = knapsack_01_dp(snacks + bevs, budget)
-            if len(best_set) > 1:
-                raw_candidates.append(tuple(best_set))
+    # Ranked while generated: a big canteen has hundreds of thousands of combos, only top_k are kept
+    cheapest_combo_price = None
+    exact = []
 
-    # Deduplicate candidate tuples using sorted item ID signatures
-    unique_candidates: List[Tuple[MenuItem, ...]] = []
-    seen_combos: Set[Tuple[str, ...]] = set()
-    for cand in raw_candidates:
-        sig = tuple(sorted(it.id for it in cand))
-        if sig not in seen_combos:
-            seen_combos.add(sig)
-            unique_candidates.append(cand)
+    def affordable():
+        nonlocal cheapest_combo_price
+        for cand in candidates():
+            cost = sum(it.price for it in cand)
+            if cheapest_combo_price is None or cost < cheapest_combo_price:
+                cheapest_combo_price = cost
+            if cost <= budget:
+                satisfaction = round(sum(it.satisfaction_score for it in cand), 2)
+                key = (-satisfaction, cost, tuple(sorted(it.id for it in cand)), cand)
+                if cost == budget:
+                    exact.append(key)
+                yield key
 
-    if not unique_candidates:
+    top = heapq.nsmallest(top_k, affordable())
+
+    if cheapest_combo_price is None:
         return RecommendationResult(
             status="NO_MATCHING_ITEMS",
             budget=budget,
@@ -394,9 +406,6 @@ def recommend_meals(
             deficit=0,
             message="Tidak dapat membentuk kombinasi menu yang valid.",
         )
-
-    # 5. Determine cheapest viable combination and evaluate budget deficit
-    cheapest_combo_price = min(sum(it.price for it in cand) for cand in unique_candidates)
 
     if budget < cheapest_combo_price:
         deficit = cheapest_combo_price - budget
@@ -425,58 +434,25 @@ def recommend_meals(
         )
 
     # 6. Filter affordable candidates and instantiate MealCombination objects
-    affordable_combos: List[MealCombination] = []
-    for cand in unique_candidates:
-        cost = sum(it.price for it in cand)
-        if cost <= budget:
-            items_list = list(cand)
-            sat = round(sum(it.satisfaction_score for it in items_list), 2)
-            c_names = sorted(list({it.canteen_name for it in items_list}))
-            combo_obj = MealCombination(
-                items=items_list,
-                total_cost=cost,
-                budget_limit=budget,
-                budget_remaining=budget - cost,
-                total_satisfaction=sat,
-                is_exact_match=(cost == budget),
-                canteen_names=c_names,
-                package_type="combo",
-            )
-            affordable_combos.append(combo_obj)
+    # One more exact-price package takes the last place, so "pas" combos are always shown
+    extra = min((key for key in exact if key not in top), default=None)
+    if extra:
+        top = sorted(top[:top_k - 1] + [extra])
 
-    # 7. Multi-criteria ranking:
-    # Primary: satisfaction descending, Secondary: cost ascending, Tertiary: deterministic item IDs
-    affordable_combos.sort(
-        key=lambda c: (-c.total_satisfaction, c.total_cost, tuple(sorted(it.id for it in c.items)))
-    )
+    final_recs = [
+        MealCombination(
+            items=list(cand),
+            total_cost=cost,
+            budget_limit=budget,
+            budget_remaining=budget - cost,
+            total_satisfaction=-negative_sat,
+            is_exact_match=(cost == budget),
+            canteen_names=sorted({it.canteen_name for it in cand}),
+            package_type="combo",
+        )
+        for negative_sat, cost, _, cand in top
+    ]
 
-    # Guarantee exact match combinations are present in the final pool if any exist
-    exact_matches = [c for c in affordable_combos if c.is_exact_match]
-    selected_pool: List[MealCombination] = list(affordable_combos[:top_k])
-    selected_sigs: Set[Tuple[str, ...]] = {
-        tuple(sorted(it.id for it in c.items)) for c in selected_pool
-    }
-
-    if exact_matches:
-        for em in exact_matches:
-            em_sig = tuple(sorted(it.id for it in em.items))
-            if em_sig not in selected_sigs:
-                if len(selected_pool) >= top_k:
-                    # Replace the lowest satisfaction candidate in the pool
-                    selected_pool[-1] = em
-                else:
-                    selected_pool.append(em)
-                selected_sigs.add(em_sig)
-                break
-
-    # Re-sort final pool to strictly maintain non-increasing satisfaction order
-    selected_pool.sort(
-        key=lambda c: (-c.total_satisfaction, c.total_cost, tuple(sorted(it.id for it in c.items)))
-    )
-    final_recs = selected_pool[:top_k]
-
-    # 8. Label paket: peringkat pertama paling kenyang; "hemat" hanya untuk paket yang
-    # benar-benar lebih murah dari paket pertama, supaya labelnya tidak bohong
     for combo in final_recs:
         combo.package_type = "combo"
     if final_recs:

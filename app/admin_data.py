@@ -466,7 +466,10 @@ def proposals_list():
         rows = [dict(r) for r in conn.execute(query).mappings()]
         pager = paginate(rows)
         for p in pager["rows"]:
-            p["changes"] = _changes(conn, json.loads(p["ops"])) if p["status"] == "pending" else []
+            ops = json.loads(p["ops"]) if p["status"] == "pending" else []
+            p["changes"] = _changes(conn, ops)
+            if any(op[:2] == ["remove", "merchants"] for op in ops):
+                p["summary"] = _summary(conn, ops)  # menus added since it was sent go too
     return render_template("admin/proposals.html", pager=pager, reviewer=reviewer, status=status,
                            max_pending=MAX_PENDING)
 

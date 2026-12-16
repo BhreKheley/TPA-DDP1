@@ -188,7 +188,7 @@ def login():
             if ok:
                 conn.execute(sa_update(admins).where(admins.c.username == name)
                              .values(last_login_at=datetime.now(timezone.utc)))
-                clear_failed_logins(conn, ip)
+                clear_failed_logins(conn, ip, name)
                 mark = _pw_mark(account)
     if blocked:
         return render_template("admin/login.html", error="Terlalu banyak percobaan. Coba lagi 15 menit lagi."), 429

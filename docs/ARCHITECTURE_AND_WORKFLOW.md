@@ -211,7 +211,7 @@ Tim ingin menambah data seluruh kantin UI lewat halaman admin, dan Vercel tidak 
 | Dua admin menyimpan bersamaan | Setiap baris punya nomor versi. Form yang dibuka sebelum admin lain menyimpan ditolak dengan pesan, tidak menimpa |
 | Riwayat | Setiap perubahan dicatat di `audit_log` (siapa, kapan, sebelum dan sesudah) dan bisa dibatalkan selama barisnya belum diubah lagi |
 | Data baru terlihat | Setiap instance membaca ulang data paling lama 30 detik sekali |
-| Pertama kali tersambung | Tabel dibuat, lalu diisi dari baris terbaru tabel lama `data_versions` kalau ada, atau dari `data/merchants.json` |
+| Pertama kali tersambung | Tabel dibuat, lalu diisi dari `data/merchants.json` |
 
 ```mermaid
 flowchart LR
