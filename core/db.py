@@ -84,7 +84,7 @@ admins = Table(
     "admins", metadata,
     Column("username", String(60), primary_key=True),
     Column("password_hash", Text, nullable=False),
-    Column("role", String(10), nullable=False),
+    Column("role", String(20), nullable=False),
     Column("is_active", Boolean, nullable=False, default=True),
     Column("created_at", DateTime(timezone=True), nullable=False, default=_now),
     Column("last_login_at", DateTime(timezone=True)),
@@ -179,8 +179,11 @@ class SqlStore:
 
 
 def _migrate(conn, is_sqlite: bool) -> None:
-    """create_all never alters a table that exists: add the volunteer columns to an older admins table."""
-    have = {c["name"] for c in inspect(conn).get_columns("admins")}
+    """create_all never alters a table that exists: bring an older admins table up to date."""
+    have = {c["name"]: c["type"] for c in inspect(conn).get_columns("admins")}
+    # "kontributor" is 11 letters; the first tables allowed 10. SQLite never enforces the length.
+    if not is_sqlite and (have["role"].length or 0) < 20:
+        conn.execute(text("ALTER TABLE admins ALTER COLUMN role TYPE VARCHAR(20)"))
     if "public_name" in have:
         return
     conn.execute(text("ALTER TABLE admins ADD COLUMN must_change_password BOOLEAN NOT NULL DEFAULT false"))

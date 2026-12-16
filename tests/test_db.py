@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy import delete, text, update
 from sqlalchemy.exc import IntegrityError
 
-from core.db import SqlStore, canteens, items
+from core.db import SqlStore, canteens, items, proposals
 from core.loader import parse_merchants
 
 REAL_DATA = Path(__file__).resolve().parent.parent / "data" / "merchants.json"
@@ -132,3 +132,14 @@ def test_first_requests_at_once_set_up_the_tables_once(tmp_path):
         t.join()
     assert errors == []
     assert len(store.latest()) == len(json.loads(REAL_DATA.read_text(encoding="utf-8")))
+
+
+def test_every_fixed_value_fits_its_column():
+    """SQLite ignores VARCHAR lengths but Postgres refuses the row, so check them here."""
+    from app.admin import ACTIONS, CATEGORIES, ENTITIES, ROLES
+    from core.db import admins, audit_log, items, proposals
+
+    for column, values in [(admins.c.role, dict(ROLES)), (items.c.category, dict(CATEGORIES)),
+                           (audit_log.c.action, ACTIONS), (audit_log.c.entity, ENTITIES),
+                           (proposals.c.status, ["pending", "approved", "rejected"])]:
+        assert max(map(len, values)) <= column.type.length, column
