@@ -214,3 +214,22 @@ def test_login_attempt_is_recorded_before_the_password_is_checked(client, admin_
     monkeypatch.setattr(admin_module, "check_password_hash", spy)
     login(client)
     assert seen == [1]
+
+
+def test_volunteer_login_does_not_reset_guesses_against_the_owner(client, admin_app):
+    volunteer(client, admin_app)
+
+    def guess(name, password):
+        return login(admin_app.test_client(), name, password).status_code
+
+    codes = []
+    for _ in range(3):
+        codes += [guess("naisya", "salah-salah-salah") for _ in range(4)]
+        guess("relawan1", NEW)
+    assert 429 in codes
+
+
+def test_volunteer_dashboard_has_no_history(client, admin_app):
+    other = volunteer(client, admin_app)
+    assert "Perubahan terakhir" not in other.get("/admin").get_data(as_text=True)
+    assert "Perubahan terakhir" in client.get("/admin").get_data(as_text=True)

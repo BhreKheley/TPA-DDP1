@@ -123,7 +123,6 @@ Buka `http://127.0.0.1:5000`. Di Windows bisa juga klik dua kali `start.bat`.
 
 ```bash
 pytest                                   # semua tes
-python tests/e2e/run_e2e.py              # hanya tes ujung ke ujung
 flake8 . --select=E9,F63,F7,F82          # galat sintaks dan nama yang tidak dikenal
 python scripts/build_pandu.py --check    # gambar Pandu di repo sama dengan skrip
 ```
@@ -178,7 +177,7 @@ Tim mengurus kantin, stan, menu, harga, status habis, dan akun admin di `/admin`
    python -c "from werkzeug.security import generate_password_hash as g; import getpass; print(g(getpass.getpass('Password: ')))"
    ```
 
-3. Redeploy. Kunjungan pertama membuat tabel dan mengisinya dari baris terbaru tabel lama `data_versions` kalau ada (jadi perubahan admin sebelumnya ikut pindah), atau dari `data/merchants.json`.
+3. Redeploy. Kunjungan pertama membuat tabel dan mengisinya dari `data/merchants.json`.
 
 > [!IMPORTANT]
 > Connection string dan `SECRET_KEY` hanya disimpan di Environment Variables Vercel, tidak pernah di repo.

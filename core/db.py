@@ -169,7 +169,7 @@ class SqlStore:
                     metadata.create_all(conn)
                     _migrate(conn, self.is_sqlite)
                     if conn.execute(select(canteens.c.id).limit(1)).first() is None:
-                        seed(conn, _seed_data(conn, self.seed_path))
+                        seed(conn, json.loads(self.seed_path.read_text(encoding="utf-8")))
                 self._ready = True
         return self.engine.begin()
 
@@ -190,15 +190,6 @@ def _migrate(conn, is_sqlite: bool) -> None:
     if not is_sqlite:  # shortcut: an old laptop SQLite file keeps the two-role check; delete it to get the new one
         conn.execute(text("ALTER TABLE admins DROP CONSTRAINT IF EXISTS admin_role"))
         conn.execute(text(f"ALTER TABLE admins ADD CONSTRAINT admin_role CHECK ({ROLE_CHECK})"))
-
-
-def _seed_data(conn, seed_path: Path) -> Dataset:
-    """Newest data_versions row when the old JSON store was used (so production edits carry over), else the file."""
-    if inspect(conn).has_table("data_versions"):
-        row = conn.execute(text("select data from data_versions order by id desc limit 1")).first()
-        if row is not None:
-            return row[0] if isinstance(row[0], list) else json.loads(row[0])
-    return json.loads(seed_path.read_text(encoding="utf-8"))
 
 
 def seed(conn, data: Dataset) -> None:
@@ -464,8 +455,9 @@ def record_failed_login(conn, username: str, ip: str) -> None:
     conn.execute(sa_delete(login_attempts).where(login_attempts.c.at < _now() - timedelta(days=1)))
 
 
-def clear_failed_logins(conn, ip: str) -> None:
-    conn.execute(sa_delete(login_attempts).where(login_attempts.c.ip == ip))
+def clear_failed_logins(conn, ip: str, username: str) -> None:
+    """Only this name's: otherwise any account could reset the count while guessing another's password."""
+    conn.execute(sa_delete(login_attempts).where(login_attempts.c.ip == ip, login_attempts.c.username == username))
 
 
 def volunteer_board(conn, limit: int = 50) -> List[Dict[str, Any]]:

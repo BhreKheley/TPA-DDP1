@@ -23,21 +23,6 @@ def test_seed_from_json_gives_the_same_public_data(store):
     assert parse_merchants(store.latest()) == parse_merchants(expected)
 
 
-def test_seed_prefers_latest_data_versions_row(tmp_path):
-    url = f"sqlite:///{tmp_path / 'old.db'}"
-    data = json.loads(REAL_DATA.read_text(encoding="utf-8"))
-    newer = json.loads(json.dumps(data))
-    newer[0]["name"] = "Dari Produksi"
-    newer[0]["map_query"] = "-6.36,106.82"
-    seeded = SqlStore(url, REAL_DATA)
-    with seeded.engine.begin() as conn:
-        conn.execute(text("create table data_versions (id integer primary key, data text)"))
-        conn.execute(text("insert into data_versions (id, data) values (1, :a), (2, :b)"),
-                     {"a": json.dumps(data), "b": json.dumps(newer)})
-    public = SqlStore(url, REAL_DATA).latest()
-    assert public[0]["name"] == "Dari Produksi" and public[0]["map_query"] == "-6.36,106.82"
-
-
 def test_inactive_canteen_hides_its_stalls_and_inactive_item_is_gone(store):
     store.latest()
     with store.engine.begin() as conn:
