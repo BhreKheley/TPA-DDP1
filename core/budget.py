@@ -273,9 +273,9 @@ def recommend_meals(
         )
 
     if isinstance(merchants_or_items[0], Merchant):
-        all_items = extract_all_items(merchants_or_items, only_available=True)
+        all_items = extract_all_items(merchants_or_items)
     else:
-        all_items = [it for it in merchants_or_items if getattr(it, "is_available", True)]
+        all_items = list(merchants_or_items)
 
     # 2. Filter items by canteen and dietary tags
     clean_canteen = canteen_filter.strip() if canteen_filter and canteen_filter.strip() else None

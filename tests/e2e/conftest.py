@@ -28,7 +28,6 @@ SAMPLE_MERCHANTS_DICT: Dict[str, Any] = {
             "canteen_id": "dallas",
             "canteen_name": "Dallas",
             "faculty": "Fisip",
-            "rating": 4.7,
             "description": "Ayam geprek pedas gurih khas anak Fisip",
             "items": [
                 {
@@ -40,7 +39,6 @@ SAMPLE_MERCHANTS_DICT: Dict[str, Any] = {
                     "dietary_tags": ["halal", "pedas"],
                     "calories": 650,
                     "description": "Nasi putih hangat dengan ayam geprek sambal bawang",
-                    "is_available": True,
                 },
                 {
                     "id": "item_dallas_02",
@@ -51,7 +49,6 @@ SAMPLE_MERCHANTS_DICT: Dict[str, Any] = {
                     "dietary_tags": ["halal", "vegetarian"],
                     "calories": 120,
                     "description": "Es teh manis segar ukuran jumbo",
-                    "is_available": True,
                 },
                 {
                     "id": "item_dallas_03",
@@ -62,7 +59,6 @@ SAMPLE_MERCHANTS_DICT: Dict[str, Any] = {
                     "dietary_tags": ["halal", "vegetarian"],
                     "calories": 250,
                     "description": "Tempe mendoan hangat dengan kecap rawit",
-                    "is_available": True,
                 },
                 {
                     "id": "item_dallas_04",
@@ -73,7 +69,6 @@ SAMPLE_MERCHANTS_DICT: Dict[str, Any] = {
                     "dietary_tags": ["halal"],
                     "calories": 450,
                     "description": "Nasi telur dadar krispi murah meriah",
-                    "is_available": False,
                 },
             ],
         },
@@ -83,7 +78,6 @@ SAMPLE_MERCHANTS_DICT: Dict[str, Any] = {
             "canteen_id": "takor",
             "canteen_name": "Takor",
             "faculty": "FEB",
-            "rating": 4.5,
             "description": "Menu hemat lezat favorit anak ekonomi",
             "items": [
                 {
@@ -95,7 +89,6 @@ SAMPLE_MERCHANTS_DICT: Dict[str, Any] = {
                     "dietary_tags": ["halal"],
                     "calories": 500,
                     "description": "Nasi dengan telur mata sapi disiram kecap bumbu",
-                    "is_available": True,
                 },
                 {
                     "id": "item_takor_02",
@@ -106,7 +99,6 @@ SAMPLE_MERCHANTS_DICT: Dict[str, Any] = {
                     "dietary_tags": ["halal", "vegetarian"],
                     "calories": 110,
                     "description": "Jeruk peras asli dengan es",
-                    "is_available": True,
                 },
             ],
         },
@@ -116,7 +108,6 @@ SAMPLE_MERCHANTS_DICT: Dict[str, Any] = {
             "canteen_id": "kansas",
             "canteen_name": "Kansas",
             "faculty": "FIB",
-            "rating": 4.6,
             "description": "Soto Betawi santan gurih legendaris FIB",
             "items": [
                 {
@@ -128,7 +119,6 @@ SAMPLE_MERCHANTS_DICT: Dict[str, Any] = {
                     "dietary_tags": ["halal"],
                     "calories": 580,
                     "description": "Soto ayam dengan kuah santan kaya rempah",
-                    "is_available": True,
                 },
                 {
                     "id": "item_kansas_02",
@@ -139,7 +129,6 @@ SAMPLE_MERCHANTS_DICT: Dict[str, Any] = {
                     "dietary_tags": ["halal", "vegetarian"],
                     "calories": 0,
                     "description": "Air mineral kemasan botol dingin",
-                    "is_available": True,
                 },
             ],
         },
@@ -149,7 +138,6 @@ SAMPLE_MERCHANTS_DICT: Dict[str, Any] = {
             "canteen_id": "pusgiwa",
             "canteen_name": "Pusgiwa",
             "faculty": "UI Pusat",
-            "rating": 4.8,
             "description": "Nasi Padang porsi kuli harga mahasiswa",
             "items": [
                 {
@@ -161,7 +149,6 @@ SAMPLE_MERCHANTS_DICT: Dict[str, Any] = {
                     "dietary_tags": ["halal", "pedas"],
                     "calories": 750,
                     "description": "Nasi rendang daging sapi empuk sayur nangka dan sambal hijau",
-                    "is_available": True,
                 },
                 {
                     "id": "item_pusgiwa_02",
@@ -172,7 +159,6 @@ SAMPLE_MERCHANTS_DICT: Dict[str, Any] = {
                     "dietary_tags": ["halal", "vegetarian"],
                     "calories": 90,
                     "description": "Teh manis segar penyegar dahaga",
-                    "is_available": True,
                 },
             ],
         },
@@ -182,7 +168,6 @@ SAMPLE_MERCHANTS_DICT: Dict[str, Any] = {
             "canteen_id": "texas",
             "canteen_name": "Texas",
             "faculty": "FT",
-            "rating": 4.7,
             "description": "Sambal ijo pedas nampol anak Teknik",
             "items": [
                 {
@@ -194,7 +179,6 @@ SAMPLE_MERCHANTS_DICT: Dict[str, Any] = {
                     "dietary_tags": ["halal", "pedas"],
                     "calories": 620,
                     "description": "Ayam goreng penyet sambal ijo khas FT",
-                    "is_available": True,
                 },
                 {
                     "id": "item_texas_02",
@@ -205,7 +189,6 @@ SAMPLE_MERCHANTS_DICT: Dict[str, Any] = {
                     "dietary_tags": ["halal", "vegetarian"],
                     "calories": 130,
                     "description": "Teh botol sosro dingin kaca",
-                    "is_available": True,
                 },
             ],
         },
@@ -215,7 +198,6 @@ SAMPLE_MERCHANTS_DICT: Dict[str, Any] = {
             "canteen_id": "fasilkom",
             "canteen_name": "Fasilkom",
             "faculty": "Fasilkom",
-            "rating": 4.9,
             "description": "Menu sehat higienis programmer Fasilkom",
             "items": [
                 {
@@ -227,7 +209,6 @@ SAMPLE_MERCHANTS_DICT: Dict[str, Any] = {
                     "dietary_tags": ["halal", "vegetarian"],
                     "calories": 410,
                     "description": "Tahu tempe bakar sehat saus madu gurih",
-                    "is_available": True,
                 },
                 {
                     "id": "item_fasilkom_02",
@@ -238,7 +219,6 @@ SAMPLE_MERCHANTS_DICT: Dict[str, Any] = {
                     "dietary_tags": ["halal", "vegetarian"],
                     "calories": 280,
                     "description": "Jus alpukat murni dengan topping madu",
-                    "is_available": True,
                 },
                 {
                     "id": "item_fasilkom_03",
@@ -249,7 +229,6 @@ SAMPLE_MERCHANTS_DICT: Dict[str, Any] = {
                     "dietary_tags": ["halal", "vegetarian"],
                     "calories": 180,
                     "description": "Jamur tiram crispy gurih renyah",
-                    "is_available": True,
                 },
             ],
         },
@@ -307,15 +286,13 @@ def corrupt_dataset_factory(tmp_path: Path):
                         "name": "Negative Price Merchant",
                         "canteen_name": "Dallas",
                         "faculty": "Fisip",
-                        "rating": 4.0,
                         "items": [
                             {
                                 "id": "neg_01",
                                 "name": "Minus Price Dish",
                                 "category": "food",
                                 "price": -5000,
-                                "satisfaction_score": 7.0,
-                                "is_available": True
+                                "satisfaction_score": 7.0
                             }
                         ]
                     }
@@ -334,15 +311,13 @@ def corrupt_dataset_factory(tmp_path: Path):
                         "name": "Invalid Category Merchant",
                         "canteen_name": "Takor",
                         "faculty": "FEB",
-                        "rating": 4.0,
                         "items": [
                             {
                                 "id": "inv_01",
                                 "name": "Alien Dish",
                                 "category": "dessert_not_in_schema",
                                 "price": 10000,
-                                "satisfaction_score": 8.0,
-                                "is_available": True
+                                "satisfaction_score": 8.0
                             }
                         ]
                     }

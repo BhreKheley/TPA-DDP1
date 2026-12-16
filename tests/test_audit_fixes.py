@@ -66,7 +66,7 @@ def test_snack_mode_offers_knapsack_optimal_set(real_merchants):
     for m in real_merchants:
         for it in m.items:
             # Mode jajan = camilan dan minuman; makanan berat tidak ikut gabungan knapsack
-            if it.is_available and it.category != Category.FOOD:
+            if it.category != Category.FOOD:
                 by_canteen.setdefault(it.canteen_name, []).append(it)
     for items in by_canteen.values():
         _, _, satisfaction = knapsack_01_dp(items, budget)
@@ -104,20 +104,6 @@ def test_api_merchants_matches_canteen_on_whole_words():
     assert client.get("/api/merchants?canteen=takor").get_json()["count"] > 0
 
 
-def test_home_does_not_promise_rp_0_when_a_canteen_is_sold_out(tmp_path):
-    import json
-    data = json.loads(REAL_DATA.read_text(encoding="utf-8"))
-    for merchant in data:
-        if merchant["canteen_id"] == "texas":
-            for item in merchant["items"]:
-                item["is_available"] = False
-    path = tmp_path / "merchants.json"
-    path.write_text(json.dumps(data), encoding="utf-8")
-    html = create_app({"DATA_PATH": str(path)}).test_client().get("/").get_data(as_text=True)
-    assert "mulai Rp 0" not in html
-    assert "belum ada menu" in html
-
-
 def test_pages_keep_working_on_old_data_when_the_database_fails_once():
     """Data sudah pernah terbaca, lalu database gagal sesaat: halaman tetap tampil, bukan error 500."""
     from app import create_app
@@ -140,8 +126,8 @@ def test_duplicate_item_ids_are_rejected():
 
     item = {"id": "x1", "name": "Nasi", "category": "food", "price": 10000, "satisfaction_score": 70}
     data = [
-        {"id": "m1", "name": "A", "canteen_name": "K", "faculty": "F", "rating": 4, "items": [item]},
-        {"id": "m2", "name": "B", "canteen_name": "K", "faculty": "F", "rating": 4, "items": [item]},
+        {"id": "m1", "name": "A", "canteen_name": "K", "faculty": "F", "items": [item]},
+        {"id": "m2", "name": "B", "canteen_name": "K", "faculty": "F", "items": [item]},
     ]
     with pytest.raises(DataValidationError):
         parse_merchants(data)

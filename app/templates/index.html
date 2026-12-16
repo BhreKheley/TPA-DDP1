@@ -13,7 +13,7 @@
         <h1 class="display" id="hero-heading">Makan siang pas di kantong</h1>
         <p class="lead">Ketik uang makanmu hari ini. MakSi carikan menu di kantin UI yang cukup, lengkap dengan sisa uangnya.</p>
         <p class="coverage tabular-nums">
-            Ada {{ metrics.available_item_count }} menu dari {{ metrics.merchant_count }} stan di {{ metrics.canteen_count }} kantin
+            Ada {{ metrics.item_count }} menu dari {{ metrics.merchant_count }} stan di {{ metrics.canteen_count }} kantin
         </p>
     </div>
 
@@ -200,7 +200,7 @@
                 </span>
                 <span class="canteen-meta tabular-nums">
                     <span class="canteen-price">{% if c.min_price is not none %}mulai {{ c.min_price | format_rupiah }}{% else %}belum ada menu{% endif %}</span>
-                    <span class="muted">{{ c.merchant_count }} stan · {{ c.available_count }} menu</span>
+                    <span class="muted">{{ c.merchant_count }} stan · {{ c.menu_count }} menu</span>
                     {% if c.checked_at %}<span class="muted">Dicek tim {{ c.checked_at | tanggal }}</span>{% endif %}
                 </span>
             </a>

@@ -56,7 +56,7 @@ Kode dibagi tiga lapis. Setiap lapis hanya memakai lapis di bawahnya.
 
 1. **Data (`core/loader.py`, `core/db.py`, `core/store.py`)**
    - Data kantin dibaca dari Postgres kalau `DATABASE_URL` diisi. Kalau tidak, dibaca dari `data/merchants.json`.
-   - Data diperiksa sebelum dipakai: harga harus bilangan bulat, kategori hanya `food`, `beverage`, atau `snack`, rating 0 sampai 5, dan ID tidak boleh dobel. Data yang rusak menimbulkan galat yang jelas, tidak diam-diam diabaikan.
+   - Data diperiksa sebelum dipakai: harga harus bilangan bulat, kategori hanya `food`, `beverage`, atau `snack`, dan ID tidak boleh dobel. Data yang rusak menimbulkan galat yang jelas, tidak diam-diam diabaikan.
    - `MenuItem` tidak bisa diubah setelah dibuat (`@dataclass(frozen=True)`), jadi perhitungan tidak bisa mengubah data asli.
 2. **Hitungan (`core/budget.py`)**, hanya memakai pustaka standar Python
    - Paket makan dan minum dicari dengan mencoba semua pasangan menu di setiap kantin, karena satu paket harus dari satu kantin.
@@ -149,10 +149,10 @@ Untuk memasang di akun Vercel sendiri: buka vercel.com, pilih **Add New** lalu *
 
 ## Dashboard admin data (`/admin`)
 
-Tim mengurus kantin, stan, menu, harga, status habis, dan akun admin di `/admin`, tanpa mengedit JSON. Pengunjung biasa tidak perlu login.
+Tim mengurus kantin, stan, menu, harga, dan akun admin di `/admin`, tanpa mengedit JSON. Pengunjung biasa tidak perlu login.
 
 - **Penyimpanan.** Tabel `canteens`, `merchants`, `items`, `admins`, `audit_log`, dan `login_attempts`, lewat SQLAlchemy Core: Supabase Postgres di Vercel, SQLite di laptop. Kantin, stan, dan menu saling terhubung dengan foreign key.
-- **Nonaktif, bukan hapus.** Data yang dinonaktifkan hilang dari situs tetapi tetap tersimpan. Kantin nonaktif ikut menyembunyikan semua stannya. Hapus permanen hanya tersedia untuk data nonaktif, dan kantin baru bisa dihapus setelah stannya kosong. "Tidak dijual" juga menyembunyikan menu dari situs dan dari paket. Pakai status itu untuk menu yang berhenti dijual, bukan yang habis hari ini saja. Rating stan masih tersimpan di data, tetapi tidak ditampilkan sampai ada sumber penilaian yang jelas.
+- **Nonaktif, bukan hapus.** Data yang dinonaktifkan hilang dari situs tetapi tetap tersimpan. Kantin nonaktif ikut menyembunyikan semua stannya. Hapus permanen hanya tersedia untuk data nonaktif, dan kantin baru bisa dihapus setelah stannya kosong.
 - **Riwayat.** Setiap perubahan dicatat (siapa, kapan, isi sebelum dan sesudah) dan bisa dibatalkan satu per satu dari halaman Riwayat, selama datanya belum diubah lagi sesudahnya.
 - **Tidak saling timpa.** Setiap baris punya nomor versi. Form yang dibuka sebelum admin lain menyimpan akan ditolak dengan pesan, tidak menimpa.
 - **Akun dan peran.** Pemilik (owner) bisa menambah, menonaktifkan, dan mengatur ulang password akun. Editor mengurus data kantin. Kontributor (relawan) hanya mengirim usulan yang baru tampil setelah disetujui pemilik atau editor; password awalnya sementara, wajib diganti saat masuk pertama dan hangus setelah 3 hari. Semua admin bisa mengganti password sendiri, minimal 12 karakter.

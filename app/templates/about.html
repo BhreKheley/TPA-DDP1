@@ -27,7 +27,7 @@
 
 <dl class="stats" aria-label="MakSi dalam angka">
     {% for value, label in [
-        (metrics.available_item_count, "menu siap dipilih"),
+        (metrics.item_count, "menu siap dipilih"),
         (metrics.merchant_count, "stan tercatat"),
         (metrics.canteen_count, "kantin di kampus Depok"),
         (team | length, "mahasiswa di balik layar"),
@@ -114,7 +114,7 @@
 
 <section class="about-section" id="data" aria-labelledby="data-heading">
     <h2 class="section-title" id="data-heading">Dari mana datanya</h2>
-    <p class="about-prose">Tim mencatat harga dan menilai porsi langsung di kantin. Tanggal pengecekan tampil di tiap kantin setelah tim mengeceknya. Stok bisa habis, jadi cek lagi di stan sebelum antre.</p>
+    <p class="about-prose">Tim mencatat harga dan menilai porsi langsung di kantin. Tanggal pengecekan tampil di tiap kantin setelah tim mengeceknya.</p>
     <ul class="values">
         {% for ic, title, line in [
             ("receipt", "Harga asli", "Dicatat di stan, bukan perkiraan."),

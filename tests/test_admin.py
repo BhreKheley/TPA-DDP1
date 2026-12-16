@@ -194,7 +194,7 @@ def test_admin_pages_cannot_be_framed_or_cached(client):
 
 def test_next_redirect_never_leaves_the_admin(client):
     login(client)
-    response = _post(client, "/admin/item/dallas_food_01/toggle", version=1, next="//evil.example/admin")
+    response = _post(client, "/admin/item/dallas_food_01/active", active="0", version=1, next="//evil.example/admin")
     assert response.headers["Location"].endswith("/admin/items")
 
 
@@ -219,15 +219,6 @@ def test_items_list_is_paginated(client):
     login(client)
     html = client.get("/admin/items").get_data(as_text=True)
     assert 'rel="next"' in html and html.count('class="lte-cell-name"') == 20
-
-
-def test_toggle_marks_item_sold_out_and_stamps_the_stall(client, admin_app):
-    login(client)
-    assert _post(client, "/admin/item/dallas_food_01/toggle", version=1).status_code == 302
-    item = next(i for m in public(admin_app) for i in m["items"] if i["id"] == "dallas_food_01")
-    assert item["is_available"] is False
-    with admin_app.store.begin() as conn:
-        assert row(conn, merchants, "m_dallas_01")["checked_at"]
 
 
 def test_disabling_a_canteen_hides_it_from_the_public_site(client, admin_app):
@@ -305,16 +296,8 @@ def test_new_stall_then_its_first_menu_shows_on_the_site(client, admin_app):
     stall_id = response.headers["Location"].split("merchant=")[1]
     assert stall_id not in {m["id"] for m in public(admin_app)}  # no menu yet
     _post(client, "/admin/item/new", merchant_id=stall_id, name="Nasi Uduk", category="food", price="9000",
-          satisfaction_score="80", calories="", description="", available="on", version=0)
+          satisfaction_score="80", calories="", description="", version=0)
     assert stall_id in {m["id"] for m in public(admin_app)}
-
-
-def test_restock_merchant_marks_all_items_available(client, admin_app):
-    login(client)
-    _post(client, "/admin/item/dallas_food_01/toggle", version=1)
-    _post(client, "/admin/merchant/m_dallas_01/restock")
-    stall = next(m for m in public(admin_app) if m["id"] == "m_dallas_01")
-    assert all(i["is_available"] for i in stall["items"])
 
 
 # ---- Riwayat dan unduhan ----------------------------------------------------------------------
@@ -340,9 +323,9 @@ def test_history_lists_changes_and_undo_works(client, admin_app):
 
 def test_undo_refused_after_newer_change(client, admin_app):
     login(client)
-    _post(client, "/admin/item/dallas_food_01/toggle", version=1)
+    _post(client, "/admin/item/dallas_food_01/active", active="0", version=1)
     first = _last_undo_url(client)
-    _post(client, "/admin/item/dallas_food_01/toggle", version=2)
+    _post(client, "/admin/item/dallas_food_01/active", active="1", version=2)
     response = _post(client, first)
     assert response.status_code == 302
     assert "sudah diubah lagi" in client.get("/admin").get_data(as_text=True)
@@ -351,9 +334,9 @@ def test_undo_refused_after_newer_change(client, admin_app):
 
 def test_dashboard_shows_recent_changes(client):
     login(client)
-    _post(client, "/admin/item/dallas_food_01/toggle", version=1)
+    _post(client, "/admin/item/dallas_food_01/active", active="0", version=1)
     html = client.get("/admin").get_data(as_text=True)
-    assert "naisya mengubah menu" in html and 'class="lte-col-val tabular-nums">1<' in html
+    assert "naisya menonaktifkan menu" in html and 'class="lte-col-val tabular-nums">1<' in html
 
 
 def test_export_json_matches_public_data(client, admin_app):
@@ -374,7 +357,7 @@ def test_export_csv_lists_every_menu_with_status(client):
 def test_deleted_ids_are_never_reused_so_old_undo_cannot_hit_a_new_row(client, admin_app):
     login(client)
     menu = dict(merchant_id="m_dallas_01", category="food", price="9000", satisfaction_score="80", calories="",
-                description="", available="on", version=0)
+                description="", version=0)
     first = _post(client, "/admin/item/new", name="Menu A", **menu)
     with admin_app.store.begin() as conn:
         a_id = conn.execute(items.select().where(items.c.name == "Menu A")).mappings().one()["id"]
@@ -406,10 +389,10 @@ def test_undo_that_breaks_a_rule_shows_a_message_not_an_error_page(client, admin
 
 def test_every_list_puts_each_field_in_its_own_column(client):
     login(client)
-    _post(client, "/admin/item/dallas_food_01/toggle", version=1)  # so the history has a row
+    _post(client, "/admin/item/dallas_food_01/active", active="0", version=1)  # so the history has a row
     expected = {"/admin/canteens": ["No.", "Nama kantin", "Fakultas", "Posisi peta", "Status", "Diubah (WIB)", "Aksi"],
                 "/admin/merchants": ["No.", "Nama stan", "Kantin", "Status kantin", "Diperiksa", "Aksi"],
-                "/admin/items": ["No.", "Nama menu", "Stan · Kantin", "Harga", "Stok", "Status", "Aksi"],
+                "/admin/items": ["No.", "Nama menu", "Stan · Kantin", "Harga", "Status", "Aksi"],
                 "/admin/history": ["No.", "Waktu (WIB)", "Admin", "Tindakan", "Jenis data", "Nama", "Aksi"],
                 "/admin/accounts": ["No.", "Nama akun", "Peran", "Dibuat (WIB)", "Terakhir masuk (WIB)"]}
     for url, columns in expected.items():
@@ -426,15 +409,6 @@ def test_lists_show_the_chosen_number_of_rows(client):
     html = client.get("/admin/items?per=10").get_data(as_text=True)
     assert "Menampilkan 1-10 dari 54 menu" in html and '<option value="10" selected>' in html
     assert "Menampilkan 1-20 dari 54 menu" in client.get("/admin/items?per=7").get_data(as_text=True)
-
-
-def test_stock_filters_find_sold_out_menus_and_stalls(client):
-    login(client)
-    _post(client, "/admin/item/dallas_food_01/toggle", version=1)
-    soldout = client.get("/admin/items?stock=soldout").get_data(as_text=True)
-    assert soldout.count('class="lte-cell-name"') == soldout.count("is-off\">Tidak dijual<") >= 1
-    stalls = client.get("/admin/merchants?stock=soldout").get_data(as_text=True)
-    assert "Warung Penyetan Mas Brow" in stalls and "Semua tersedia" not in stalls
 
 
 def test_halal_and_vegetarian_are_gone_from_the_menu_form_and_the_home_filter(client, admin_app):

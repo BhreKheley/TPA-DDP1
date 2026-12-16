@@ -152,7 +152,7 @@ def create_app(test_config: Optional[Dict[str, Any]] = None) -> Flask:
             merchants = get_merchants()
         except Exception:
             return {"ticker": None}  # halaman galat tetap tampil walau data gagal dibaca
-        prices = [it.price for m in merchants for it in m.items if it.is_available]
+        prices = [it.price for m in merchants for it in m.items]
         if not prices:
             return {"ticker": None}
         return {"ticker": {

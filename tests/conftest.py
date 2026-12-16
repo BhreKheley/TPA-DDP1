@@ -30,7 +30,6 @@ def sample_menu_items() -> List[MenuItem]:
             faculty="RIK UI",
             calories=580,
             description="Ayam penyet pedas nikmat",
-            is_available=True,
         ),
         MenuItem(
             id="dallas_food_02",
@@ -45,7 +44,6 @@ def sample_menu_items() -> List[MenuItem]:
             faculty="RIK UI",
             calories=440,
             description="Paket sarapan hemat",
-            is_available=True,
         ),
         MenuItem(
             id="dallas_bev_01",
@@ -60,7 +58,6 @@ def sample_menu_items() -> List[MenuItem]:
             faculty="RIK UI",
             calories=120,
             description="Es teh manis segar",
-            is_available=True,
         ),
         MenuItem(
             id="dallas_snack_01",
@@ -75,7 +72,6 @@ def sample_menu_items() -> List[MenuItem]:
             faculty="RIK UI",
             calories=210,
             description="Tahu pong renyah",
-            is_available=True,
         ),
         MenuItem(
             id="takor_food_01",
@@ -90,7 +86,6 @@ def sample_menu_items() -> List[MenuItem]:
             faculty="FEB UI",
             calories=500,
             description="Nasi telur kecap gurih",
-            is_available=True,
         ),
         MenuItem(
             id="takor_bev_01",
@@ -105,7 +100,6 @@ def sample_menu_items() -> List[MenuItem]:
             faculty="FEB UI",
             calories=110,
             description="Jeruk peras murni dingin",
-            is_available=True,
         ),
         MenuItem(
             id="dallas_sold_out_01",
@@ -120,7 +114,6 @@ def sample_menu_items() -> List[MenuItem]:
             faculty="RIK UI",
             calories=700,
             description="Bebek bumbu hitam",
-            is_available=False,
         ),
     ]
 
@@ -137,7 +130,6 @@ def sample_merchants(sample_menu_items: List[MenuItem]) -> List[Merchant]:
             canteen_id="dallas",
             canteen_name="Kantin Dallas",
             faculty="RIK UI",
-            rating=4.7,
             items=dallas_items,
             description="Spesialis ayam penyet RIK",
         ),
@@ -147,7 +139,6 @@ def sample_merchants(sample_menu_items: List[MenuItem]) -> List[Merchant]:
             canteen_id="takor",
             canteen_name="Kantin Takor",
             faculty="FEB UI",
-            rating=4.5,
             items=takor_items,
             description="Menu bento hemat FEB",
         ),
@@ -176,7 +167,6 @@ def sample_merchants_raw_dict() -> Dict[str, Any]:
                 "canteen_id": "test_canteen",
                 "canteen_name": "Kantin Test",
                 "faculty": "Fasilkom UI",
-                "rating": 4.8,
                 "description": "Warung untuk pengujian unit test",
                 "items": [
                     {
@@ -188,7 +178,6 @@ def sample_merchants_raw_dict() -> Dict[str, Any]:
                         "dietary_tags": ["halal"],
                         "calories": 550,
                         "description": "Nasi goreng lezat",
-                        "is_available": True,
                     },
                     {
                         "id": "test_bev_01",
@@ -199,7 +188,6 @@ def sample_merchants_raw_dict() -> Dict[str, Any]:
                         "dietary_tags": ["halal", "vegetarian"],
                         "calories": 100,
                         "description": "Es teh manis",
-                        "is_available": True,
                     },
                 ],
             }
@@ -333,14 +321,14 @@ def corrupt_dataset_factory(tmp_path: Path) -> Callable[[str], str]:
             filepath.write_text(json.dumps({
                 "merchants": [{
                     "id": "m1", "name": "M", "canteen_name": "C", "faculty": "F",
-                    "rating": 5.8, "items": []
+                    "items": []
                 }]
             }), encoding="utf-8")
         elif anomaly_type == "missing_item_price":
             filepath.write_text(json.dumps({
                 "merchants": [{
                     "id": "m1", "name": "M", "canteen_name": "C", "faculty": "F",
-                    "rating": 4.0, "items": [{"id": "i1", "name": "Nasi", "category": "food"}]
+                    "items": [{"id": "i1", "name": "Nasi", "category": "food"}]
                 }]
             }), encoding="utf-8")
         elif anomaly_type == "missing_keys":
@@ -354,7 +342,7 @@ def corrupt_dataset_factory(tmp_path: Path) -> Callable[[str], str]:
             filepath.write_text(json.dumps({
                 "merchants": [{
                     "id": "m1", "name": "M", "canteen_name": "C", "faculty": "F",
-                    "rating": 4.0, "items": [{
+                    "items": [{
                         "id": "i1", "name": "Nasi", "category": "food", "price": -5000,
                         "satisfaction_score": 80.0
                     }]
@@ -364,7 +352,7 @@ def corrupt_dataset_factory(tmp_path: Path) -> Callable[[str], str]:
             filepath.write_text(json.dumps({
                 "merchants": [{
                     "id": "m1", "name": "M", "canteen_name": "C", "faculty": "F",
-                    "rating": 4.0, "items": [{
+                    "items": [{
                         "id": "i1", "name": "Nasi", "category": "food", "price": -5000,
                         "satisfaction_score": 80.0
                     }]
@@ -374,7 +362,7 @@ def corrupt_dataset_factory(tmp_path: Path) -> Callable[[str], str]:
             filepath.write_text(json.dumps({
                 "merchants": [{
                     "id": "m1", "name": "M", "canteen_name": "C", "faculty": "F",
-                    "rating": 4.0, "items": [{
+                    "items": [{
                         "id": "i1", "name": "Nasi", "category": "food", "price": 12500.5,
                         "satisfaction_score": 80.0
                     }]
@@ -384,7 +372,7 @@ def corrupt_dataset_factory(tmp_path: Path) -> Callable[[str], str]:
             filepath.write_text(json.dumps({
                 "merchants": [{
                     "id": "m1", "name": "M", "canteen_name": "C", "faculty": "F",
-                    "rating": 4.0, "items": [{
+                    "items": [{
                         "id": "i1", "name": "Nasi", "category": "dessert_not_valid",
                         "price": 10000, "satisfaction_score": 80.0
                     }]
@@ -394,7 +382,7 @@ def corrupt_dataset_factory(tmp_path: Path) -> Callable[[str], str]:
             filepath.write_text(json.dumps({
                 "merchants": [{
                     "id": "m1", "name": "M", "canteen_name": "C", "faculty": "F",
-                    "rating": 4.0, "items": [{
+                    "items": [{
                         "id": "i1", "name": "Nasi", "category": "food",
                         "price": 10000, "satisfaction_score": 120.0
                     }]
@@ -404,7 +392,7 @@ def corrupt_dataset_factory(tmp_path: Path) -> Callable[[str], str]:
             filepath.write_text(json.dumps({
                 "merchants": [{
                     "id": "m1", "name": "M", "canteen_name": "C", "faculty": "F",
-                    "rating": 4.0, "items": [{
+                    "items": [{
                         "id": "i1", "name": "Nasi", "category": "food",
                         "price": 10000, "satisfaction_score": 80.0, "dietary_tags": 12345
                     }]

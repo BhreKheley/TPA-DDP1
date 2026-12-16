@@ -50,7 +50,7 @@ class TestRealDatasetLoading:
 
     def test_real_merchants_all_categories_present(self):
         merchants = load_merchants("data/merchants.json", strict=True)
-        all_items = extract_all_items(merchants, only_available=False)
+        all_items = extract_all_items(merchants)
         categories = {it.category for it in all_items}
         assert Category.FOOD in categories
         assert Category.BEVERAGE in categories
@@ -59,7 +59,6 @@ class TestRealDatasetLoading:
     def test_real_merchants_numeric_bounds(self):
         merchants = load_merchants("data/merchants.json", strict=True)
         for m in merchants:
-            assert 0.0 <= m.rating <= 5.0
             for it in m.items:
                 assert isinstance(it.price, int)
                 assert it.price > 0
@@ -109,15 +108,6 @@ class TestSchemaValidation:
         with pytest.raises(DataValidationError):
             load_merchants(path)
 
-    def test_invalid_merchant_rating(self, corrupt_dataset_factory: Callable[[str], str]):
-        path_type = corrupt_dataset_factory("invalid_rating_type")
-        with pytest.raises(DataValidationError):
-            load_merchants(path_type)
-
-        path_bounds = corrupt_dataset_factory("rating_out_of_bounds")
-        with pytest.raises(DataValidationError):
-            load_merchants(path_bounds)
-
     def test_item_missing_required_fields(self, corrupt_dataset_factory: Callable[[str], str]):
         path = corrupt_dataset_factory("missing_item_price")
         with pytest.raises(DataValidationError):
@@ -165,7 +155,7 @@ class TestStrictModeVsNonStrict:
         data = {
             "merchants": [{
                 "id": "m1", "name": "Empty Stall", "canteen_name": "Dallas",
-                "faculty": "RIK", "rating": 4.0, "items": []
+                "faculty": "RIK", "items": []
             }]
         }
         path = temp_json_file(data, "empty_items_strict.json")
@@ -176,7 +166,7 @@ class TestStrictModeVsNonStrict:
         data = {
             "merchants": [{
                 "id": "m1", "name": "Empty Stall", "canteen_name": "Dallas",
-                "faculty": "RIK", "rating": 4.0, "items": []
+                "faculty": "RIK", "items": []
             }]
         }
         path = temp_json_file(data, "empty_items_nonstrict.json")
@@ -212,13 +202,6 @@ class TestMenuItemInvariants:
 
 class TestHelperFunctions:
     """Verifies extract_all_items and filter_items helper functions."""
-
-    def test_extract_all_items_respects_only_available(self, sample_merchants: List[Merchant]):
-        all_items = extract_all_items(sample_merchants, only_available=False)
-        avail_items = extract_all_items(sample_merchants, only_available=True)
-        assert len(all_items) == 7
-        assert len(avail_items) == 6
-        assert all(it.is_available for it in avail_items)
 
     def test_filter_items_by_max_price(self, sample_menu_items: List[MenuItem]):
         cheap_items = filter_items(sample_menu_items, max_price=4000)

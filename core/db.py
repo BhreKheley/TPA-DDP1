@@ -53,7 +53,7 @@ merchants = Table(
     Column("id", String(80), primary_key=True),
     Column("canteen_id", String(80), ForeignKey("canteens.id", ondelete="RESTRICT"), nullable=False, index=True),
     Column("name", String(120), nullable=False),
-    Column("rating", Float, nullable=False),
+    Column("rating", Float, nullable=False, default=0.0),  # unused; kept because existing tables require it
     Column("description", Text, nullable=False, default=""),
     Column("checked_at", String(10)),
     Column("position", Integer, nullable=False, default=0),
@@ -72,7 +72,7 @@ items = Table(
     Column("calories", Integer),
     Column("description", Text, nullable=False, default=""),
     Column("dietary_tags", Text, nullable=False, default="[]"),
-    Column("is_available", Boolean, nullable=False, default=True),
+    Column("is_available", Boolean, nullable=False, default=True),  # unused, as above
     Column("position", Integer, nullable=False, default=0),
     *_stamps(),
     CheckConstraint("category IN ('food', 'beverage', 'snack')", name="item_category"),
@@ -203,7 +203,7 @@ def seed(conn, data: Dataset) -> None:
             }
             conn.execute(canteens.insert(), seen_canteens[m["canteen_id"]])
         conn.execute(merchants.insert(), {
-            "id": m["id"], "canteen_id": m["canteen_id"], "name": m["name"], "rating": float(m["rating"]),
+            "id": m["id"], "canteen_id": m["canteen_id"], "name": m["name"],
             "description": m.get("description") or "", "checked_at": m.get("checked_at"), "position": m_pos,
         })
         for i_pos, it in enumerate(m["items"]):
@@ -212,7 +212,7 @@ def seed(conn, data: Dataset) -> None:
                 "price": int(it["price"]), "satisfaction_score": float(it["satisfaction_score"]),
                 "calories": it.get("calories"), "description": it.get("description") or "",
                 "dietary_tags": json.dumps(it.get("dietary_tags") or []),
-                "is_available": it.get("is_available", True), "position": i_pos,
+                "position": i_pos,
             })
 
 
@@ -228,7 +228,7 @@ def public_data(conn) -> Dataset:
         if c is None or m.id not in menu:
             continue
         record = {"id": m.id, "name": m.name, "canteen_id": c.id, "canteen_name": c.name, "faculty": c.faculty,
-                  "rating": m.rating, "description": m.description, "items": menu[m.id]}
+                  "description": m.description, "items": menu[m.id]}
         if m.checked_at:
             record["checked_at"] = m.checked_at
         if c.map_query:
@@ -240,7 +240,7 @@ def public_data(conn) -> Dataset:
 def _public_item(it) -> Dict[str, Any]:
     return {"id": it.id, "name": it.name, "category": it.category, "price": it.price,
             "satisfaction_score": it.satisfaction_score, "dietary_tags": json.loads(it.dietary_tags),
-            "calories": it.calories, "description": it.description, "is_available": it.is_available}
+            "calories": it.calories, "description": it.description}
 
 
 def row(conn, table: Table, key: str) -> Optional[Dict[str, Any]]:

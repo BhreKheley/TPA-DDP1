@@ -49,8 +49,6 @@ def test_tier1_loader_valid_merchants(temp_merchants_file: str):
         assert hasattr(merchant, "name") and merchant.name, "Merchant must possess a non-empty name"
         assert hasattr(merchant, "canteen_name") and merchant.canteen_name, "Merchant must specify canteen_name"
         assert hasattr(merchant, "faculty") and merchant.faculty, "Merchant must specify faculty"
-        assert hasattr(merchant, "rating") and isinstance(merchant.rating, (int, float)), "Merchant rating must be numeric"
-        assert 1.0 <= merchant.rating <= 5.0, f"Merchant rating {merchant.rating} out of realistic range [1.0, 5.0]"
         assert hasattr(merchant, "items") and isinstance(merchant.items, list), "Merchant must contain items list"
         assert len(merchant.items) > 0, f"Merchant {merchant.name} should have at least 1 menu item"
 
@@ -59,7 +57,7 @@ def test_tier1_loader_item_counts_and_types(temp_merchants_file: str):
     """F1.2: Validates loaded menu item count, integer pricing, and float satisfaction."""
     loader = get_loader()
     merchants = loader.load_merchants(temp_merchants_file)
-    all_items = loader.extract_all_items(merchants, only_available=False)
+    all_items = loader.extract_all_items(merchants)
 
     # 4 in Dallas + 2 in Takor + 2 in Kansas + 2 in Pusgiwa + 2 in Texas + 3 in Fasilkom = 15 items
     assert len(all_items) == 15, f"Expected 15 total items in sample dataset, got {len(all_items)}"
@@ -91,7 +89,7 @@ def test_tier1_loader_categories(temp_merchants_file: str):
     """F1.4: Validates item category mappings (food, beverage, snack) adhere to specification."""
     loader = get_loader()
     merchants = loader.load_merchants(temp_merchants_file)
-    all_items = loader.extract_all_items(merchants, only_available=False)
+    all_items = loader.extract_all_items(merchants)
 
     valid_categories = {"food", "beverage", "snack"}
     observed_categories = set()
@@ -105,25 +103,6 @@ def test_tier1_loader_categories(temp_merchants_file: str):
     assert observed_categories == valid_categories, f"Expected all categories {valid_categories} to be populated"
 
 
-def test_tier1_loader_extract_available_items(temp_merchants_file: str):
-    """F1.5: Verifies extract_all_items respects only_available filter."""
-    loader = get_loader()
-    merchants = loader.load_merchants(temp_merchants_file)
-
-    all_items = loader.extract_all_items(merchants, only_available=False)
-    available_items = loader.extract_all_items(merchants, only_available=True)
-
-    assert len(all_items) == 15
-    assert len(available_items) == 14, "Only 14 items should be available (1 Dallas item is marked sold out)"
-    
-    sold_out_ids = {it.id for it in all_items if not it.is_available}
-    assert "item_dallas_04" in sold_out_ids, "item_dallas_04 should be flagged as not available"
-    
-    for it in available_items:
-        assert it.is_available is True, f"Item {it.id} should have is_available=True"
-        assert it.id != "item_dallas_04"
-
-
 # ==============================================================================
 # FEATURE 2 (F2): Knapsack 0/1 DP Engine
 # ==============================================================================
@@ -134,7 +113,7 @@ def test_tier1_knapsack_basic_selection(temp_merchants_file: str):
     budget_eng = get_budget()
     
     merchants = loader.load_merchants(temp_merchants_file)
-    items = loader.extract_all_items(merchants, only_available=True)
+    items = loader.extract_all_items(merchants)
     
     budget_limit = 20000
     selected, total_cost, total_sat = budget_eng.knapsack_01_dp(items, budget_limit)
@@ -151,7 +130,7 @@ def test_tier1_knapsack_cost_within_limit(temp_merchants_file: str):
     budget_eng = get_budget()
 
     merchants = loader.load_merchants(temp_merchants_file)
-    items = loader.extract_all_items(merchants, only_available=True)
+    items = loader.extract_all_items(merchants)
 
     test_budgets = [5000, 10000, 15000, 25000, 40000]
     for b in test_budgets:

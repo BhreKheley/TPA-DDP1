@@ -89,7 +89,7 @@ def _build_canteen_summaries(merchants) -> List[Dict[str, Any]]:
                 "faculty": m.faculty,
                 "lore": CANTEEN_NOTES.get(m.canteen_id, f"Kawasan kantin {m.faculty}."),
                 "merchant_count": 0,
-                "available_count": 0,
+                "menu_count": 0,
                 "min_price": None,
                 "checked_at": None,
                 "maps": maps_urls(m.canteen_id, m.canteen_name, m.map_query),
@@ -99,10 +99,9 @@ def _build_canteen_summaries(merchants) -> List[Dict[str, Any]]:
         if m.checked_at and (entry["checked_at"] is None or m.checked_at > entry["checked_at"]):
             entry["checked_at"] = m.checked_at
         for it in m.items:
-            if it.is_available:
-                entry["available_count"] += 1
-                if entry["min_price"] is None or it.price < entry["min_price"]:
-                    entry["min_price"] = it.price
+            entry["menu_count"] += 1
+            if entry["min_price"] is None or it.price < entry["min_price"]:
+                entry["min_price"] = it.price
     return [grouped[name] for name in sorted(grouped.keys())]
 
 
@@ -168,11 +167,11 @@ def _recommend(merchants, canteen: Optional[str], **options):
 def _compute_dataset_metrics(merchants) -> Dict[str, int]:
     """Menghitung metrik terverifikasi langsung dari dataset aktif (tanpa angka fiktif)."""
     canteens = {m.canteen_name for m in merchants}
-    available_items = sum(1 for m in merchants for it in m.items if it.is_available)
+    item_count = sum(len(m.items) for m in merchants)
     return {
         "canteen_count": len(canteens),
         "merchant_count": len(merchants),
-        "available_item_count": available_items,
+        "item_count": item_count,
     }
 
 
@@ -439,7 +438,6 @@ def api_merchants():
             "canteen_id": m.canteen_id,
             "canteen_name": m.canteen_name,
             "faculty": m.faculty,
-            "rating": m.rating,
             "description": m.description,
             "items": [it.to_dict() for it in m.items],
         })

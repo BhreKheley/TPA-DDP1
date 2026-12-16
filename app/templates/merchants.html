@@ -73,7 +73,7 @@
         {% if m.description %}<p class="merchant-desc">{{ m.description }}</p>{% endif %}
 
         <ul class="menu-list">
-            {% for item in m.items if item.is_available %}{# menu yang tidak dijual lagi disembunyikan #}
+            {% for item in m.items %}
             {% set cat_str = item.category.value if item.category.value is defined else item.category %}
             <li class="menu-row" data-item-category="{{ cat_str }}" data-item-name="{{ (item.name ~ ' ' ~ item.description) | lower }}">
                 <span class="nota-icon">

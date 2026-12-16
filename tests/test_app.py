@@ -440,7 +440,7 @@ class TestApiMerchants:
         assert "name" in first_m
         assert "canteen_name" in first_m
         assert "faculty" in first_m
-        assert "rating" in first_m and isinstance(first_m["rating"], (int, float))
+        assert "rating" not in first_m
         assert "items" in first_m and isinstance(first_m["items"], list)
         assert len(first_m["items"]) > 0
 
@@ -713,12 +713,3 @@ def test_five_thousand_stage_template_has_stop_button_and_sheets(client):
     assert client.get(sheet).status_code == 200
 
 
-def test_merchants_page_hides_items_no_longer_sold_and_shows_no_rating(client):
-    """Unavailable menus stay out of the public list, and the made-up rating badge is gone."""
-    import json
-    from pathlib import Path
-    data = json.loads(Path("data/merchants.json").read_text(encoding="utf-8"))
-    gone = [i["name"] for m in data for i in m["items"] if i.get("is_available") is False]
-    page = client.get("/merchants").get_data(as_text=True)
-    assert gone and all(name not in page for name in gone)
-    assert 'class="rating' not in page

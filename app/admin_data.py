@@ -21,9 +21,9 @@ from core.db import (
 LIMITS = {"name": 120, "faculty": 120, "map_query": 200, "description": 1000}
 MAX_PENDING = 30  # a volunteer waits for reviews before sending more
 FIELDS = {"name": "Nama", "faculty": "Fakultas", "map_query": "Posisi peta", "canteen_id": "Kantin",
-          "merchant_id": "Stan", "rating": "Rating", "description": "Deskripsi", "category": "Kategori",
+          "merchant_id": "Stan", "description": "Deskripsi", "category": "Kategori",
           "price": "Harga", "satisfaction_score": "Skor kepuasan", "calories": "Kalori",
-          "dietary_tags": "Label", "is_available": "Tersedia", "is_active": "Aktif"}
+          "dietary_tags": "Label", "is_active": "Aktif"}
 STATUSES = [("active", "Aktif"), ("inactive", "Nonaktif")]
 
 
@@ -125,8 +125,6 @@ def _taken(conn, table, rows: List[Dict[str, Any]]) -> set:
 def _status_ok(r: Dict[str, Any], status: str) -> bool:
     if status in ("active", "inactive"):
         return r["is_active"] == (status == "active")
-    if status in ("available", "soldout"):
-        return r["is_active"] and r["is_available"] == (status == "available")
     return True
 
 
@@ -147,7 +145,7 @@ def _remove(table, key: str, what: str, fallback: str):
 # ---- Kantin -----------------------------------------------------------------------------------
 
 def _canteen_rows(everything) -> List[Dict[str, Any]]:
-    rows = {c["id"]: dict(c, merchant_count=0, total_items=0, available_items=0, min_price=None)
+    rows = {c["id"]: dict(c, merchant_count=0, total_items=0, min_price=None)
             for c in everything["canteens"]}
     owner = {m["id"]: m["canteen_id"] for m in everything["merchants"]}
     for m in everything["merchants"]:
@@ -155,8 +153,7 @@ def _canteen_rows(everything) -> List[Dict[str, Any]]:
     for it in everything["items"]:
         c = rows[owner[it["merchant_id"]]]
         c["total_items"] += 1
-        if it["is_active"] and it["is_available"]:
-            c["available_items"] += 1
+        if it["is_active"]:
             c["min_price"] = it["price"] if c["min_price"] is None else min(c["min_price"], it["price"])
     return sorted(rows.values(), key=lambda c: c["name"].lower())
 
@@ -218,12 +215,11 @@ def canteen_delete(canteen_id: str):
 def _merchant_rows(everything) -> List[Dict[str, Any]]:
     by_canteen = {c["id"]: c for c in everything["canteens"]}
     rows = {m["id"]: dict(m, canteen_name=by_canteen[m["canteen_id"]]["name"],
-                          canteen_active=by_canteen[m["canteen_id"]]["is_active"], total_items=0, soldout=0)
+                          canteen_active=by_canteen[m["canteen_id"]]["is_active"], total_items=0)
             for m in everything["merchants"]}
     for it in everything["items"]:
         if it["is_active"]:
             rows[it["merchant_id"]]["total_items"] += 1
-            rows[it["merchant_id"]]["soldout"] += not it["is_available"]
     return sorted(rows.values(), key=lambda m: (m["canteen_name"].lower(), m["name"].lower()))
 
 
@@ -235,8 +231,7 @@ def merchants_list():
     q, status = a.get("q", "").strip().lower(), a.get("status", "")
     rows = [m for m in _merchant_rows(everything)
             if (not q or q in m["name"].lower()) and (not a.get("canteen") or m["canteen_id"] == a["canteen"])
-            and _status_ok(m, status)
-            and (a.get("stock") != "soldout" or m["soldout"]) and (a.get("stock") != "available" or not m["soldout"])]
+            and _status_ok(m, status)]
     return render_template("admin/merchants.html", pager=paginate(rows), statuses=STATUSES,
                            canteens=sorted(everything["canteens"], key=lambda c: c["name"].lower()))
 
@@ -268,7 +263,7 @@ def merchant(merchant_id: str):
                     update(conn, merchants, key, values, version, user)
                 else:
                     key = _unique(f"m_{values['canteen_id']}", _taken(conn, merchants, everything["merchants"]))
-                    insert(conn, merchants, dict(values, id=key, rating=0.0, position=len(everything["merchants"])), user)
+                    insert(conn, merchants, dict(values, id=key, position=len(everything["merchants"])), user)
                 stamp(conn, key)
 
             error = _write(change)
@@ -291,20 +286,6 @@ def merchant_active(merchant_id: str):
 @admin_bp.route("/merchant/<merchant_id>/delete", methods=["POST"])
 def merchant_delete(merchant_id: str):
     return _remove(merchants, merchant_id, "Stan", "admin.merchants_list")
-
-
-@admin_bp.route("/merchant/<merchant_id>/restock", methods=["POST"])
-def restock_merchant(merchant_id: str):
-    """Mark every active menu of one stall available again in one click."""
-    def change(conn):
-        stall = row(conn, merchants, merchant_id) or abort(404)
-        for it in conn.execute(items.select().where(items.c.merchant_id == merchant_id, items.c.is_active,
-                                                    items.c.is_available.is_(False))).mappings().all():
-            update(conn, items, it["id"], {"is_available": True}, it["version"], g.admin["username"])
-        stamp(conn, stall["id"])
-
-    flash(_write(change) or "Semua menu stan ini dijual lagi.")
-    return back("admin.merchants_list")
 
 
 # ---- Menu -------------------------------------------------------------------------------------
@@ -330,8 +311,7 @@ def items_list():
             if (not q or q in f"{r['name']} {r['merchant_name']}".lower())
             and (not a.get("canteen") or r["canteen_id"] == a["canteen"])
             and (not a.get("merchant") or r["merchant_id"] == a["merchant"])
-            and (not a.get("category") or r["category"] == a["category"]) and _status_ok(r, a.get("status", ""))
-            and (a.get("stock") not in ("available", "soldout") or r["is_available"] == (a["stock"] == "available"))]
+            and (not a.get("category") or r["category"] == a["category"]) and _status_ok(r, a.get("status", ""))]
     return render_template("admin/items.html", pager=paginate(rows), categories=CATEGORIES,
                            canteens=sorted(everything["canteens"], key=lambda c: c["name"].lower()),
                            merchants=_merchant_rows(everything))
@@ -341,7 +321,6 @@ def _item_from_form(form, errors: List[str]) -> Dict[str, Any]:
     name = _text(form, "name", errors, "Nama menu")
     out: Dict[str, Any] = {"name": name, "category": form.get("category", ""),
                            "description": _text(form, "description", errors, "Deskripsi", required=False),
-                           "is_available": bool(form.get("available")),
                            "dietary_tags": sorted({t for t in form.getlist("tags") if t in dict(TAGS)})}
     if out["category"] not in dict(CATEGORIES):
         errors.append("Pilih kategori.")
@@ -367,7 +346,7 @@ def item(item_id: str):
                  if i["id"] == item_id), None)
     if info is None and item_id != "new":
         abort(404)
-    info = info or {"id": "", "merchant_id": request.args.get("merchant", ""), "is_available": True,
+    info = info or {"id": "", "merchant_id": request.args.get("merchant", ""),
                     "dietary_tags": [], "version": 0}
     errors: List[str] = []
     if request.method == "POST":
@@ -408,21 +387,6 @@ def item_delete(item_id: str):
     return _remove(items, item_id, "Menu", "admin.items_list")
 
 
-@admin_bp.route("/item/<item_id>/toggle", methods=["POST"])
-def toggle_item(item_id: str):
-    """Sold out <-> available, the one change made every day."""
-    def change(conn):
-        it = row(conn, items, item_id) or abort(404)
-        update(conn, items, item_id, {"is_available": not it["is_available"]},
-               request.form.get("version", 0, type=int), g.admin["username"])
-        stamp(conn, it["merchant_id"])
-
-    error = _write(change)
-    if error:
-        flash(error)
-    return back("admin.items_list")
-
-
 # ---- Usulan relawan ----------------------------------------------------------------------------
 
 def _shown(conn, key: str, value):
@@ -446,10 +410,10 @@ def _changes(conn, ops: List[list]) -> List[Dict[str, Any]]:
         if op[0] == "update":
             current = row(conn, TABLES[op[1]], op[2]) or {}
             out += [{"field": FIELDS.get(k, k), "new": False, "before": _shown(conn, k, current.get(k)),
-                     "after": _shown(conn, k, v)} for k, v in op[3].items() if current.get(k) != v]
+                     "after": _shown(conn, k, v)} for k, v in op[3].items() if k in FIELDS and current.get(k) != v]
         elif op[0] == "insert":
             out += [{"field": FIELDS[k], "new": True, "after": _shown(conn, k, v)}
-                    for k, v in op[2].items() if k in FIELDS and v not in (None, "") and k != "rating"]
+                    for k, v in op[2].items() if k in FIELDS and v not in (None, "")]
     return out
 
 
