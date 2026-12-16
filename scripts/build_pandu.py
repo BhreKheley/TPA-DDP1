@@ -1,6 +1,6 @@
 """Bangun sprite Pandu (SVG) dari mesin pixel-art.
 
-Port dari docs/superpowers/specs/pandu32-mockup.js.
+Port dari scripts/pandu32-mockup.js.
   python scripts/build_pandu.py          tulis SVG ke app/static/brand/pandu
   python scripts/build_pandu.py --check  bangun di memori, validasi, bandingkan dengan berkas
   python scripts/build_pandu.py --dump kenyang   cetak grid ASCII
