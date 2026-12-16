@@ -409,8 +409,13 @@ def _changes(conn, ops: List[list]) -> List[Dict[str, Any]]:
     for op in ops:
         if op[0] == "update":
             current = row(conn, TABLES[op[1]], op[2]) or {}
-            out += [{"field": FIELDS.get(k, k), "new": False, "before": _shown(conn, k, current.get(k)),
-                     "after": _shown(conn, k, v)} for k, v in op[3].items() if k in FIELDS and current.get(k) != v]
+            for k, v in op[3].items():
+                if k not in FIELDS:
+                    continue
+                # Compared as shown: old rows carry tags no longer displayed, which is not a change to review
+                before, after = _shown(conn, k, current.get(k)), _shown(conn, k, v)
+                if before != after:
+                    out.append({"field": FIELDS[k], "new": False, "before": before, "after": after})
         elif op[0] == "insert":
             out += [{"field": FIELDS[k], "new": True, "after": _shown(conn, k, v)}
                     for k, v in op[2].items() if k in FIELDS and v not in (None, "")]
