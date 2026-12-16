@@ -233,3 +233,15 @@ def test_volunteer_dashboard_has_no_history(client, admin_app):
     other = volunteer(client, admin_app)
     assert "Perubahan terakhir" not in other.get("/admin").get_data(as_text=True)
     assert "Perubahan terakhir" in client.get("/admin").get_data(as_text=True)
+
+
+def test_proposal_does_not_list_a_label_that_reads_the_same(client, admin_app):
+    other = volunteer(client, admin_app)
+    it = first_item(admin_app)
+    with admin_app.store.begin() as conn:
+        conn.execute(items.update().where(items.c.id == it["id"]).values(dietary_tags='["halal", "spicy"]'))
+    _post(other, f"/admin/item/{it['id']}", name=it["name"], merchant_id=it["merchant_id"], category=it["category"],
+          price=str(it["price"] + 500), satisfaction_score="70", calories="", description="", tags="spicy",
+          version=it["version"])
+    page = client.get("/admin/usulan").get_data(as_text=True)
+    assert "Harga:" in page and "Label:" not in page
